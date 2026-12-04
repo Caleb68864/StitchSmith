@@ -1575,3 +1575,36 @@ baffle-chamber primitive and a fill-weight calculation.
   stays on the rig, the body rides on hook-and-loop with a pull handle.
   6" x 2" body is a mock-derived default, editable and flagged. Decided by
   agent 2026-11-22 (owner may revisit).
+
+
+## 2026-12-04 — Luna queue: 3D checks, micro-rig layer budget, hem refactors
+
+- Top quilt 3D check: shell and liner drape over a sleeper block; the check
+  reports perimeter closure and drape only. `SLEEPER_HEIGHT_MM` (200 mm) and
+  the pad-sized sleeper block are `[mock-derived]` 3D pose values, not pattern
+  numbers; decided by agent 2026-12-04 (owner may revisit).
+- Hammock assembly centers its 60 mm hang-point helper squares at the target
+  hang positions, keeping the center-to-center ridgeline spacing; decided by
+  agent 2026-12-04 (owner may revisit). This check does not resolve the owner
+  decisions on hammock safety policy or the 83% ridgeline.
+- Micro-rig second-magazine box uses the specified stacked-cell geometry, with
+  the x centre at the object's base and y centre at its lift; it is emitted only
+  for two-deep stacked cells. Decided by agent 2026-12-04 (owner may revisit).
+- The micro-rig layer budget includes only sourced mag-cell pleated-card seam
+  stacks; stacked cells, PALS rows and edge tape remain uncounted where their
+  construction stack is not sourced. Decided by agent 2026-12-04 (owner may revisit).
+- The assembly sweep now includes the hammock and quilt cloth cases and
+  rechecks the two-magazine `.308 stacked` case. Existing stretch thresholds
+  were retained; the measurements are simulated evidence. Decided by agent
+  2026-12-04 (owner may revisit).
+- Organizer hems resolve through the Hem primitive. Finite negative depths keep
+  the prior arithmetic fallback; non-finite depths use the default hem to keep
+  resolved cuts finite. At zero depth, the existing zero-depth line remains,
+  and mark ticks retain their prior geometry. Decided by agent 2026-12-04
+  (owner may revisit).
+- Pleated-card hems resolve through the Hem primitive. At zero depth, the old
+  fold line remains; for positive depth the primitive's fold is kept with the
+  prior IDs and labels, while its mark path is omitted using a private ID
+  generator so later edge IDs and seam references do not shift. Failed hem
+  resolution retains the previous raw-number fallback. Decided by agent
+  2026-12-04 (owner may revisit).

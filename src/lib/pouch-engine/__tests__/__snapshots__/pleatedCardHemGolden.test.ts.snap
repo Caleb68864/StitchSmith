@@ -1,0 +1,3924 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pleated card hem golden > test_01_golden_soe_four_pack 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 190.5 mm (7.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 520.7 mm (20.5") × 279.4 mm (11"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 508,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 508,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Finish the cradle bottoms",
+    },
+  ],
+  "warnings": [],
+}
+`;
+
+exports[`pleated card hem golden > test_02_golden_one_cell 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 63.49999999999999,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 127 mm (5") × 190.5 mm (7.5"); finished 76.2 mm (3") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 63.49999999999999,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 127,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 127,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 127,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 127,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 127,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 127,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 101.6,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 74.6125,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 149.2 mm (5.88") × 279.4 mm (11"); hemmed 123.8 mm (4.88"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 74.6125,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 149.225,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 149.225,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 149.225,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 149.225,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 149.225,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the outer cell edges",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Finish the cradle bottoms",
+    },
+  ],
+  "warnings": [],
+}
+`;
+
+exports[`pleated card hem golden > test_03_golden_ak_bottom_hem 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 190.5 mm (7.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 149.225,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 520.7 mm (20.5") × 298.5 mm (11.75"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 149.225,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 520.7,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 298.45,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 298.45,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 158.75,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 158.75,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 508,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 508,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 19.05,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 19.05,
+              },
+            },
+          ],
+          "id": "bottom-hem",
+          "label": "0.75" hem over the raw-edge meeting (AK lug glide)",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 298.45,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5" and the bottom edge 0.75"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Finish the cradle bottoms",
+    },
+  ],
+  "warnings": [],
+}
+`;
+
+exports[`pleated card hem golden > test_04_golden_lid_flap 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 158.75,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 317.5 mm (12.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 158.75,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel + lid",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 317.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 317.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 292.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 292.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 152.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 152.4,
+              },
+            },
+          ],
+          "id": "lid-fold",
+          "label": "Lid fold (0°) — lid continues behind the mags, creasing in use",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 292.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 152.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 292.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 292.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 152.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 292.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 292.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 152.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 317.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 292.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 520.7 mm (20.5") × 279.4 mm (11"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 508,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 508,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Finish the cradle bottoms",
+    },
+    {
+      "id": "pc-lid",
+      "title": "Fold the lid over and fit its closure",
+    },
+  ],
+  "warnings": [],
+}
+`;
+
+exports[`pleated card hem golden > test_05_golden_pleat_bottom 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 190.5 mm (7.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 520.7 mm (20.5") × 279.4 mm (11"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 508,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 508,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Pleat the cell bottoms",
+    },
+  ],
+  "warnings": [
+    "Pleated bottoms cost 1"–1.5" of ride height versus a cradle and stack 12–14 layers at each pleat. Confirm your machine can take that stack; prefer a cradle for heavy (.308) magazines.",
+  ],
+}
+`;
+
+exports[`pleated card hem golden > test_06_golden_open_bottom 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 190.5 mm (7.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 520.7 mm (20.5") × 279.4 mm (11"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 260.34999999999997,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 508,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 508,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Open bottoms — nothing to close",
+    },
+  ],
+  "warnings": [
+    "Open bottom: primers are exposed and nothing holds the magazine except the interior loop plus a wedge or Velcro dot. Pick kydex_wedge or velcro_dot retention.",
+  ],
+}
+`;
+
+exports[`pleated card hem golden > test_07_golden_hourglass 1`] = `
+{
+  "pieces": [
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Back — cut 355.6 mm (14") × 190.5 mm (7.5"); finished 304.8 mm (12") × 139.7 mm (5.5") (hems included)",
+          "point": {
+            "x": 177.79999999999998,
+            "y": 95.25,
+          },
+        },
+      ],
+      "id": "back",
+      "name": "Back panel",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 355.6,
+                "y": 190.5,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 190.5,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 25.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "hem-top",
+          "label": "1" hem — mark at 2", fold raw edge to the mark",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 355.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "hem-bottom",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 25.4,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 25.4,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 330.2,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 330.2,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 101.6,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 3" pitch",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 101.6,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 101.6,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 177.8,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 177.8,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 177.8,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 165.1,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 254,
+                "y": 25.4,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 254,
+                "y": 190.5,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 254,
+                "y": 165.1,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+    {
+      "annotations": [
+        {
+          "angle": 90,
+          "kind": "grain",
+          "label": "grain",
+          "point": {
+            "x": 266.7,
+            "y": 139.7,
+          },
+        },
+        {
+          "kind": "label",
+          "label": "Face — cut 533.4 mm (21") × 279.4 mm (11"); hemmed 495.3 mm (19.5"), folded to 139.7 mm (5.5") tall; pucker 0.94"/side",
+          "point": {
+            "x": 266.7,
+            "y": 139.7,
+          },
+        },
+      ],
+      "id": "face",
+      "name": "Face (folded double)",
+      "paths": [
+        {
+          "closed": true,
+          "edges": [
+            {
+              "end": {
+                "x": 533.4,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 533.4,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 533.4,
+                "y": 0,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 533.4,
+                "y": 279.4,
+              },
+            },
+            {
+              "end": {
+                "x": 0,
+                "y": 0,
+              },
+              "kind": "straight",
+              "role": "cut",
+              "start": {
+                "x": 0,
+                "y": 279.4,
+              },
+            },
+          ],
+          "id": "outline",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 533.4,
+                "y": 139.7,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 0,
+                "y": 139.7,
+              },
+            },
+          ],
+          "id": "mouth-fold",
+          "label": "Mouth fold — fold in half here; clean edge is the cell mouth",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 12.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 12.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-left",
+          "label": "0.5" end hem — mark at 1"",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 520.7,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "fold",
+              "start": {
+                "x": 520.7,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hem-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 19.05,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 19.05,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hourglass-left",
+          "label": "Hourglass seam — 0.25" inboard of the hem (aesthetic only)",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 514.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 514.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "hourglass-right",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-1",
+          "label": "Cell division — 123.8 mm pitch (4.88")",
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 136.525,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 136.525,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-1",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 260.35,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 260.35,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-2",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 279.4,
+              },
+              "kind": "straight",
+              "role": "stitch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-3",
+          "label": undefined,
+        },
+        {
+          "closed": false,
+          "edges": [
+            {
+              "end": {
+                "x": 384.175,
+                "y": 12.7,
+              },
+              "kind": "straight",
+              "role": "notch",
+              "start": {
+                "x": 384.175,
+                "y": 0,
+              },
+            },
+          ],
+          "id": "division-notch-3",
+          "label": undefined,
+        },
+      ],
+      "quantity": 1,
+      "seamAllowanceValues": [
+        0,
+        0,
+        0,
+        0,
+      ],
+    },
+  ],
+  "steps": [
+    {
+      "id": "pc-cut",
+      "title": "Cut the back and face",
+    },
+    {
+      "id": "pc-hem-back",
+      "title": "Hem the back panel 1" on all four sides",
+    },
+    {
+      "id": "pc-hem-face",
+      "title": "Hem the face ends 0.5"",
+    },
+    {
+      "id": "pc-mark-divisions",
+      "title": "Mark the cell divisions on both panels",
+    },
+    {
+      "id": "pc-interior-ready",
+      "title": "Attach every interior piece to the face BEFORE joining",
+    },
+    {
+      "id": "pc-join-bottom",
+      "title": "Join face to back along the bottom first",
+    },
+    {
+      "id": "pc-join-divisions",
+      "title": "Sew the cell divisions",
+    },
+    {
+      "id": "pc-join-sides",
+      "title": "Close the outer sides",
+    },
+    {
+      "id": "pc-bottom",
+      "title": "Finish the cradle bottoms",
+    },
+  ],
+  "warnings": [],
+}
+`;

@@ -24,6 +24,8 @@ import type { Path } from '../../pattern-engine/graph/Path.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import type { ConstructionStrategy, PouchSpec, PleatedCardParams } from './ConstructionStrategy.js';
 import type { SeamStack, StackLayer } from '../../pattern-engine/seams/stack.js';
+import { hemLines, hemmedCut, resolveHem } from '../../pattern-engine/primitives/hem.js';
+import type { Hem } from '../../pattern-engine/primitives/hem.js';
 
 const IN = 25.4;
 
@@ -64,15 +66,48 @@ export interface PleatedCardGeometry {
 export function pleatedCardGeometry(c: PleatedCardParams): PleatedCardGeometry {
   const backFinishedW = c.cellCount * c.cellSpan;
   const faceHemmedW = c.cellCount * c.facePerCell;
+  const resolve = (depth: number): Hem | null => {
+    const result = resolveHem({ depth });
+    return result.ok ? result.value : null;
+  };
+  const back = resolve(c.backHem);
+  const faceEnd = resolve(c.faceEndHem);
+  const faceBottom = resolve(c.faceBottomHem);
   return {
     backFinishedW,
     faceHemmedW,
-    backCutW: backFinishedW + 2 * c.backHem,
-    backCutH: c.cardHeight + 2 * c.backHem + c.flapLength,
-    faceCutW: faceHemmedW + 2 * c.faceEndHem + 2 * (c.hourglassInset ?? 0),
-    faceCutH: 2 * c.cardHeight + c.faceBottomHem,
+    backCutW: hemmedCut(backFinishedW, back, back),
+    backCutH: hemmedCut(c.cardHeight, back, back) + c.flapLength,
+    faceCutW: hemmedCut(faceHemmedW, faceEnd, faceEnd) + 2 * (c.hourglassInset ?? 0),
+    faceCutH: 2 * c.cardHeight + (faceBottom?.allowance ?? c.faceBottomHem),
     puckerPerSide: (c.facePerCell - c.cellSpan) / 2,
     lidFoldY: c.flapLength > 0 ? c.backHem + c.flapLength : null,
+  };
+}
+
+function hemFold(
+  eid: () => EdgeId,
+  hem: Hem | null,
+  finished: { x: number; y: number }[],
+  outward: { x: number; y: number },
+  id: string,
+  label?: string,
+): Path {
+  if (!hem || hem.depth === 0) {
+    const [a, b] = finished;
+    return line(eid, 'fold', id, a.x, a.y, b.x, b.y, label);
+  }
+  // hemLines also allocates a mark path. The card intentionally omits that mark,
+  // so give the primitive a private generator and allocate IDs only for the
+  // retained fold; this preserves the card's historical downstream edge IDs.
+  const fold = hemLines({ hem, finished, outward, idPrefix: id, eid: makeEdgeIdGen(`${id}-primitive`) })
+    .paths.find((path) => path.edges[0]?.role === 'fold');
+  if (!fold) return line(eid, 'fold', id, finished[0].x, finished[0].y, finished[1].x, finished[1].y, label);
+  return {
+    ...fold,
+    id,
+    label,
+    edges: fold.edges.map((edge) => ({ ...edge, id: eid() })),
   };
 }
 
@@ -127,13 +162,15 @@ function buildBackPanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
   const yCardTop = c.backHem + c.flapLength;
   const yCardBot = yCardTop + c.cardHeight;
   const hemLabel = `${fmtIn(c.backHem)}" hem — mark at ${fmtIn(2 * c.backHem)}", fold raw edge to the mark`;
+  const backHem = resolveHem({ depth: c.backHem });
+  const hem = backHem.ok ? backHem.value : null;
 
   const paths: Path[] = [
     outline,
-    line(eid, 'fold', 'hem-top', 0, c.backHem, w, c.backHem, hemLabel),
-    line(eid, 'fold', 'hem-bottom', 0, h - c.backHem, w, h - c.backHem),
-    line(eid, 'fold', 'hem-left', c.backHem, 0, c.backHem, h),
-    line(eid, 'fold', 'hem-right', w - c.backHem, 0, w - c.backHem, h),
+    hemFold(eid, hem, [{ x: 0, y: c.backHem }, { x: w, y: c.backHem }], { x: 0, y: -1 }, 'hem-top', hemLabel),
+    hemFold(eid, hem, [{ x: 0, y: h - c.backHem }, { x: w, y: h - c.backHem }], { x: 0, y: 1 }, 'hem-bottom'),
+    hemFold(eid, hem, [{ x: c.backHem, y: 0 }, { x: c.backHem, y: h }], { x: -1, y: 0 }, 'hem-left'),
+    hemFold(eid, hem, [{ x: w - c.backHem, y: 0 }, { x: w - c.backHem, y: h }], { x: 1, y: 0 }, 'hem-right'),
   ];
 
   if (g.lidFoldY !== null) {
@@ -192,13 +229,15 @@ function buildFacePanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
   const { path: outline, ids } = rectCut(eid, w, h);
 
   const yMouthFold = c.faceBottomHem + c.cardHeight;
+  const faceEndResult = resolveHem({ depth: c.faceEndHem });
+  const faceEndHem = faceEndResult.ok ? faceEndResult.value : null;
   const paths: Path[] = [
     outline,
     line(eid, 'fold', 'mouth-fold', 0, yMouthFold, w, yMouthFold,
       'Mouth fold — fold in half here; clean edge is the cell mouth'),
-    line(eid, 'fold', 'hem-left', c.faceEndHem, 0, c.faceEndHem, h,
+    hemFold(eid, faceEndHem, [{ x: c.faceEndHem, y: 0 }, { x: c.faceEndHem, y: h }], { x: -1, y: 0 }, 'hem-left',
       `${fmtIn(c.faceEndHem)}" end hem — mark at ${fmtIn(2 * c.faceEndHem)}"`),
-    line(eid, 'fold', 'hem-right', w - c.faceEndHem, 0, w - c.faceEndHem, h),
+    hemFold(eid, faceEndHem, [{ x: w - c.faceEndHem, y: 0 }, { x: w - c.faceEndHem, y: h }], { x: 1, y: 0 }, 'hem-right'),
   ];
 
   const hourglass = c.hourglassInset ?? 0;
@@ -210,7 +249,9 @@ function buildFacePanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
   }
 
   if (c.faceBottomHem > 0) {
-    paths.push(line(eid, 'fold', 'bottom-hem', 0, c.faceBottomHem, w, c.faceBottomHem,
+    const bottomResult = resolveHem({ depth: c.faceBottomHem });
+    const bottomHem = bottomResult.ok ? bottomResult.value : null;
+    paths.push(hemFold(eid, bottomHem, [{ x: 0, y: c.faceBottomHem }, { x: w, y: c.faceBottomHem }], { x: 0, y: -1 }, 'bottom-hem',
       `${fmtIn(c.faceBottomHem)}" hem over the raw-edge meeting (AK lug glide)`));
   }
 

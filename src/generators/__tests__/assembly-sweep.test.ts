@@ -29,6 +29,8 @@ import { makeDefaultTarpProject } from '../../state/useTarpProject.js';
 import { makeDefaultGaiterProject } from '../../state/useGaiterProject.js';
 import { makeDefaultWindShirtProject } from '../../state/useWindShirtProject.js';
 import { makeDefaultBivyProject } from '../../state/useBivyProject.js';
+import { makeDefaultHammockProject } from '../../state/useHammockProject.js';
+import { makeDefaultQuiltProject } from '../../state/useQuiltProject.js';
 
 import { buildPattern as buildTriZip, getPreset, resolveInputs as resolveTriZip } from '../tri-zip-backpack/index.js';
 import { triZipAssembly } from '../tri-zip-backpack/assembly3d.js';
@@ -49,6 +51,8 @@ import { buildPattern as buildTarp, tarpAssembly } from '../tarp/index.js';
 import { buildPattern as buildGaiter, gaiterAssembly } from '../gaiter/index.js';
 import { buildPattern as buildShirt, windShirtAssembly } from '../wind-shirt/index.js';
 import { buildPattern as buildBivy, bivyAssembly } from '../bivy/index.js';
+import { buildPattern as buildHammock, hammockAssembly } from '../hammock/index.js';
+import { buildPattern as buildQuilt, quiltAssembly } from '../quilt/index.js';
 
 interface Asm {
   pieces: Piece[];
@@ -122,6 +126,8 @@ const CASES: Case[] = [
   { name: 'tarp (beaks both ends)', spacing: 40, maxStretch: 0.05, maxSeamMean: 3, build: () => { const v = ok(buildTarp({ ...makeDefaultTarpProject().inputs, beaks: 'both_ends' })); return tarpAssembly(v.pieces, v.resolved); } },
   { name: 'bivy (tub round a sleeper)', spacing: 30, maxStretch: 0.05, maxSeamMean: 3, build: () => { const v = ok(buildBivy(makeDefaultBivyProject().inputs)); return bivyAssembly(v.pieces, v.resolved); } },
   { name: 'tarp (single panel over the ridgeline)', spacing: 60, maxStretch: 0.01, maxSeamMean: 3, build: () => { const v = ok(buildTarp({ ...makeDefaultTarpProject().inputs, construction: 'single_panel', width: 56, ridge_height: 24 })); return tarpAssembly(v.pieces, v.resolved); } },
+  { name: 'hammock (hung from two points)', spacing: 40, maxStretch: 0.08, maxSeamMean: 3, build: () => { const v = ok(buildHammock(makeDefaultHammockProject().inputs)); return hammockAssembly(v.pieces, v.resolved); } },
+  { name: 'top quilt (draped over a sleeper block)', spacing: 40, maxStretch: 0.03, maxSeamMean: 3, build: () => { const v = ok(buildQuilt(makeDefaultQuiltProject().inputs)); return quiltAssembly(v.pieces, v.resolved); } },
 ];
 
 /** The pieces the viewer simulates in an assembled scene: placed pieces and the object's host. */

@@ -5,4 +5,6 @@ export { panelOutline } from './geometry.js';
 export type { PanelOutline } from './geometry.js';
 export { validateInputs, resolveInputs, toMm } from './inputs.js';
 export { buildBom } from './bom.js';
+export { quiltAssembly, SLEEPER_HEIGHT_MM, sleeperBlock } from './assembly3d.js';
+export type { QuiltAssembly } from './assembly3d.js';
 export * from './defaults.js';

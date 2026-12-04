@@ -4,6 +4,7 @@ import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { Path } from '../../lib/pattern-engine/graph/Path.js';
 import type { Edge, EdgeId } from '../../lib/pattern-engine/graph/Edge.js';
 import { makeEdgeIdGen } from '../../lib/pattern-engine/graph/Edge.js';
+import { hemLines, resolveHem } from '../../lib/pattern-engine/primitives/hem.js';
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
 import type { OrganizerInputs, OrganizerBuildResult, ResolvedInputs, GeneratorWarning, BuildPatternError, HardwareItem } from './types.js';
 import { resolveInputs, validateInputs } from './inputs.js';
@@ -41,16 +42,20 @@ function buildBody(r: ResolvedInputs): Piece {
   const pockets = r.bifold ? 2 : 1;
   const unit = 2 * r.pocket_height;                  // one pocket: two faces about its bottom fold
   const hemAt = [r.body_hem, L - r.body_hem];
-  const markAt = [r.body_hem_mark, L - r.body_hem_mark];
+  const hem = resolveHem({ depth: r.body_hem, productionMode: r.production_mode, productionMinimum: PRODUCTION_HEM_MIN_MM });
+  const markFromRaw = hem.ok ? hem.value.markFromRaw : r.body_hem_mark;
+  const markAt = [markFromRaw, L - markFromRaw];
   const tick = (id: string, y: number, label?: string) => paths.push({
     id, closed: false, label,
     edges: [seg(eid, 'notch', 0, y, W * 0.15, y), seg(eid, 'notch', W * 0.85, y, W, y)],
   });
-  hemAt.forEach((y, i) => paths.push({
-    id: `${BODY_ID}-hem-${i}`, closed: false,
-    label: i === 0 ? `${fmtIn(r.body_hem)}" hem — fold the raw edge to the ${fmtIn(r.body_hem_mark)}" mark` : undefined,
-    edges: [seg(eid, 'fold', 0, y, W, y)],
-  }));
+  hemAt.forEach((y, i) => {
+    const lines = hem.ok ? hemLines({ hem: hem.value, finished: [{ x: 0, y }, { x: W, y }], outward: { x: 0, y: i === 0 ? -1 : 1 }, idPrefix: `${BODY_ID}-hem-${i}`, eid, name: 'Hem' }) : { paths: [] };
+    const fold = lines.paths.find((path) => path.edges[0]?.role === 'fold') ?? {
+      id: `${BODY_ID}-hem-${i}`, closed: false, edges: [seg(eid, 'fold', 0, y, W, y)],
+    };
+    paths.push({ ...fold, id: `${BODY_ID}-hem-${i}`, label: i === 0 ? `${fmtIn(r.body_hem)}" hem — fold the raw edge to the ${fmtIn(r.body_hem_mark)}" mark` : undefined });
+  });
   markAt.forEach((y, i) => tick(`${BODY_ID}-mark-${i}`, y, i === 0 ? `Mark at ${fmtIn(r.body_hem_mark)}" (double the hem)` : undefined));
   for (let p = 0; p < pockets; p++) {
     const y = r.body_hem + p * unit + r.pocket_height;
@@ -103,9 +108,13 @@ function buildPanel(r: ResolvedInputs): Piece {
   const eid = makeEdgeIdGen(PANEL_ID);
   const W = r.panel_cut_width, H = r.panel_cut_height;
   const outline = rect(eid, `${PANEL_ID}-outline`, W, H);
+  const panelHem = resolveHem({ depth: r.panel_hem, productionMode: r.production_mode, productionMinimum: PRODUCTION_HEM_MIN_MM });
+  const panelLines = panelHem.ok ? hemLines({ hem: panelHem.value, finished: [{ x: 0, y: r.panel_hem }, { x: W, y: r.panel_hem }], outward: { x: 0, y: -1 }, idPrefix: PANEL_ID, eid, name: 'Hem' }) : { paths: [] };
+  const panelFold = panelLines.paths.find((path) => path.edges[0]?.role === 'fold') ?? { id: `${PANEL_ID}-hem`, closed: false, edges: [seg(eid, 'fold', 0, r.panel_hem, W, r.panel_hem)] };
+  const panelMark = panelHem.ok ? panelHem.value.markFromRaw : r.panel_hem_mark;
   const paths: Path[] = [outline,
-    { id: `${PANEL_ID}-hem`, closed: false, label: `${fmtIn(r.panel_hem)}" top hem — mark at ${fmtIn(r.panel_hem_mark)}", fold to the line`, edges: [seg(eid, 'fold', 0, r.panel_hem, W, r.panel_hem)] },
-    { id: `${PANEL_ID}-mark`, closed: false, edges: [seg(eid, 'notch', 0, r.panel_hem_mark, W * 0.15, r.panel_hem_mark), seg(eid, 'notch', W * 0.85, r.panel_hem_mark, W, r.panel_hem_mark)] },
+    { ...panelFold, id: `${PANEL_ID}-hem`, label: `${fmtIn(r.panel_hem)}" top hem — mark at ${fmtIn(r.panel_hem_mark)}", fold to the line` },
+    { id: `${PANEL_ID}-mark`, closed: false, edges: [seg(eid, 'notch', 0, panelMark, W * 0.15, panelMark), seg(eid, 'notch', W * 0.85, panelMark, W, panelMark)] },
     // Side folds: creased, not sewn; they become the bellows. Not a hinge in the preview (0°).
     { id: `${PANEL_ID}-side-fold-l`, closed: false, label: `Side fold ${fmtIn(r.side_fold)}" in — crease only; ${fmtIn(r.span_loss)}" bridges to the body, ${fmtIn(r.bellows_depth)}" becomes bellows (0°)`, edges: [seg(eid, 'fold', r.side_fold, 0, r.side_fold, H)] },
     { id: `${PANEL_ID}-side-fold-r`, closed: false, label: 'Side fold (0°)', edges: [seg(eid, 'fold', W - r.side_fold, 0, W - r.side_fold, H)] },
