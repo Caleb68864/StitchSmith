@@ -66,7 +66,7 @@ export function MicroRigPage({ project, updateInputs, resetProject, importProjec
       preview={
         <PreviewTabs
           pattern={<PatternPreview inputs={project.inputs} hasErrors={hasErrors} />}
-          assembly={pattern3d && assembly ? <FoldPreview3D pattern={pattern3d} object={assembly.object} placements={assembly.placements} seams={assembly.seams} pins={assembly.pins} initialSimulate height={560} /> : null}
+          assembly={pattern3d && assembly ? <FoldPreview3D pattern={pattern3d} object={assembly.object} placements={assembly.placements} seams={assembly.seams} pins={assembly.pins} solids={assembly.solids} initialSimulate height={560} /> : null}
           unavailableReason="The 3D check assembles the cell front; a blank panel has nothing to sew up."
         />
       }

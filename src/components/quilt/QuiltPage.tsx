@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { UseQuiltProjectReturn } from '../../state/useQuiltProject.js';
-import { validateInputs, buildPattern } from '../../generators/quilt/index.js';
+import { validateInputs, buildPattern, quiltAssembly } from '../../generators/quilt/index.js';
 import { QuiltSettingsPanel } from './QuiltSettingsPanel.js';
 import { PatternPreview } from './PatternPreview.js';
 import { ExportPanel } from './ExportPanel.js';
@@ -12,6 +12,7 @@ import { ValidationBanner } from '../shared/ValidationBanner.js';
 import { WarningsPanel, type UiWarning } from '../shared/WarningsPanel.js';
 import { DerivedNumbers } from '../shared/warnings/DerivedNumbers.js';
 import { PreviewTabs } from '../shared/PreviewTabs.js';
+import { FoldPreview3D } from '../shared/FoldPreview3D.js';
 
 type QuiltPageProps = Pick<UseQuiltProjectReturn, 'project' | 'updateInputs' | 'resetProject' | 'importProject'>;
 const FIELD_LABELS: Record<string, string> = {
@@ -30,6 +31,15 @@ export function QuiltPage({ project, updateInputs, resetProject, importProject }
   const steps = built?.steps ?? [];
   const warnings = useMemo<UiWarning[]>(() => (built?.warnings ?? []).map((w) => ({ id: w.id, severity: w.severity, message: w.message, field: w.field })), [built]);
   const r = built?.resolved;
+  const assembly = useMemo(() => {
+    if (!built) return null;
+    try {
+      const value = quiltAssembly(built.pieces, built.resolved);
+      if (!value) return null;
+      const pattern = { id: 'quilt', name: 'Top quilt', pieces: value.pieces };
+      return <FoldPreview3D pattern={pattern} placements={value.placements} pins={value.pins} seams={value.seams} solids={value.solids} gravity={value.gravity} initialSimulate height={560} />;
+    } catch { return null; }
+  }, [built]);
   function handleReset() { if (window.confirm('Reset will discard all changes and restore default Top Quilt settings. Continue?')) resetProject(); }
   function handleImport(jsonText: string) { importProject(parseProjectJson<typeof project>(jsonText, 'quilt')); }
   function handleExport() { downloadProjectJson(project); }
@@ -48,8 +58,8 @@ export function QuiltPage({ project, updateInputs, resetProject, importProject }
       preview={
         <PreviewTabs
           pattern={<PatternPreview inputs={project.inputs} hasErrors={hasErrors} />}
-          assembly={null}
-          unavailableReason="No 3D check yet: the cloth engine has no loft or fill model (the chambers would lie flat) and no lying body form to drape the quilt over."
+          assembly={assembly}
+          unavailableReason={built ? 'The 3D check drapes a top quilt over a sleeper block; an underquilt or a quilt joined from two widths is not assembled yet.' : 'The 3D check needs the quilt to build; fix the errors first.'}
         />
       }
       sidebar={

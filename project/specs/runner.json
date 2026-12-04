@@ -1,0 +1,13 @@
+{
+  "test_command": [
+    "node_modules/.bin/vitest",
+    "run",
+    "--reporter=dot",
+    "--cache=false"
+  ],
+  "test_env": {
+    "NO_COLOR": "1",
+    "FORCE_COLOR": "0"
+  },
+  "integration_paths": "files under `src/generators/hammock/`, `src/generators/quilt/`, `src/generators/micro-rig/`, `src/generators/organizer/`, `src/lib/pouch-engine/construction/pleatedCard.ts`, `src/components/hammock/`, `src/components/quilt/`, `src/components/micro-rig/`, and the new test files named in project/specs/README.md. Never edit a test outside that list, never edit `src/lib/pattern-engine/primitives/hem.ts`, `src/lib/cloth-engine/` or `src/lib/fold-engine/`, and never raise a numeric threshold in an existing test to make it pass"
+}

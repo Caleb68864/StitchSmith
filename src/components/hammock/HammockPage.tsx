@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { UseHammockProjectReturn } from '../../state/useHammockProject.js';
-import { validateInputs, buildPattern } from '../../generators/hammock/index.js';
+import { validateInputs, buildPattern, hammockAssembly } from '../../generators/hammock/index.js';
 import { HammockSettingsPanel } from './HammockSettingsPanel.js';
 import { PatternPreview } from './PatternPreview.js';
 import { ExportPanel } from './ExportPanel.js';
@@ -12,6 +12,8 @@ import { ValidationBanner } from '../shared/ValidationBanner.js';
 import { WarningsPanel, type UiWarning } from '../shared/WarningsPanel.js';
 import { DerivedNumbers } from '../shared/warnings/DerivedNumbers.js';
 import { PreviewTabs } from '../shared/PreviewTabs.js';
+import { FoldPreview3D } from '../shared/FoldPreview3D.js';
+import type { Pattern } from '../../lib/pattern-engine/graph/Pattern.js';
 
 type HammockPageProps = Pick<UseHammockProjectReturn, 'project' | 'updateInputs' | 'resetProject' | 'importProject'>;
 const FIELD_LABELS: Record<string, string> = {
@@ -27,6 +29,8 @@ export function HammockPage({ project, updateInputs, resetProject, importProject
   const errors = useMemo(() => { const out: Record<string, string> = {}; if (!validation.ok) for (const e of validation.errors) out[e.field] = e.message; return out; }, [validation]);
   const hasErrors = !validation.ok;
   const built = useMemo(() => { if (hasErrors) return null; try { const r = buildPattern(project.inputs); return r.ok ? r.value : null; } catch { return null; } }, [project.inputs, hasErrors]);
+  const assembly = useMemo(() => { if (!built) return null; try { return hammockAssembly(built.pieces, built.resolved); } catch { return null; } }, [built]);
+  const pattern3d = useMemo<Pattern | null>(() => (assembly ? { id: 'hammock', name: 'Hammock', pieces: assembly.pieces } : null), [assembly]);
   const steps = built?.steps ?? [];
   const warnings = useMemo<UiWarning[]>(() => (built?.warnings ?? []).map((w) => ({ id: w.id, severity: w.severity, message: w.message, field: w.field })), [built]);
   const r = built?.resolved;
@@ -48,8 +52,8 @@ export function HammockPage({ project, updateInputs, resetProject, importProject
       preview={
         <PreviewTabs
           pattern={<PatternPreview inputs={project.inputs} hasErrors={hasErrors} />}
-          assembly={null}
-          unavailableReason="No 3D check yet: the cloth engine cannot gather a whole end into one point, so a hanging hammock is not simulated."
+          assembly={pattern3d && assembly ? <FoldPreview3D pattern={pattern3d} placements={assembly.placements} pins={assembly.pins} seams={assembly.seams} solids={assembly.solids} gravity={assembly.gravity} initialSimulate height={560} /> : null}
+          unavailableReason={built ? 'The 3D check hangs one body; a hammock joined from two widths is not assembled yet.' : 'The 3D check needs the hammock to build; fix the errors first.'}
         />
       }
       sidebar={

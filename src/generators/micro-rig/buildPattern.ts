@@ -14,6 +14,9 @@ import type { Edge, EdgeId } from '../../lib/pattern-engine/graph/Edge.js';
 import { makeEdgeIdGen } from '../../lib/pattern-engine/graph/Edge.js';
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
 import { buildPouch } from '../../lib/pouch-engine/index.js';
+import type { PleatedCardParams } from '../../lib/pouch-engine/construction/ConstructionStrategy.js';
+import { pleatedCardStacks } from '../../lib/pouch-engine/construction/pleatedCard.js';
+import { layerBudget, layerBudgetMessage, type SeamStack } from '../../lib/pattern-engine/seams/stack.js';
 import type { MicroRigInputs, MicroRigBuildResult, ResolvedInputs, GeneratorWarning, BuildPatternError, HardwareItem } from './types.js';
 import { resolveInputs, validateInputs } from './inputs.js';
 import {
@@ -168,20 +171,30 @@ function buildFacePieces(r: ResolvedInputs): { pieces: Piece[]; warnings: string
     construction: 'pleated_card',
     seamAllowance: 0,
     units: 'mm',
-    card: {
-      cellCount: r.cell_count,
-      cellSpan: r.cell_span,
-      facePerCell: r.face_per_cell,
-      cardHeight: r.cell_height,
-      backHem: 1 * IN,
-      faceEndHem: 0.5 * IN,
-      faceBottomHem: 0,
-      flapLength: 0,
-      bottomStyle: 'cradle',
-    },
+    card: faceCardParams(r),
   });
   const pieces = res.pattern.pieces.filter((p) => p.id !== 'back').map((p) => (p.id === 'face' ? { ...p, id: FACE_ID, quantity: r.split_front ? 2 : 1, name: r.split_front ? 'Face (folded double), one per half' : p.name } : { ...p, quantity: p.quantity * (r.split_front ? 2 : 1) }));
   return { pieces, warnings: res.warnings ?? [] };
+}
+
+function faceCardParams(r: ResolvedInputs): PleatedCardParams {
+  return {
+    cellCount: r.cell_count,
+    cellSpan: r.cell_span,
+    facePerCell: r.face_per_cell,
+    cardHeight: r.cell_height,
+    backHem: 1 * IN,
+    faceEndHem: 0.5 * IN,
+    faceBottomHem: 0,
+    flapLength: 0,
+    bottomStyle: 'cradle',
+  };
+}
+
+export function microRigStacks(r: ResolvedInputs): SeamStack[] {
+  if (r.pocket_set !== 'mag_cells') return [];
+  // The rig back fills the card's back role; edge tape and PALS rows are excluded because no layer count is sourced.
+  return pleatedCardStacks(faceCardParams(r));
 }
 
 /** Stacked cells: rear double pouch, front single pouches, divider, cradles, bridge, cords, pull tabs, cell Velcro. */
@@ -417,6 +430,10 @@ function buildSteps(r: ResolvedInputs): Step[] {
 
 function buildWarnings(inputs: MicroRigInputs, r: ResolvedInputs, engine: string[]): GeneratorWarning[] {
   const w: GeneratorWarning[] = engine.map((message, i) => ({ id: `engine-${i}`, severity: 'warning', message }));
+  if (r.pocket_set === 'mag_cells') {
+    const b = layerBudget(microRigStacks(r));
+    if (b.seams.length > 0) w.push({ id: 'layer-budget', severity: b.forwardOnly.length > 0 ? 'warning' : 'info', message: layerBudgetMessage(b)! });
+  }
   if (r.width_needed > r.panel_width + 1e-6) {
     w.push({ id: 'width-budget', severity: 'error', field: 'panel_width', message: `Width budget: ${r.cell_count} cells (${fmtIn(r.mag_span)}")${r.utility_pocket ? ` + ${fmtIn(r.utility_width)}" utility pocket` : ''} + 2 × ${fmtIn(r.edge_margin)}" margin = ${fmtIn(r.width_needed)}" needs more than the ${fmtIn(r.panel_width)}" panel. Fewer cells, drop the utility pocket, or widen the panel.` });
   } else if (r.pocket_set === 'mag_cells' && r.panel_width - r.width_needed > 2 * IN) {

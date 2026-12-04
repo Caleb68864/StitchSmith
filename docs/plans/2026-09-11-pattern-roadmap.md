@@ -170,7 +170,9 @@ warning. The .308 test case reproduces the vault table. ~~Left: the tear-off
 med pouch piece~~ DONE 2026-11-22 (`med_pouch`: a two-layer platform with a
 loop face weaving the med zone's PALS, a boxed body with a hook back, Velcro
 lid and pull handle; 3" wide, height/depth mock-derived inputs, tagged as
-its own assembly). Left: a second magazine in the 3D view.
+its own assembly). ~~Left: a second magazine in the 3D view.~~ (DONE
+2026-12-04: the two-deep stacked view now shows the second magazine; the
+direct test and assembly sweep pass in the current complete-suite run.)
 
 ### 5. Tactical organizer / pen-and-notebook organizer — DONE 2026-09-12
 `src/generators/organizer/`: folded body with hems marked at double, split
@@ -404,7 +406,7 @@ unchanged (one piece, a (0°) ridge line). Tests: `assembly3d.test.ts`
 and an e2e target `tarp (single panel)`, all on a 56" panel under a 24"
 ridgeline (28" a side does not reach the ground from the 42" placeholder).
 
-#### 10b. Gathered-end hammock — DONE 2026-11-16 (`pattern/10b-hammock`, no 3D)
+#### 10b. Gathered-end hammock — DONE 2026-11-16 (`pattern/10b-hammock`; 3D implementation present, runner status partial)
 `src/generators/hammock/`, page `src/components/hammock/`, project
 schemaVersion 16, "Shelter and sleep" category. One body: long sides hemmed
 (or the selvedge), ends as channels (the Hem primitive at the channel depth:
@@ -439,12 +441,14 @@ Also `[mock-derived]`: the 78–88 % ridgeline band the range warning uses.
 With the defaults the body cuts 137" × 60" (two 2.5" rolled channels, two
 1" rolled side hems) and fills the 60" fabric exactly; whipped ends cut 140".
 
-**No 3D tab (recorded):** the cloth engine holds pinned rectangles in place
-and cannot gather a whole end to a point, so a hung hammock is not
-simulated. The page shows the disabled tab with the reason. Needed first: a
-"gather to a point" pin or an edge-to-point seam in the cloth engine; then
-an `assembly3d.ts` hung from two points a ridgeline apart, with a sag/lay
-report.
+~~**No 3D tab (recorded):** the cloth engine holds pinned rectangles in place
+and cannot gather a whole end to a point, so a hung hammock was not
+simulated.~~ (This was the original engine limitation.) The hammock assembly
+and live 3D tab are implemented. Its simulated check closes both gathered end
+seams (mean residual 0.5902 mm; p99 stretch 3.04%) and sags 252.5 mm, with no
+occupant, suspension, ridgeline cord or bug net; joined widths are not
+assembled. The complete suite passed on 2026-12-04, but spec 01 remains runner-
+marked partial; physical hang and queue-state reconciliation remain open.
 
 Open for the owner: confirm the safety policy (one standing load warning,
 never blocks export; decisions.md 2026-11-16) and whether to keep the 83 %
@@ -458,7 +462,7 @@ placeholder 10' flagged, and two load-rated carabiners), ~~a wider body~~ (DONE 
 flat-felled centre seam; the fabric check then uses the half) from two widths joined by a
 flat-felled centre seam (would give `seam_allowance` a job).
 
-#### 10c. Top quilt — DONE 2026-11-21 (`pattern/10c-quilt`, no 3D)
+#### 10c. Top quilt — DONE 2026-11-21 (`pattern/10c-quilt`; 3D DONE 2026-12-04)
 Engine: `src/lib/pattern-engine/primitives/chambers.ts`, the baffle-chamber
 primitive: `layoutChambers` (walls at an even pitch no longer than the
 spacing, a volume and fill per chamber, Simpson over a tapered width) and
@@ -503,8 +507,14 @@ parabola, not a measured loft). With the defaults: 13 chambers at 6", 12
 baffles 3" tall cut, liner ≈ 55" × 79", shell ≈ 56.7" × 79", fill ≈ 269 g
 (9.5 oz).
 
-**No 3D tab (recorded):** the cloth engine has no loft or fill model (the
-chambers would lie flat) and no lying body form. Follow-ups: ~~an underquilt
+~~**No 3D tab (recorded):** the cloth engine has no loft or fill model (the
+chambers would lie flat) and no lying body form.~~ (Original reasoning: loft
+and fill are not simulated.) **3D DONE 2026-12-04:** `src/generators/quilt/assembly3d.ts`
+and the Quilt page's 3D tab drape shell and liner over a sleeper block. The
+node cloth simulation measured mean seam residual 0.279 mm, p99 stretch 1.10%,
+and maximum penetration 0 mm at 40 mm spacing and 560 iterations. Loft, fill,
+baffles, footbox closure, neck drawcord and pad straps are not modelled; underquilts
+and quilts joined from two widths are not assembled. Follow-ups: ~~an underquilt
 mode~~ (DONE 2026-11-22: `kind: 'underquilt'` — a rectangle the shoulder
 width across, the differential on the liner (the layer toward the
 hammock), both ends rolled together into a shock-cord channel
@@ -523,7 +533,7 @@ every line clipped to the half, a flat-felled centre seam; the fabric
 check then uses the half), synthetic
 batting instead of a fill weight.
 
-#### 10d. Bathtub-floor bivy — DONE 2026-11-22 (`pattern/10-doors-bivy-apparel`, no 3D)
+#### 10d. Bathtub-floor bivy — DONE 2026-11-22 (`pattern/10-doors-bivy-apparel`, 3D DONE 2026-11-22; `src/generators/bivy/assembly3d.ts`)
 Engine: `src/lib/pattern-engine/geometry/chordArc.ts` — the circular arc of
 a given length standing on a given chord (bisection on sin(θ/2)/(θ/2), up
 to a semicircle), with `chordArcPoints`. Tests: `chordArc.test.ts`.
@@ -567,7 +577,7 @@ adds a channel strip across the head of the top for a wire or short pole,
 `brim_from_head` 6" and `brim_channel` 1" placeholders; a shaped hood stays
 open), stake loops at the tub corners.
 
-#### 10e. Gaiters (apparel beyond the skirt, first item) — DONE 2026-11-22 (no 3D)
+#### 10e. Gaiters (apparel beyond the skirt, first item) — DONE 2026-11-22 (3D DONE 2026-11-22; `src/generators/gaiter/assembly3d.ts`)
 Engine: `src/lib/pattern-engine/geometry/frustum.ts` — the flat development
 of a tapered tube (annular sector; apex flips when the bottom is narrower;
 equal ends a near-rectangle). Tests: `frustum.test.ts`.
@@ -677,6 +687,11 @@ by evidence:
    with a 6" liner loop field (= 2" min contact + 3–4" lid travel), buckle
    strap channel left open at the bottom. Build datum: two pouches ≈ 45 min.
    `rigs/lbv-rallyman-pouch.md`, `bags/zip-pouch-boxed-corners.md`.
+   Considered 2026-12-04; not built because those two vault notes are not
+   readable here and only the four roadmap values above are available (2" box
+   mark, 1" fold, 6" liner loop field and 3–4" lid travel). Box dimensions for
+   two or three magazines, gusset depth, lid size and strap-channel size remain
+   unsourced.
 2. **Placard triple (covert rig)** — one 9" open-top cell for three M4 mags,
    hook-backed for a Velcro field; face 11" cut with ~2" bow allowance. Back
    height is Open. Fits the pleated card with `cell_count 1`, span 9", face
@@ -738,6 +753,18 @@ gap, < 2 % stretch); the folded-T body seamed round a magazine (< 10 %,
 the residual at the band/wing corner where SA turns under a seam); the lid
 closure holding over the magazine; the card face puckering 38 mm at
 mid-cell against 3" divisions with < 8 % stretch.
+
+**Status 2026-12-04:** The quilt drape check is complete (40 mm mesh, 560
+iterations; mean seam residual 0.279 mm, p99 stretch 1.10%, no penetration).
+The hammock assembly is implemented but remains runner-marked partial: its
+simulated mean seam residual is 0.5902 mm, p99 stretch 3.04%, and sag 252.5 mm.
+The second-magazine micro-rig view and the hammock/quilt sweep cases are done.
+The sweep measured hammock p99 stretch 3.0%, worst-edge stretch 12%, seam
+residual 0.62 mm and penetration 0 mm; quilt 1.1%, 25%, 0.29 mm and 0 mm;
+and `.308 stacked` micro rig 30.8%, 105%, 2.96 mm and 0 mm. The direct
+second-magazine test passes. All 3D measurements here are node cloth
+simulations, not browser or physical checks. The hammock remains runner-marked
+partial; its queue follow-up stays open.
 
 Three pattern faults the cloth surfaced and that are now fixed in the
 generators: the folded-T lid was 2 × exposed height short (it must climb
@@ -839,8 +866,11 @@ which (the tri-zip `seam:` path convention is the seed).
   `resolveHem` (single fold per the vault rule, or a double/rolled fold at
   2 × depth), `hemmedCut`, and `hemLines`, which draws the raw edge, the
   creases (labelled so the 3D preview folds them 180°) and the mark on a
-  straight or shallow curved edge. The organizer and the mag-pouch card still
-  compute their hems inline; moving them onto the primitive is a follow-up.
+  straight or shallow curved edge. The Tactical Organizer and pleated Mag
+  Pouch card now resolve and draw their hems through the primitive, with
+  pre-refactor golden checks preserving their outputs. Pleated card is done;
+  the Organizer implementation is present but its runner state remains
+  partial, so that follow-up stays open.
 - DONE 2026-11-16 (`src/lib/pattern-engine/geometry/catenary.ts`) — **Catenary
   edge curve** for cat cuts: `catenary(span, sag)` solves the curve through
   both ends with the given mid-span sag (depth, slope, arc length), and
@@ -871,7 +901,10 @@ which (the tri-zip `seam:` path convention is the seed).
   seam is over 8 (the SOE 4-pack: 8 at each division; since 2026-11-22 the
   mount strap's folded tab and the AK face hem count at the bottom, so a
   pleat is 12, 14 with the AK hem: the vault's 12–14).
-  Other generators: declare their stacks the same way.
+  ~~Other generators: declare their stacks the same way.~~ (DONE
+  2026-12-04 for micro-rig mag-cells: it now declares the pleated-card seam
+  stacks and shows the layer budget. Stacked cells and every other generator
+  still lack sourced stack declarations; those remain open.)
 - DONE 2026-11-22 (`Piece.assembly`, `patternToSvgByAssembly`) — **Cut sheets grouped by assembly**:
   a piece may name its sub-assembly; the export panel offers "Cut sheets by
   assembly" (one printable sheet per kit, untagged pieces under Other) when

@@ -80,3 +80,7 @@ docs/
 # Playwright
 playwright-report/
 test-results/
+
+# Luna spec runner output
+project/specs/state/
+project/specs/logs/

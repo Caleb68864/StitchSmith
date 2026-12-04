@@ -4,6 +4,7 @@ import {
   PANEL_EXTRA_WIDTH_MM, SLOT_WIDTHS_MM, VELCRO_STRIPS, VELCRO_STRIP_WIDTH_MM, VELCRO_GAP_MM, CONTENTS_HEIGHT_MM,
 } from './defaults.js';
 import { sweepInputs, stripNulls, unitsOf, type GuardSpec } from '../../utils/inputGuards.js';
+import { hemmedCut, resolveHem } from '../../lib/pattern-engine/primitives/hem.js';
 
 /** Type/range guard run before the generator's own rules (hardening pass H1). */
 const GUARD_SPEC: GuardSpec = {
@@ -39,9 +40,14 @@ export function resolveInputs(inputs: OrganizerInputs): ResolvedInputs {
   const production_mode = inputs.production_mode ?? false;
   const pouch_width = d(inputs.pouch_width, POUCH_WIDTH_MM);
   const pocket_height = d(inputs.pocket_height, POCKET_HEIGHT_MM);
-  let body_hem = d(inputs.body_hem, BODY_HEM_MM);
-  let panel_hem = d(inputs.panel_hem, PANEL_HEM_MM);
-  if (production_mode) { body_hem = Math.max(body_hem, PRODUCTION_HEM_MIN_MM); panel_hem = Math.max(panel_hem, PRODUCTION_HEM_MIN_MM); }
+  const requestedBodyHem = d(inputs.body_hem, BODY_HEM_MM);
+  const requestedPanelHem = d(inputs.panel_hem, PANEL_HEM_MM);
+  const resolvedBodyHem = resolveHem({ depth: requestedBodyHem, productionMode: production_mode, productionMinimum: PRODUCTION_HEM_MIN_MM });
+  const resolvedPanelHem = resolveHem({ depth: requestedPanelHem, productionMode: production_mode, productionMinimum: PRODUCTION_HEM_MIN_MM });
+  const bodyHem = resolvedBodyHem.ok ? resolvedBodyHem.value : null;
+  const panelHem = resolvedPanelHem.ok ? resolvedPanelHem.value : null;
+  const body_hem = bodyHem?.depth ?? (Number.isFinite(requestedBodyHem) ? (production_mode ? Math.max(requestedBodyHem, PRODUCTION_HEM_MIN_MM) : requestedBodyHem) : BODY_HEM_MM);
+  const panel_hem = panelHem?.depth ?? (Number.isFinite(requestedPanelHem) ? (production_mode ? Math.max(requestedPanelHem, PRODUCTION_HEM_MIN_MM) : requestedPanelHem) : PANEL_HEM_MM);
   const side_seam_allowance = d(inputs.side_seam_allowance, SIDE_SEAM_MM);
   const side_fold = d(inputs.side_fold, SIDE_FOLD_MM);
   const panel_extra_width = d(inputs.panel_extra_width, PANEL_EXTRA_WIDTH_MM);
@@ -85,10 +91,10 @@ export function resolveInputs(inputs: OrganizerInputs): ResolvedInputs {
     // Single: hem + pocket + pocket + hem. Bifold: two pockets nose to nose about a
     // centre spine, hemmed only at the two raw ends (the vault's "twice as long" is a
     // loose remark, not the layout — see buildPattern's spine fold).
-    body_cut_length: inputs.bifold ? 4 * pocket_height + 2 * body_hem : 2 * (pocket_height + body_hem),
+    body_cut_length: bodyHem ? hemmedCut(inputs.bifold ? 4 * pocket_height : 2 * pocket_height, bodyHem, bodyHem) : inputs.bifold ? 4 * pocket_height + 2 * body_hem : 2 * (pocket_height + body_hem),
     body_cut_width: pouch_width,
     panel_cut_width,
-    panel_cut_height: pocket_height + panel_hem,
+    panel_cut_height: panelHem ? hemmedCut(pocket_height, panelHem) : pocket_height + panel_hem,
     panel_finished_height: pocket_height,
     panel_flat_center,
     span_loss,
@@ -100,8 +106,8 @@ export function resolveInputs(inputs: OrganizerInputs): ResolvedInputs {
     clear_height: pocket_height - body_hem,
     velcro_block_height: velcro_strip_count * velcro_strip_width + Math.max(0, velcro_strip_count - 1) * velcro_gap,
     velcro_horizontal: true,
-    body_hem_mark: 2 * body_hem,
-    panel_hem_mark: 2 * panel_hem,
+    body_hem_mark: bodyHem?.markFromRaw ?? 2 * body_hem,
+    panel_hem_mark: panelHem?.markFromRaw ?? 2 * panel_hem,
   };
 }
 

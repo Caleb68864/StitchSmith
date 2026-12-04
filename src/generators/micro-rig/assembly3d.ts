@@ -7,17 +7,21 @@
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { Point } from '../../lib/pattern-engine/graph/Point.js';
 import type { PiecePlacement } from '../../lib/fold-engine/index.js';
-import type { SeamSpec, PinSpec } from '../../lib/cloth-engine/index.js';
+import type { SeamSpec, PinSpec, Solid, Vec3 } from '../../lib/cloth-engine/index.js';
 import type { ResolvedInputs } from './types.js';
 import { PANEL_FRONT_ID, PANEL_BACK_ID, FACE_ID, REAR_POUCH_ID, FRONT_POUCH_ID } from './buildPattern.js';
 
 const IN = 25.4;
+
+/** [mock-derived] Cloth simulation rest gap for the three-layer front/rear pouch side join; no vault source. */
+export const FRONT_POUCH_LAYER_GAP_MM = 3.6;
 
 export interface MicroRigAssembly {
   pieces: Piece[];
   object: { width: number; depth: number; height: number; label: string; lift: number; base: { pieceId: string; point: Point; direction: Point } };
   placements: Record<string, PiecePlacement>;
   seams: SeamSpec[];
+  solids?: Solid[];
   /** Held cloth. Stacked cells pin only the panel's top strip and outboard zone so it can bow behind the magazines. */
   pins?: PinSpec[];
 }
@@ -118,6 +122,11 @@ function stackedAssembly(pieces: Piece[], r: ResolvedInputs, front: Piece, back:
     [REAR_POUCH_ID]: { rootPoint: { x: hem + r.rear_cell_width / 2, y: ph + ph / 2 }, dx: magX0 - hem, dy: cellBottom - 2 * ph, dz: r.mag.thickness + 1 },
     [PANEL_BACK_ID]: { dx: 0, dy: 0, dz: -2.4 },
   };
+  const solids: Solid[] | undefined = frontPouch ? [{
+    kind: 'box',
+    center: [magX0 + r.rear_cell_width / 2, -cellBottom + (r.mag.height / 2 + 4), 0.6 + r.stack_depth - r.mag.thickness / 2] as Vec3,
+    half: [r.mag.width / 2, r.mag.height / 2, r.mag.thickness / 2],
+  }] : undefined;
   if (frontPouch) {
     // Column-1 front pouch: its sides sew to the rear pouch's first two divisions, one stack layer out.
     const fw = r.front_cell_mark + 2 * hem;
@@ -127,9 +136,10 @@ function stackedAssembly(pieces: Piece[], r: ResolvedInputs, front: Piece, back:
     placements[FRONT_POUCH_ID] = { rootPoint: { x: fw / 2, y: ph + 0.5 * IN + ph / 2 }, dx: magX0 - hem, dy: cellBottom - fh, dz: r.stack_depth + 3 };
     const xr0 = hem, xr1 = hem + r.rear_cell_width;
     const yTop = ph + 0.5 * IN, yBot = fh - 1 * IN;
+    const rearSideTop = 2 * ph - (yBot - yTop);
     seams.push(
-      { label: 'front pouch left', a: { pieceId: FRONT_POUCH_ID, from: { x: hem, y: yBot }, to: { x: hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr0, y: 2 * ph }, to: { x: xr0, y: ph } }, gap: 2.4 },
-      { label: 'front pouch right', a: { pieceId: FRONT_POUCH_ID, from: { x: fw - hem, y: yBot }, to: { x: fw - hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr1, y: 2 * ph }, to: { x: xr1, y: ph } }, gap: 2.4 },
+      { label: 'front pouch left', a: { pieceId: FRONT_POUCH_ID, from: { x: hem, y: yBot }, to: { x: hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr0, y: 2 * ph }, to: { x: xr0, y: rearSideTop } }, gap: FRONT_POUCH_LAYER_GAP_MM },
+      { label: 'front pouch right', a: { pieceId: FRONT_POUCH_ID, from: { x: fw - hem, y: yBot }, to: { x: fw - hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr1, y: 2 * ph }, to: { x: xr1, y: rearSideTop } }, gap: FRONT_POUCH_LAYER_GAP_MM },
       { label: 'front pouch bottom (via cradle)', a: { pieceId: FRONT_POUCH_ID, from: { x: hem, y: yBot }, to: { x: fw - hem, y: yBot } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr0, y: 2 * ph }, to: { x: xr1, y: 2 * ph } }, gap: bottomGap },
     );
   }
@@ -142,6 +152,7 @@ function stackedAssembly(pieces: Piece[], r: ResolvedInputs, front: Piece, back:
     },
     placements,
     seams,
+    ...(solids ? { solids } : {}),
     // A flat cell holds a magazine only because the panel bows behind it (the vault: the stack
     // "measures fatter than the arithmetic"). Hold the top strip and everything outboard of the cells.
     pins: [
