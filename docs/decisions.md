@@ -1608,3 +1608,24 @@ baffle-chamber primitive and a fill-weight calculation.
   generator so later edge IDs and seam references do not shift. Failed hem
   resolution retains the previous raw-number fallback. Decided by agent
   2026-12-04 (owner may revisit).
+
+## 2026-12-07 — Luna queue: fabric marker planner and kit builder
+
+- Grain-critical pieces are never rotated off grain; 180 degrees is allowed only when there is no nap flag, and a nap piece is never turned. Decided by agent 2026-12-07 (owner may revisit).
+- There are no default material densities: kit weight uses only gsm and g/m the user enters; missing density is reported, never defaulted; hardware is excluded from weight. Decided by agent 2026-12-07 (owner may revisit).
+- Nap is supplied by material id or piece id through planner options (and by material id in the kit file) because `Piece` has no nap flag; no shared type was changed. Decided by agent 2026-12-07 (owner may revisit).
+- Pieces are packed as seam-allowance-inclusive bounding boxes, and utilisation is by bounding box. Decided by agent 2026-12-07 (owner may revisit).
+- Mirror pairs count twice and cut-on-fold pieces double their width in the marker; the existing cut list ignores both. Decided by agent 2026-12-07 (owner may revisit).
+- Buy length rounds up to a whole 1/8 yard; exact metres and yards are also shown. Decided by agent 2026-12-07 (owner may revisit).
+- Width presets are 54, 58 and 60 inches plus custom. Decided by agent 2026-12-07 (owner may revisit).
+- A single pattern is planned as a kit of one; no marker button was added to generator pages. Decided by agent 2026-12-07 (owner may revisit).
+- Kit support covers nine generators; unsupported generators refuse with a message. Decided by agent 2026-12-07 (owner may revisit).
+- Nesting uses the existing deterministic MaxRects heuristic and preserves allowed-rotation order as its final tie-break. Decided by agent 2026-12-07 (owner may revisit).
+- Invalid per-material widths fall back to the base width with a warning; strip recognition and grouping remain owned by `stripSummary`, with source multipliers applied to cloned strip pieces. Decided by agent 2026-12-07 (owner may revisit).
+- SVG labels use an estimated 2 mm per character at 4 mm font size, truncate to a prefix and ellipsis, and disappear when fewer than three characters fit; marker item order follows the plan, and CSV uses RFC 4180 CRLF with no final newline. Decided by agent 2026-12-07 (owner may revisit).
+- Kit parsing uses an empty string for absent optional timestamps, drops unknown extra fields and rebuilds parsed objects; adapters use each generator's actual result shape and convert thrown errors to member-scoped errors. Decided by agent 2026-12-07 (owner may revisit).
+- When kit shopping quantities change, each member's fabric, strip and hardware contributions are multiplied independently; the fixture expectation for `webbing-25` is 2,400 mm. Decided by agent 2026-12-07 (owner may revisit).
+- Density values are validated at runtime as unknown values so malformed values count as missing despite the static number type. Decided by agent 2026-12-07 (owner may revisit).
+- Kit planning prefers a call-level fabric width over the saved kit width, errors if neither is set, unions and deduplicates nap material ids, and passes other marker options through. Decided by agent 2026-12-07 (owner may revisit).
+- Member rows show the generator id; custom widths are converted from inches to millimetres and saved, and planning requires a positive custom width. Decided by agent 2026-12-07 (owner may revisit).
+- The kit route is handled before generator lookup, uses a dedicated header and lazy-loads the page; the landing link uses hash navigation without adding `kit` to the pattern registry. Decided by agent 2026-12-07 (owner may revisit).

@@ -6,17 +6,16 @@ Requires: project/specs/reports/99.md
 
 ## Goal
 
-You run last and alone. Update the project's own planning documents so they match what this queue actually
-did, using ONLY facts in `project/specs/reports/*.md` and the repository, verified. You are an auditor first:
-a report that says `complete` is a claim, not proof.
+You run last and alone. Update the project's planning documents so they match what this queue actually did, using
+ONLY facts in `project/specs/reports/*.md` and the repository, verified. You are an auditor first: a report that
+says `complete` is a claim, not proof. Here (and only here) you do run the complete suite, once.
 
 ## Read
 
-- `project/specs/README.md` (queue and the "Not queued" reasons).
-- Every `project/specs/reports/NN.md` and every `project/specs/state/NN.done|NN.failed|NN.partial` and
-  `project/specs/logs/runner.log` (the runner's verdict; a spec without `NN.done` is NOT complete whatever its
-  report says).
-- `docs/plans/2026-09-11-pattern-roadmap.md` (sections to touch are listed below) and the tail of
+- `project/specs/README.md` (queue, "Not queued" reasons, conventions, baseline numbers).
+- Every `project/specs/reports/NN.md`, every `project/specs/state/NN.done|NN.failed|NN.partial` and
+  `project/specs/logs/runner.log`. A spec without `NN.done` is NOT complete whatever its report says.
+- `docs/plans/2026-09-11-pattern-roadmap.md` (headings via `grep -n '^## \|^### '`) and the tail of
   `docs/decisions.md` (format: `## 2026-MM-DD — Title` then bullets; keep that format).
 - `git status` and `git diff --stat` to see what really changed.
 
@@ -26,56 +25,58 @@ a report that says `complete` is a claim, not proof.
 - `docs/decisions.md`
 - `project/specs/reports/99.md`
 
-Do not edit code, tests, or `CLAUDE.md`, and do not edit `OWNER-REVIEW.md` (outside this repo). Do not run
-git commands that write.
+Do not edit code, tests, `CLAUDE.md` or anything under `archive/`. Do not run git commands that write.
 
 ## Steps
 
-1. **Ground truth.** For each spec 01-07 record: runner state (done / failed / partial / never ran), the
-   report's Result line, and whether its Requires files exist (`ls`). Where they disagree, reality wins. Run
-   `node_modules/.bin/vitest run --reporter=dot --cache=false` once (about 6.5 min) and
-   `node_modules/.bin/tsc --noEmit`; record the exact summary lines; the baseline was 177 files / 3355 tests.
-2. **Roadmap edits**, each only for a spec that is truly done (state file present AND files present AND tests
-   in your run pass). Style: strike old open items with `~~...~~` and add `(DONE 2026-12-04: ...)` using the
-   spec's "Roadmap text" paragraph, checked against the code; mark open items that stay open as open. Do not
-   delete history.
-   - Section 10b (hammock): replace the "No 3D tab (recorded)" paragraph and the heading's "no 3D" with the
-     new fact (spec 01), keeping the original reasoning as history in one sentence.
-   - Section 10c (quilt): same for "No 3D tab (recorded)" (spec 02).
-   - Section 10d (bivy) heading says "no 3D" but its body says `3D: DONE 2026-11-22` and the file
-     `src/generators/bivy/assembly3d.ts` exists: fix the heading text to match the body. Section 10e
-     (gaiters) likewise (`src/generators/gaiter/assembly3d.ts`). Cite those files as the proof.
-   - Item 4 (.308 stacked micro rig, ~line 173): "Left: a second magazine in the 3D view" becomes done (spec 03).
-   - Engine list, "Layer budget per seam" (~line 874): add that the micro rig (mag cells) now declares its stacks
-     (spec 04) and which generators still do not (stacked cells, and every other generator).
-   - Engine list, "Hem primitive" (~line 843): replace "The organizer and the mag-pouch card still compute their
-     hems inline; moving them onto the primitive is a follow-up" with the done fact (specs 05 and 06), per spec.
-   - "Pouch styles beyond the mag pouch" item 1 (boxed rifle pouch): add one sentence that it was considered on
-     2026-12-04 and not built because `rigs/lbv-rallyman-pouch.md` and `bags/zip-pouch-boxed-corners.md` are
-     not readable here and only four numbers are in the roadmap (box mark 2", fold 1", 6" loop field,
-     3-4" lid travel); box size for 2 or 3 mags, gusset depth, lid size and strap-channel size are unsourced.
-   - 3D section (~line 705 on): one short paragraph "Status 2026-12-04" listing the new checks (hammock,
-     quilt, second magazine) and the sweep (spec 07) with the measured numbers from the reports.
-3. **Decisions log**: append one section `## 2026-12-04 — Luna queue: 3D checks, micro-rig layer budget, hem
-   refactors` with bullets: what each done spec did in one or two sentences; every `[mock-derived]` constant a
-   report listed (at least `SLEEPER_HEIGHT_MM` if spec 02 is done) marked "3D pose, not a pattern number;
-   owner may revisit"; the zero-depth and mark-tick decisions from reports 05 and 06; every decision a report
-   put under "Decisions" that changes behaviour. Mark agent decisions as "Decided by agent 2026-12-04 (owner may
-   revisit)" like the neighbouring entries.
-4. **Honesty section** in your report: for each spec not `done` or `partial`, say so and leave its roadmap line
-   open. List every "Needs from others" and "Not verified" item from the reports. State plainly: no browser,
-   no WebGL, no Playwright; all 3D results are simulated in node; the `e2e/3d-assembly.spec.ts` targets for
-   the hammock and quilt were not added.
-5. Do not touch anything the owner decides: hammock safety policy and the 83 percent ridgeline, placeholder
-   numbers, magazine presets, mag-pouch 2b/4/10 and the other "Blocked on you" items. If a report suggests
-   changing one, list it under "Needs from the owner" in your report and change nothing.
+1. **Ground truth.** For each spec 01-09 record runner state (done / failed / partial / never ran), the report's
+   Result line and whether its Requires files exist (`ls`). Where they disagree, reality wins. Then run
+   `node_modules/.bin/vitest run --reporter=dot --cache=false` once (about 7 minutes; the baseline before this queue
+   is in the README) and `node_modules/.bin/tsc --noEmit`; record the exact summary lines. Count the numbered tests
+   per spec: `grep -c "test_[0-9][0-9]_" <test file>` against the spec's list; note any shortfall.
+2. **Verify the feature claims against the code, not the reports.**
+   - Grain: read `src/lib/marker/rotations.ts` and confirm a piece with a grain angle only ever gets `[base]` or
+     `[base, base + 180]`; confirm nothing else in `src/lib/marker/` or `src/lib/kit/` widens the rotation list.
+   - Density: `grep -rn "gsm\|GPerM\|gPerM" src/lib/kit src/components/kit` and confirm no numeric default density
+     exists anywhere (no literal density constant, no pre-filled input).
+   - The row-wrap exporter: `git diff --stat -- src/lib/pattern-engine` must be empty.
+3. **Roadmap.** Add one new section `## Fabric marker planner and kit builder (2026-12-07)` immediately before
+   `## Vault items deliberately not encoded`, only for specs that are truly done (state file present AND files
+   present AND tests in your run pass). Content: what the planner does (rotation rules, the nesting heuristic and
+   the properties its tests assert, bounding-box packing, SVG marker, buy lengths, strips), what the kit builder does
+   (kit file, nine supported generators, merged shopping list, weight from entered densities only, `#/kit`), the
+   measured numbers the reports give (for example the per-material lengths at 54, 58 and 60 inches and the property
+   test utilisation), and the open items: true-outline nesting, a marker button on each generator page, kit support
+   for the remaining generators, hardware weight, PDF marker. Mark anything not truly done as open, not done.
+   Also add one line to the "Where the code stands" list if that section lists features (look at its format first;
+   skip if it does not fit). Do not delete history.
+4. **Decisions log.** Append `## 2026-12-07 — Luna queue: fabric marker planner and kit builder` with bullets, each
+   ending "Decided by agent 2026-12-07 (owner may revisit)":
+   - Grain-critical pieces are never rotated off grain; 180 degrees only when there is no nap flag; a nap piece is
+     never turned. (Owner-approved feature; the rotation policy is the agent's decision.)
+   - There are no default material densities: kit weight uses only gsm and g/m the user enters; a missing density
+     is reported, never defaulted; hardware is excluded from the weight.
+   - Nap is supplied by material id or piece id through the planner's options (and by material id in the kit file)
+     because `Piece` has no nap flag; no shared type was changed.
+   - Pieces are packed as seam-allowance-inclusive bounding boxes; utilisation is by bounding box.
+   - Mirror pairs count twice and fold pieces double their width in the marker (the existing cut list ignores both).
+   - Buy length rounds up to a whole 1/8 yard; exact metres and yards are shown too.
+   - Width presets 54, 58, 60 inches plus custom.
+   - A single pattern is planned as a kit of one; no marker button was added to generator pages.
+   - Kit support covers nine generators; the others refuse with a message.
+   - Plus every `## Decisions` item in a report that changes behaviour.
+5. **Honesty section** in your report: for each spec not `done`, say so and leave its roadmap line open. List every
+   "Needs from others" and "Not verified" item. State plainly: nesting is a heuristic judged by tests of no overlap,
+   inside the width, grain respected and a utilisation readout, not by optimality; nothing was cut on fabric; the SVG
+   was not printed; no browser, no Playwright.
+6. Do not touch anything the owner decides (placeholder numbers, presets, hammock safety policy, "Blocked on you"
+   items). If a report suggests changing one, list it under "Needs from the owner" and change nothing.
 
 ## Acceptance
 
-- Roadmap and decisions edited only as above and only for verified-done specs; `git diff --stat` shows only the
-  three allowed files plus the queue's own source changes.
-- The roadmap's text and the code agree on every item you touched (grep the named files to confirm).
-- Report (`## Result` complete only if all steps are done): ground-truth table, test summary lines, every edit
-  made (file and heading), items left open and why, "Needs from the owner".
-- Note in the report that `docs/decisions.md` and `CLAUDE.md` in the main checkout have uncommitted edits by
-  someone else, so merging this branch may need a manual merge of `docs/decisions.md`.
+- Roadmap and decisions edited only as above and only for verified-done specs; `git diff --stat` shows only the three
+  allowed files plus the queue's own source changes.
+- Report (`## Result` complete only if every step is done): ground-truth table, test summary lines, every edit made
+  (file and heading), items left open and why, "Needs from the owner".
+- Note in the report that `docs/decisions.md` and `CLAUDE.md` in the main checkout have uncommitted edits by someone
+  else, so merging this branch may need a manual merge of `docs/decisions.md`.

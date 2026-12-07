@@ -934,6 +934,14 @@ which (the tri-zip `seam:` path convention is the seed).
   shared `PatternExportPanel` exports them, and the export sweep checks every
   generator's per-material sheets (`exports-sweep.test.ts`).
 
+## Fabric marker planner and kit builder (2026-12-07)
+
+The fabric marker planner expands piece quantities, mirror pairs and cut-on-fold pieces, then packs seam-allowance-inclusive bounding boxes per material. Grain-critical pieces stay on grain; rotations are limited to the grain-aligned base direction and, without nap, its 180° turn. Unrestricted pieces can use quarter turns, while nap supplied by material or piece id locks orientation. The deterministic nesting heuristic is checked for no overlap, staying inside the fabric width, grain respect and a bounding-box utilisation readout; it does not establish optimal nesting. SVG markers show placed bounding boxes and grain/nap marks, with text and CSV buy reports. Buy length rounds up to an eighth yard while exact metres and yards are reported, and strip stock reuses the cut-list grouping.
+
+The kit builder saves project members and entered densities in one kit JSON file, rebuilds nine generators, merges fabric area, strip lengths and hardware counts, estimates weight only from user-entered gsm and g/m, and exposes the page at `#/kit`. Measured kit marker lengths were 425.4 mm for `cordura-500` and 584.2 mm for `unspecified` at each of 54, 58 and 60 inches; no default piece failed to fit at 54 inches. The generated-rectangle property test measured utilisation 0.9084352313974592; its assertion uses half that measurement.
+
+Open: true-outline nesting; a marker button on each generator page; support for the remaining generators; hardware weight; and PDF marker export. Nothing in this queue resolves these items.
+
 ## Vault items deliberately not encoded
 
 - Pistol cell width, Kydex wedge dimensions, H-harness pad dimensions, sling
