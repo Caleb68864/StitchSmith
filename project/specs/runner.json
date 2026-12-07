@@ -9,5 +9,5 @@
     "NO_COLOR": "1",
     "FORCE_COLOR": "0"
   },
-  "integration_paths": "files under `src/generators/hammock/`, `src/generators/quilt/`, `src/generators/micro-rig/`, `src/generators/organizer/`, `src/lib/pouch-engine/construction/pleatedCard.ts`, `src/components/hammock/`, `src/components/quilt/`, `src/components/micro-rig/`, and the new test files named in project/specs/README.md. Never edit a test outside that list, never edit `src/lib/pattern-engine/primitives/hem.ts`, `src/lib/cloth-engine/` or `src/lib/fold-engine/`, and never raise a numeric threshold in an existing test to make it pass"
+  "integration_paths": "files under `src/lib/marker/`, `src/lib/kit/`, `src/components/kit/`, and `src/app/App.tsx`. Never edit a test outside those directories (except `src/app/__tests__/kitRoute.test.tsx`), never edit anything under `src/lib/pattern-engine/`, `src/lib/cloth-engine/`, `src/lib/fold-engine/` or `src/generators/`, and never raise a numeric threshold in an existing test to make it pass"
 }

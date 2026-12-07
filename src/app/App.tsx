@@ -100,6 +100,9 @@ const WindShirtPage = lazy(() =>
 const FannyPackPage = lazy(() =>
   import('../components/fanny-pack/FannyPackPage.js').then(m => ({ default: m.FannyPackPage }))
 );
+const KitPage = lazy(() =>
+  import('../components/kit/KitPage.js').then(m => ({ default: m.KitPage }))
+);
 
 // Tab title per view so users with multiple tabs can tell them apart.
 /** Header chrome subtitle for the generator pages that share the plain header. */
@@ -129,6 +132,7 @@ const HEADER_SUBTITLES: Partial<Record<View, string>> = {
 
 const VIEW_TITLES: Record<View, string> = {
   landing: 'StitchSmith',
+  kit: 'StitchSmith — Kit builder',
   'tool-roll': 'StitchSmith — Tool Roll',
   'tri-zip': 'StitchSmith — Tri-Zip Backpack',
   'roll-top': 'StitchSmith — Roll-Top Stuff Sack',
@@ -153,7 +157,7 @@ const VIEW_TITLES: Record<View, string> = {
   'wind-shirt': 'StitchSmith — Wind Shirt',
 };
 
-type View = 'landing' | PatternEntry['route'];
+type View = 'landing' | 'kit' | PatternEntry['route'];
 
 /**
  * The open generator lives in the URL hash (#/mag-pouch), so refreshing keeps
@@ -164,6 +168,7 @@ type View = 'landing' | PatternEntry['route'];
 function routeFromHash(hash: string): View {
   const slug = hash.replace(/^#\/?/, '');
   if (!slug) return 'landing';
+  if (slug === 'kit') return 'kit';
   return PATTERNS.some((p) => p.route === slug) ? (slug as View) : 'landing';
 }
 
@@ -229,6 +234,18 @@ export function App() {
       {view === 'landing' ? (
         <header className="border-b bg-background px-4 py-3">
           <span className="text-lg font-semibold tracking-tight">StitchSmith</span>
+          <a className="float-right" href="#/kit">Kit builder</a>
+        </header>
+      ) : view === 'kit' ? (
+        <header className="border-b bg-background px-4 py-2.5 flex items-center gap-3">
+          <button
+            className="text-lg font-semibold tracking-tight hover:opacity-75 transition-opacity shrink-0"
+            onClick={() => setView('landing')}
+            aria-label="Back to home"
+          >
+            StitchSmith
+          </button>
+          <span className="text-xs text-muted-foreground">Kit builder</span>
         </header>
       ) : view === 'tool-roll' ? (
         <AppHeader
@@ -277,6 +294,7 @@ export function App() {
         {view === 'landing' && (
           <LandingPage onSelectPattern={openPattern} />
         )}
+        {view === 'kit' && <KitPage />}
         {view === 'tool-roll' && (
           <ToolRollPage
             project={toolRollState.project}
