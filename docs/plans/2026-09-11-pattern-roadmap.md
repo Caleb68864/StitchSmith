@@ -949,23 +949,19 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   and push to main. Baseline run: typecheck clean, 3,500 tests in 192 files
   pass, about 390 s locally (the assembly sweeps dominate; expect CI to take
   7–10 minutes).
-- **STATUS CHECKPOINT (2026-12-14 12:10, for resuming; owner paused Codex/Luna, so resume of any queue needs Codex)**: Done: test CI, PR #18
-  (merged). In flight on branch `agent/ci-e2e-1214`, worktree
-  `/home/caleb/Projects/StitchSmith-wt-1214` (sibling of the main checkout; its
-  `node_modules` is a symlink to the main checkout's): `.github/workflows/test.yml`
-  rewritten with a 3-way vitest shard matrix, a `build` job and an `e2e` job
-  (Playwright chromium, browser cache); PR opened from that branch, CI result
-  not yet known when this note was written. No Luna queue exists yet: the
+- **STATUS CHECKPOINT (2026-12-14 12:30)**: Done: test CI #18; sharded unit
+  tests + build job + e2e job #19 (both merged, all green). No Luna queue was
+  ever started and no worktree holds uncommitted work. The owner paused
+  Codex/Luna on 2026-12-14, so no spec queue or audit may run until told. The
   generator bug hunt (geometry edge cases, unit conversion, extreme or invalid
-  dimensions, seam allowance, export output) has NOT started, so no specs are
-  written, none run, no audit run. To resume: `gh pr list`, read the CI result
-  on the branch, fix the workflow if red, merge when green; then start the bug
-  hunt, write findings here as OPEN items, put specs in `specs/` per
-  `/home/caleb/Projects/codex-luna/NOTES.md`, run
-  `python3 /home/caleb/Projects/codex-luna/run_specs.py --repo <worktree>`, then
-  `--audit 5`. Sweep timing: `assembly-sweep.test.ts` is one file and so one
-  worker; sharding is by file, so it does not split it (splitting the
-  file's CASES across files is the remaining speed-up).
+  dimensions, seam allowance, export output) has NOT been done: no findings
+  yet. Resume: do that review read-only, add verified findings below as OPEN
+  items with a ready-to-run spec each, and queue them per
+  `/home/caleb/Projects/codex-luna/NOTES.md` once Codex is allowed
+  (`run_specs.py --repo <worktree>`, then `--audit 5`). Remaining speed-up:
+  `assembly-sweep.test.ts` is one file so vitest sharding cannot split it;
+  splitting its CASES across files would (unit shard 1 is the long pole at
+  ~2.5 min).
 - OPEN (needs product decision, no Codex needed to decide) — **e2e flake on
   the .308 micro rig**: first CI run of the e2e job (PR #19): 29 of 30 pass;
   `e2e/3d-assembly.spec.ts:117` ".308 stacked" reads seam gap 3.1 mm against
