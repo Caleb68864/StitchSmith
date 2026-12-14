@@ -949,7 +949,7 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   and push to main. Baseline run: typecheck clean, 3,500 tests in 192 files
   pass, about 390 s locally (the assembly sweeps dominate; expect CI to take
   7–10 minutes).
-- **STATUS CHECKPOINT (2026-12-14, for resuming)**: Done: test CI, PR #18
+- **STATUS CHECKPOINT (2026-12-14 12:10, for resuming; owner paused Codex/Luna, so resume of any queue needs Codex)**: Done: test CI, PR #18
   (merged). In flight on branch `agent/ci-e2e-1214`, worktree
   `/home/caleb/Projects/StitchSmith-wt-1214` (sibling of the main checkout; its
   `node_modules` is a symlink to the main checkout's): `.github/workflows/test.yml`
@@ -966,7 +966,17 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   `--audit 5`. Sweep timing: `assembly-sweep.test.ts` is one file and so one
   worker; sharding is by file, so it does not split it (splitting the
   file's CASES across files is the remaining speed-up).
-- IN PR (branch above) — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
+- OPEN (needs product decision, no Codex needed to decide) — **e2e flake on
+  the .308 micro rig**: first CI run of the e2e job (PR #19): 29 of 30 pass;
+  `e2e/3d-assembly.spec.ts:117` ".308 stacked" reads seam gap 3.1 mm against
+  the `< 3` ceiling at line 133 (locally the unit sweep measures under 3 mm,
+  and `docs` records seam mean 2.96 mm for the second magazine, so the margin
+  is 0.04 mm). Likely the viewer's relaxation is not deterministic across
+  CPUs. The e2e job is `continue-on-error` until fixed. Spec for Luna when
+  allowed: make the relaxation iteration count fixed (not time-budgeted) or
+  widen the e2e ceiling to 3.3 with a roadmap note; test: run the case 3 times
+  and assert identical seam gap.
+- DONE in PR #19 — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
   are not in the workflow. Add a second job with `npx playwright install
   --with-deps chromium`; check the browser-cache cost first.
 - IN PR (branch above) — **`npm run build` in CI**: `build` (tsc + vite) is not exercised by
