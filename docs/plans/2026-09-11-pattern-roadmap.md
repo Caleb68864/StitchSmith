@@ -949,10 +949,27 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   and push to main. Baseline run: typecheck clean, 3,500 tests in 192 files
   pass, about 390 s locally (the assembly sweeps dominate; expect CI to take
   7–10 minutes).
-- OPEN — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
+- **STATUS CHECKPOINT (2026-12-14, for resuming)**: Done: test CI, PR #18
+  (merged). In flight on branch `agent/ci-e2e-1214`, worktree
+  `/home/caleb/Projects/StitchSmith-wt-1214` (sibling of the main checkout; its
+  `node_modules` is a symlink to the main checkout's): `.github/workflows/test.yml`
+  rewritten with a 3-way vitest shard matrix, a `build` job and an `e2e` job
+  (Playwright chromium, browser cache); PR opened from that branch, CI result
+  not yet known when this note was written. No Luna queue exists yet: the
+  generator bug hunt (geometry edge cases, unit conversion, extreme or invalid
+  dimensions, seam allowance, export output) has NOT started, so no specs are
+  written, none run, no audit run. To resume: `gh pr list`, read the CI result
+  on the branch, fix the workflow if red, merge when green; then start the bug
+  hunt, write findings here as OPEN items, put specs in `specs/` per
+  `/home/caleb/Projects/codex-luna/NOTES.md`, run
+  `python3 /home/caleb/Projects/codex-luna/run_specs.py --repo <worktree>`, then
+  `--audit 5`. Sweep timing: `assembly-sweep.test.ts` is one file and so one
+  worker; sharding is by file, so it does not split it (splitting the
+  file's CASES across files is the remaining speed-up).
+- IN PR (branch above) — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
   are not in the workflow. Add a second job with `npx playwright install
   --with-deps chromium`; check the browser-cache cost first.
-- OPEN — **`npm run build` in CI**: `build` (tsc + vite) is not exercised by
+- IN PR (branch above) — **`npm run build` in CI**: `build` (tsc + vite) is not exercised by
   any check; add it as a step once the unit job is green on main.
 - OPEN — **Slow assembly sweeps**: the 3D assembly sweep tests take 4–7 s per
   generator and dominate the suite. If CI time matters, shard with
