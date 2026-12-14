@@ -942,6 +942,24 @@ The kit builder saves project members and entered densities in one kit JSON file
 
 Open: true-outline nesting; a marker button on each generator page; support for the remaining generators; hardware weight; and PDF marker export. Nothing in this queue resolves these items.
 
+## Hardening (2026-12-14 agent review)
+
+- DONE 2026-12-14 (`.github/workflows/test.yml`) — **Test CI**: the repo had
+  none. Runs `npm ci`, `npm run typecheck` and `npm run test:run` on every PR
+  and push to main. Baseline run: typecheck clean, 3,500 tests in 192 files
+  pass, about 390 s locally (the assembly sweeps dominate; expect CI to take
+  7–10 minutes).
+- OPEN — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
+  are not in the workflow. Add a second job with `npx playwright install
+  --with-deps chromium`; check the browser-cache cost first.
+- OPEN — **`npm run build` in CI**: `build` (tsc + vite) is not exercised by
+  any check; add it as a step once the unit job is green on main.
+- OPEN — **Slow assembly sweeps**: the 3D assembly sweep tests take 4–7 s per
+  generator and dominate the suite. If CI time matters, shard with
+  `vitest --shard` across a matrix.
+- OPEN — **Uncommitted owner work in the main checkout** (wind-shirt
+  ExportPanel/SettingsPanel, `__tests__/`): untouched by this review.
+
 ## Vault items deliberately not encoded
 
 - Pistol cell width, Kydex wedge dimensions, H-harness pad dimensions, sling
