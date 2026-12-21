@@ -31,7 +31,8 @@ describe('cutDiagramSvg', () => {
   });
 
   it('shows hem, overlap, apex-cut, seams and jack only under their conditions', () => {
-    const plain = parse(cutDiagramSvg(build()));
+    const plain = parse(cutDiagramSvg(build({ overlap: 0 })));
+    expect(has(parse(cutDiagramSvg(build())), 'overlap')).toBe(true);
     for (const p of ['hem', 'overlap', 'apex-cut', 'seams']) expect(has(plain, p)).toBe(false);
     expect(has(plain, 'jack')).toBe(true);
 

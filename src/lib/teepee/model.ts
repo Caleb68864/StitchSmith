@@ -37,7 +37,7 @@ export const DEFAULT_TEEPEE_INPUTS: TeepeeInputs = {
   target_angle: 240,
   fabric_width: 1524,
   hem: 0,
-  overlap: 0,
+  overlap: 152.4,
   apex_cut: 0,
   seam_allowance: 12.7,
   door_height: 1219.2,

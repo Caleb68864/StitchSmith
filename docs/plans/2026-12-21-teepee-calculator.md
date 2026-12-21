@@ -18,7 +18,7 @@ Both directions show a 2D cut diagram and a 3D scene at scale with a box stove a
 3. **3D: same stack, new light scene.** `FoldViewer` is a cloth simulator for millimetre-scale pieces; a 6 m cone is not a cloth problem. The scene uses the same libraries and conventions (three 0.169, `OrbitControls`, wheel engages on pointer-down, `ResizeObserver`, dispose on unmount, `role="img"`), built from primitives. No new dependency.
 4. **Units**: internal millimetres as everywhere else. This page shows feet (small lengths in inches) or metres (small lengths in centimetres); default feet.
 5. **Layouts**: the sector is always centred on one edge with its bisector square to that edge (R§3.5). For angles ≤ 180° the compass centre is on the edge; above 180° it moves in by `R·|cos(θ/2)|` and the missing wedge ("Pac-Man mouth") opens onto the edge. Both orientations of the sheet are tried. Tighter asymmetric placements are not searched.
-6. **Defaults**: 16 × 20 ft tarp, 240° sector (the research's recommended range for that tarp), no hem, no overlap, no apex cut, so the textbook numbers show; an info note says to add overlap.
+6. **Defaults**: 16 × 20 ft tarp, 240° sector (the research's recommended range for that tarp) with a 6 in overlap at the door seam (owner decision 2026-12-21), no hem, no apex cut. That gives D 13.17 ft, h 7.52 ft, wall 48.8°, 136.3 sq ft. The vectors in section 4 marked "default cone" were computed with overlap 0; tests that use them set `overlap: 0`.
 7. **Not modelled**: off-centre (egg-shaped) tipis (R§3.4), smoke flaps geometry, object-to-object collisions in the scene, catenary sag.
 
 ## 3. Files
@@ -230,7 +230,7 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult;
 export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: number): TeepeeInputs;
 ```
 
-Defaults (mm): mode `forward`, units `ft`; tarp 4876.8 × 6096, count 1, join `long`, sector_angle 240; target_diameter 3657.6, reverse_by `height`, target_height 2438.4, target_angle 240, fabric_width 1524; hem 0, overlap 0, apex_cut 0, seam_allowance 12.7; door 1219.2 high × 762 wide; stove 406.4 long × 228.6 wide × 254 high on 152.4 legs, pipe 76.2, clearance 457.2, offset 609.6, bearing 90; person 1828.8, offset 0, bearing 0; cot 1900 × 680 × 450, offset 914.4, bearing 270.
+Defaults (mm): mode `forward`, units `ft`; tarp 4876.8 × 6096, count 1, join `long`, sector_angle 240; target_diameter 3657.6, reverse_by `height`, target_height 2438.4, target_angle 240, fabric_width 1524; hem 0, overlap 152.4, apex_cut 0, seam_allowance 12.7; door 1219.2 high × 762 wide; stove 406.4 long × 228.6 wide × 254 high on 152.4 legs, pipe 76.2, clearance 457.2, offset 609.6, bearing 90; person 1828.8, offset 0, bearing 0; cot 1900 × 680 × 450, offset 914.4, bearing 270.
 
 Validation (each an error with `field`): every numeric field finite; `seam_allowance`, `hem`, `overlap`, `apex_cut`, offsets ≥ 0; tarp sides, target diameter, target height, fabric width, door and object sizes > 0; `tarp_count` an integer 1–3; `sector_angle` and `target_angle` within [120, 330]; modes and enums one of their values. `computeTeepee` returns `{ok: false, errors}` when any exist.
 
@@ -247,7 +247,7 @@ Warnings (ids; `info` unless marked):
 - `pipe-apex` when `jack.throughApex`: the pipe leaves through the apex, so there is no centre pole; cut the apex opening for it.
 - `poly-melts` always: poly tarp melts; the jack needs a heat-proof patch (at least 18 in square) and the pipe a spark arrestor well above the fabric.
 
-Tests: defaults give `ok`, cone D 4064, h 2271.845; 16 × 20 at 180 gives D 3048, h 2639.645; reverse defaults give cutRadius 3048, cutAngle 216, `reverse.singleTarps[0].tarp.id === 'us-15x20'`; `forwardInputsFor` of a reverse plan, run forward, gives a cone whose diameter is ≥ the target (the tarp is at least big enough); each validation rule; each warning id appears under its condition.
+Tests: defaults give `ok`, cone D 4015.490, h 2293.309 (effective angle 237.135°); with overlap 0, D 4064, h 2271.845, and 16 × 20 at 180 gives D 3048, h 2639.645; reverse defaults give cutRadius 3048, cutAngle 218.865 (216 with overlap 0), `reverse.singleTarps[0].tarp.id === 'us-15x20'`; `forwardInputsFor` of a reverse plan, run forward, gives a cone whose diameter is ≥ the target (the tarp is at least big enough); each validation rule; each warning id appears under its condition.
 
 ### 4.6 `format.ts`
 
@@ -357,8 +357,8 @@ Tests: `#/teepee` renders the h1; the landing link exists and points at `#/teepe
 
 ## 7. End-to-end (`e2e/teepee.spec.ts`)
 
-1. Forward: open `#/teepee`, set tarp 16 × 20 ft and sector 180 → `result-diameter` contains `10 ft`, `result-height` contains `8.66 ft`. Set sector 240 → `13.33 ft` and `7.45 ft`.
-2. Reverse: switch to "Tent → tarp", diameter 12 ft, height 8 ft → `result-radius` contains `10 ft`, `result-sector` contains `216`, `teepee-plan` contains `13.09 ft` and `20 ft`, lists `15 × 20 ft` and `16 × 20 ft`. Click "Use this tarp" on 16 × 20 → direction is forward and `result-diameter` is at least 12 ft.
+1. Forward: open `#/teepee`, set tarp 16 × 20 ft: the defaults (240°, 6 in overlap) show `13.17 ft` and `7.52 ft`. With overlap set to 0, sector 180 → `result-diameter` contains `10 ft`, `result-height` contains `8.66 ft`; sector 240 → `13.33 ft` and `7.45 ft`.
+2. Reverse: switch to "Tent → tarp", diameter 12 ft, height 8 ft → `result-radius` contains `10 ft`, `result-sector` contains `218.9` (cut) and `216` (after overlap), `teepee-plan` contains `13.33 ft` and `20 ft`, lists `15 × 20 ft` and `16 × 20 ft`. Click "Use this tarp" on 16 × 20 → direction is forward and `result-diameter` is at least 12 ft.
 3. Scene: one canvas inside `teepee-scene`; no "needs WebGL"; `data-objects` contains `tent`, `stove`, `pipe`, `person`, `cot`; the canvas is not blank (screenshot differs from one taken after unticking `person`, and `data-objects` drops `person`).
 4. Diagram: `teepee-diagram svg` is visible and contains `[data-part="sector"]`, `[data-part="apex"]` and the text `string R`.
 5. No page errors or console errors throughout.

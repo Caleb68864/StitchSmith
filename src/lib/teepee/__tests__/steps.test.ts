@@ -40,7 +40,8 @@ describe('markingSteps', () => {
   });
 
   it('adds hem, overlap and apex-cut steps only when set', () => {
-    const plain = markingSteps(build()).join('\n');
+    const plain = markingSteps(build({ overlap: 0 })).join('\n');
+    expect(markingSteps(build()).join('\n')).toContain('overlap line');
     expect(plain).not.toContain('hem fold');
     expect(plain).not.toContain('overlap line');
     const full = markingSteps(build({ hem: 50.8, overlap: 152.4, apex_cut: 101.6 })).join('\n');

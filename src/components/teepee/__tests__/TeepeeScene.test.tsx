@@ -39,7 +39,7 @@ describe('TeepeeScene (no WebGL)', () => {
     expect(items.length).toBe(4);
     expect(items[0].textContent).toContain('needs 18 in');
     expect(items[3].getAttribute('data-object')).toBe('standing');
-    expect(items[3].textContent).toBe('Standing circle: 2.31 ft (2′ 4″) across');
+    expect(items[3].textContent).toBe('Standing circle: 2.38 ft (2′ 5″) across');
   });
 
   it('unmounts without throwing', () => {

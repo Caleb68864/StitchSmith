@@ -16,8 +16,17 @@ const ids = (m: TeepeeModel): string[] => m.warnings.map((w) => w.id);
 const reverse: TeepeeInputs = { ...D, mode: 'reverse', target_diameter: 12 * MM_PER_FT, target_height: 8 * MM_PER_FT };
 
 describe('defaults', () => {
-  it('compute to the textbook tent', () => {
+  it('are a 16 × 20 ft tarp at 240° with a 6 in overlap', () => {
+    expect(D.overlap).toBe(152.4);
     const m = ok(D);
+    // effective angle 240° − 152.4/3048 rad = 237.135°
+    expect(m.cone.effectiveAngle).toBeCloseTo(237.1352, 3);
+    expect(m.cone.diameter).toBeCloseTo(4015.490, 2);
+    expect(m.cone.height).toBeCloseTo(2293.309, 2);
+    expect(m.cone.wallAngle).toBeCloseTo(48.7985, 3);
+  });
+  it('compute to the textbook tent without overlap', () => {
+    const m = ok({ ...D, overlap: 0 });
     expect(m.cone.diameter).toBeCloseTo(4064, 3);
     expect(m.cone.height).toBeCloseTo(2271.845, 2);
     expect(m.reverse).toBeNull();
@@ -27,7 +36,7 @@ describe('defaults', () => {
     expect(validateTeepeeInputs(D)).toEqual([]);
   });
   it('16 x 20 at 180 gives D 3048, h 2639.652', () => {
-    const m = ok({ ...D, sector_angle: 180 });
+    const m = ok({ ...D, sector_angle: 180, overlap: 0 });
     expect(m.cone.diameter).toBeCloseTo(3048, 3);
     // spec quotes 2639.652; the exact value is 3048 * sqrt(3) / 2 = 2639.645
     expect(Math.abs(m.cone.height - 2639.652) / 2639.652).toBeLessThan(1e-5);
@@ -43,7 +52,10 @@ describe('reverse', () => {
   it('computes the 12 x 8 ft plan', () => {
     const m = ok(reverse);
     expect(m.cone.cutRadius).toBeCloseTo(3048, 3);
-    expect(m.cone.cutAngle).toBeCloseTo(216, 3);
+    // 216° to close the cone plus 152.4/3048 rad of overlap
+    expect(m.cone.cutAngle).toBeCloseTo(218.8648, 3);
+    expect(m.cone.effectiveAngle).toBeCloseTo(216, 3);
+    expect(ok({ ...reverse, overlap: 0 }).cone.cutAngle).toBeCloseTo(216, 3);
     expect(m.reverse!.singleTarps[0].tarp.id).toBe('us-15x20');
     expect(m.layout.sheetAlong * m.layout.sheetAcross).toBeCloseTo(
       m.layout.box.width * m.layout.box.depth, 0);
@@ -148,10 +160,11 @@ describe('validation', () => {
 
 describe('warnings', () => {
   it('always includes poly-melts and no-overlap at zero overlap', () => {
-    const m = ok(D);
+    const m = ok({ ...D, overlap: 0 });
     expect(ids(m)).toContain('poly-melts');
     expect(ids(m)).toContain('no-overlap');
-    expect(ids(ok({ ...D, overlap: 152.4 }))).not.toContain('no-overlap');
+    expect(ids(ok(D))).toContain('poly-melts');
+    expect(ids(ok(D))).not.toContain('no-overlap');
   });
   it('shallow-wall', () => {
     const shallow = ok({ ...D, sector_angle: 330 });
