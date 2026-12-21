@@ -1636,3 +1636,8 @@ baffle-chamber primitive and a fill-weight calculation.
 - Export option bugs found and fixed: a zero, NaN or negative page size, or margins larger than the page, made `computeTiles` loop for an enormous page count (hang) or return no tiles. It now throws "Cannot tile the pattern: ..." and refuses more than 2000 pages. Negative overlap counts as 0. DXF `bezierSegments` is clamped to 1..1000 (NaN falls back to 32); SVG margin, gap and row width ignore NaN and negatives. Decided by agent 2026-12-21 (owner may revisit): the 2000-page and 10 mm printable-area limits.
 - `assembly-sweep.test.ts` split into `assembly-sweep.cases.ts` plus three suites so CI shards balance. No case or ceiling changed.
 - Open: the skipped `.308 stacked` e2e case (3.1 mm seam gap against a `< 3` ceiling) was not widened; ceiling stays the owner's decision.
+||||||| be1c26a
+
+## 2026-12-21 — CI does not run on draft PRs
+
+- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Draft runs use their own concurrency group (run id) so they can never cancel a ready-for-review run. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).

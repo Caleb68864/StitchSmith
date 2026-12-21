@@ -2,15 +2,17 @@ name: test
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 concurrency:
-  group: test-${{ github.ref }}
-  cancel-in-progress: true
+  group: test-${{ github.event_name == 'pull_request' && github.event.pull_request.draft == false && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   unit:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     # Vitest shards by test file; the matrix cuts wall time roughly in thirds.
     runs-on: ubuntu-latest
     strategy:
@@ -29,6 +31,7 @@ jobs:
       - run: npx vitest run --shard=${{ matrix.shard }}/3
 
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +43,7 @@ jobs:
       - run: npm run build
 
   e2e:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
