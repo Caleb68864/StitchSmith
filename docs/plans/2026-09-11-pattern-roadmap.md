@@ -94,6 +94,13 @@ Engines: `pattern-engine` (graph, geometry, exporters), `pouch-engine`
      them into a pouch-engine construction (or a `pleated_card` option) so
      both generators draw them from one place, then add the input, BOM, steps
      and a 3D assembly to the Mag Pouch.
+     **Partial 2026-12-21 (branch `feature/mag-pouch-stacked-cell`, not
+     merged):** the input half only. `cells_deep` (1 or 2, pleated card only)
+     and `wrap_allowance` (1/4" to magazine thickness) validate and resolve
+     through `fit/stacked.ts`; rear cell, front mark and stack depth land in
+     `derived` with one `[mock-derived]` warning. The card is still drawn one
+     deep: no stacked pieces, BOM, steps, settings control or 3D. Do not ship
+     to users until the pieces are drawn and 2b is decided.
    - 2b. Open question for 2a: the standalone card has no host panel, so the
      back the rear pouch sews to (and its height above the pouch) is not in
      any sourced note the repo cites. Carry it as an input with a

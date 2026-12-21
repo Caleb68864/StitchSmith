@@ -211,6 +211,16 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     if (akWarning) warnings.push(akWarning);
   }
   warnings.push(...resolvedWarnings(r));
+  if (r.stacked) {
+    const s = r.stacked;
+    warnings.push(
+      `[mock-derived] Two-deep cells: this card is still DRAWN one magazine deep (cell span ${inTxt(r.cellSpanIn)}). ` +
+        `The rear pouch, divider, front pouches and bridge are not drawn, listed or stepped yet. ` +
+        `Stacked numbers to mark by hand: rear cell ${inTxt(s.rearCellWidth)} (magazine flat side out, not snapped to PALS), ` +
+        `front cell mark ${inTxt(s.frontCellMark)} (wrap ${inTxt(s.wrapAllowance)} is unsettled in the vault: pin scrap round two real magazines), ` +
+        `stack depth ${inTxt(s.stackDepth)} (divider included), pouch height ${inTxt(s.pouchHeight)}.`,
+    );
+  }
 
   // ── Build the construction ─────────────────────────────────────────────────
   const spec = toPouchSpec(inputs);
@@ -383,6 +393,10 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     // The card's worst stack from the seam-stack model (was a fixed 14 / 8).
     maxLayers: isCard ? Math.max(8, layerBudget(cardStacks(r)).max) : 8,
     caliberLocked: r.retention === 'open_top_bungee',
+    cellsDeep: r.cellsDeep,
+    rearCellWidthIn: r.stacked?.rearCellWidth,
+    frontCellMarkIn: r.stacked?.frontCellMark,
+    stackDepthIn: r.stacked?.stackDepth,
   };
 
   return { pattern, warnings, bom, steps, cutPieces, derived };

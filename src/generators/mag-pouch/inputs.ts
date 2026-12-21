@@ -9,6 +9,7 @@
 
 import type { MagPouchInputs, ValidationResult, RetentionStyle, BottomStyle, MagPouchConstruction } from './types.js';
 import { getMagazine } from './magazines.js';
+import { resolveMagazine, DEFAULT_WRAP_ALLOWANCE_IN } from './resolve.js';
 import {
   DEFAULT_EASE_WIDTH_IN,
   DEFAULT_EASE_DEPTH_IN,
@@ -19,6 +20,7 @@ import {
   DEFAULT_SEAM_ALLOWANCE_IN,
   DEFAULT_CONSTRUCTION,
   DEFAULT_CELL_COUNT,
+  DEFAULT_CELLS_DEEP,
 } from './defaults.js';
 import { sweepInputs, stripNulls, unitsOf, type GuardSpec } from '../../utils/inputGuards.js';
 
@@ -30,6 +32,8 @@ const GUARD_SPEC: GuardSpec = {
   drainage: { kind: 'enum', allowed: ['open_corner', 'sewn_closed', 'grommet'] },
   construction: { kind: 'enum', allowed: ['folded_t', 'pleated_card'] },
   cell_count: { kind: 'count', max: 8 },
+  cells_deep: { kind: 'count', max: 2 },
+  wrap_allowance: { kind: 'length', max: 200 },
   cell_span: { kind: 'length', max: 200 },
   face_per_cell: { kind: 'length', max: 200 },
   bottom_style: { kind: 'enum', allowed: ['cradle', 'pleat', 'open'] },
@@ -59,6 +63,16 @@ const VALID_BOTTOM: ReadonlySet<BottomStyle> = new Set(['cradle', 'pleat', 'open
 
 /** Maximum cells on one card — beyond this the card is a placard, not a pouch. */
 export const MAX_CELL_COUNT = 8;
+
+/** Magazine thickness in inches, or undefined when the magazine does not resolve yet. */
+function resolvedThicknessIn(inputs: MagPouchInputs): number | undefined {
+  try {
+    const t = resolveMagazine(inputs).dims.thickness;
+    return Number.isFinite(t) && t > 0 ? t : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function finitePositive(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -121,6 +135,23 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
     errors['cell_count'] = `cell_count must be a whole number from 1 to ${MAX_CELL_COUNT} (got ${cellCount}).`;
   } else if (construction === 'folded_t' && cellCount !== 1) {
     errors['cell_count'] = 'The folded-T body is a single cell — switch construction to pleated_card for a multi-cell card.';
+  }
+
+  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
+  if (!Number.isInteger(cellsDeep) || cellsDeep < 1 || cellsDeep > 2) {
+    errors['cells_deep'] = `cells_deep must be 1 or 2 (got ${cellsDeep}).`;
+  } else if (cellsDeep === 2 && construction === 'folded_t') {
+    errors['cells_deep'] = 'Two-deep cells need the pleated card; the folded-T body is one magazine deep.';
+  } else if (cellsDeep === 2) {
+    // The vault bounds the wrap at 1/4" to the magazine thickness. The default is
+    // checked too: 1/2" is already out of bounds on a magazine thinner than 1/2".
+    const w = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
+    const thicknessIn = resolvedThicknessIn(inputs);
+    if (!Number.isFinite(w) || w < 0.25 || (thicknessIn !== undefined && w > thicknessIn + 1e-9)) {
+      errors['wrap_allowance'] =
+        `wrap_allowance must be between 1/4" and the magazine thickness` +
+        `${thicknessIn !== undefined ? ` (${thicknessIn}")` : ''} (got ${w}").`;
+    }
   }
 
   if (inputs.cell_span !== undefined && (!Number.isFinite(inputs.cell_span) || inputs.cell_span <= 0 || inputs.cell_span > 12)) {

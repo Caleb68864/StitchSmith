@@ -49,6 +49,12 @@ export const DEFAULT_CONSTRUCTION = 'folded_t' as const;
 /** Cells side by side. 1 = a single pouch. */
 export const DEFAULT_CELL_COUNT = 1;
 
+/**
+ * Cells deep (pleated_card): 1 = one magazine per cell; 2 = a stacked pair
+ * (rigs/stacked-mag-cell-geometry.md). Default 1.
+ */
+export const DEFAULT_CELLS_DEEP = 1;
+
 /** PALS column pitch, inches. Immutable by spec (vault mag-pouches/pals-grid-vs-cell-width.md). */
 export const PALS_PITCH_IN = 1.5;
 

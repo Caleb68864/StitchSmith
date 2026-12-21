@@ -130,3 +130,44 @@ describe('resolveMagPouch — platform-driven defaults', () => {
     expect(mm.platform).toBe('custom');
   });
 });
+
+describe('resolveMagPouch — two-deep (stacked) cells, rigs/stacked-mag-cell-geometry.md', () => {
+  const r308 = (o: Partial<MagPouchInputs> = {}) =>
+    inputs({
+      magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' },
+      construction: 'pleated_card',
+      retention: 'open_top_bungee',
+      exposed_percentage: 0.65,
+      cells_deep: 2,
+      ...o,
+    });
+
+  it('reproduces the vault .308 table (depth 2.9, thick 1.1, length 5.75) from the shared engine block', () => {
+    const r = resolveMagPouch(r308());
+    expect(r.cellsDeep).toBe(2);
+    expect(r.stacked).not.toBeNull();
+    expect(r.stacked!.rearCellWidth).toBeCloseTo(3.4, 9); // 2.9 + 1/2" ease, not PALS-snapped
+    expect(r.stacked!.frontCellMark).toBeCloseTo(3.9, 9); // + 1/2" default wrap
+    expect(r.stacked!.stackDepth).toBeCloseTo(2 * 1.1 + 0.125, 9);
+    expect(r.stacked!.pouchHeight).toBeCloseTo(0.65 * 5.75, 9);
+    expect(r.stacked!.exposedHeight).toBeCloseTo(0.35 * 5.75, 9);
+  });
+
+  it('wrap_allowance moves only the front cell mark', () => {
+    const r = resolveMagPouch(r308({ wrap_allowance: 0.75 }));
+    expect(r.wrapAllowanceIn).toBe(0.75);
+    expect(r.stacked!.rearCellWidth).toBeCloseTo(3.4, 9);
+    expect(r.stacked!.frontCellMark).toBeCloseTo(4.15, 9);
+  });
+
+  it('is off by default and on a folded-T body, and leaves the one-deep numbers alone', () => {
+    const one = resolveMagPouch(r308({ cells_deep: undefined }));
+    expect(one.cellsDeep).toBe(1);
+    expect(one.stacked).toBeNull();
+    expect(resolveMagPouch(r308({ construction: 'folded_t' })).stacked).toBeNull();
+    const two = resolveMagPouch(r308());
+    expect(two.cellSpanIn).toBe(one.cellSpanIn);
+    expect(two.facePerCellIn).toBe(one.facePerCellIn);
+    expect(two.pouchHeightIn).toBe(one.pouchHeightIn);
+  });
+});

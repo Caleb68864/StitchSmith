@@ -18,7 +18,9 @@
 import type { MagPouchInputs, MagPouchConstruction, BottomStyle, RetentionStyle } from './types.js';
 import type { MagazinePlatform } from './magazines.js';
 import { getMagazine } from './magazines.js';
+import { stackedCellGeometry, WRAP_ALLOWANCE_MM } from '../../lib/pouch-engine/fit/stacked.js';
 import {
+  DEFAULT_CELLS_DEEP,
   DEFAULT_EASE_WIDTH_IN,
   DEFAULT_EASE_DEPTH_IN,
   DEFAULT_EXPOSED_PERCENTAGE,
@@ -88,6 +90,55 @@ export interface ResolvedMagPouch {
   facePals: boolean;
   interiorLoop: boolean;
   seamAllowanceIn: number;
+  /** Magazines deep per cell (1 or 2). */
+  cellsDeep: number;
+  /** Stacked-cell geometry when cellsDeep is 2 (rigs/stacked-mag-cell-geometry.md), else null. */
+  stacked: StackedCellIn | null;
+  /** Wrap allowance used for the front cell mark (inches). */
+  wrapAllowanceIn: number;
+}
+
+/** The engine's stacked-cell block (`pouch-engine/fit/stacked.ts`, mm) in this generator's inches. */
+export interface StackedCellIn {
+  stackEase: number;
+  wrapAllowance: number;
+  rearCellWidth: number;
+  frontCellMark: number;
+  stackDepth: number;
+  pouchHeight: number;
+  exposedHeight: number;
+}
+
+/** Vault default wrap allowance, inches (unsettled on camera: mock-derived). */
+export const DEFAULT_WRAP_ALLOWANCE_IN = WRAP_ALLOWANCE_MM / IN_TO_MM;
+
+/**
+ * Two-deep cell numbers from the shared engine block. The note's mag_depth is
+ * this generator's magazine width (across the back), mag_thick its thickness
+ * and mag_length its height.
+ */
+export function stackedCellInches(
+  magIn: MagDimsIn,
+  opts: { cellsDeep: number; wrapAllowanceIn: number; coverage: number },
+): StackedCellIn {
+  const g = stackedCellGeometry({
+    depth: magIn.width * IN_TO_MM,
+    thickness: magIn.thickness * IN_TO_MM,
+    length: magIn.height * IN_TO_MM,
+    cellsDeep: opts.cellsDeep,
+    wrapAllowance: opts.wrapAllowanceIn * IN_TO_MM,
+    coverage: opts.coverage,
+  });
+  const inch = (mm: number) => mm / IN_TO_MM;
+  return {
+    stackEase: inch(g.stackEase),
+    wrapAllowance: inch(g.wrapAllowance),
+    rearCellWidth: inch(g.rearCellWidth),
+    frontCellMark: inch(g.frontCellMark),
+    stackDepth: inch(g.stackDepth),
+    pouchHeight: inch(g.pouchHeight),
+    exposedHeight: inch(g.exposedHeight),
+  };
 }
 
 /**
@@ -194,7 +245,18 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
       ? (inputs.interior_loop ?? true) || inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge'
       : inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge';
 
+  // ── Stacked (two-deep) cells: the magazine stands flat side out ────────────
+  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
+  const wrapAllowanceIn = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
+  const stacked =
+    cellsDeep > 1 && construction === 'pleated_card'
+      ? stackedCellInches(magIn, { cellsDeep, wrapAllowanceIn, coverage })
+      : null;
+
   return {
+    cellsDeep,
+    stacked,
+    wrapAllowanceIn,
     construction,
     platform,
     magIn,

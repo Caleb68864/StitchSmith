@@ -216,3 +216,40 @@ describe('validateInputs', () => {
     }
   });
 });
+
+describe('validateInputs — cells_deep / wrap_allowance', () => {
+  const card = (o: Partial<MagPouchInputs> = {}) => validInputs({ construction: 'pleated_card', retention: 'velcro_dot', ...o });
+  const errorsOf = (i: MagPouchInputs) => {
+    const res = validateInputs(i);
+    return res.ok ? {} : res.errors;
+  };
+
+  it('accepts 1 and 2 on the pleated card', () => {
+    expect(validateInputs(card({ cells_deep: 1 }))).toEqual({ ok: true });
+    expect(validateInputs(card({ cells_deep: 2 }))).toEqual({ ok: true });
+    expect(validateInputs(card({ cells_deep: 2, wrap_allowance: 0.25 }))).toEqual({ ok: true });
+  });
+
+  it('rejects 0, 3 and a fraction', () => {
+    for (const n of [0, 3, 1.5]) expect(errorsOf(card({ cells_deep: n }))).toHaveProperty('cells_deep');
+  });
+
+  it('rejects two-deep on the folded-T body', () => {
+    expect(errorsOf(validInputs({ cells_deep: 2 }))).toHaveProperty('cells_deep');
+  });
+
+  it('bounds wrap_allowance to 1/4"..magazine thickness (ar15 preset thickness is the ceiling)', () => {
+    expect(errorsOf(card({ cells_deep: 2, wrap_allowance: 0.2 }))).toHaveProperty('wrap_allowance');
+    expect(errorsOf(card({ cells_deep: 2, wrap_allowance: 5 }))).toHaveProperty('wrap_allowance');
+  });
+
+  it('checks the DEFAULT wrap too: 1/2" is out of bounds on a 0.4" magazine', () => {
+    const thin = { mode: 'custom' as const, width: 1.2, thickness: 0.4, height: 5, units: 'in' as const };
+    expect(errorsOf(card({ magazine: thin, cells_deep: 2 }))).toHaveProperty('wrap_allowance');
+    expect(validateInputs(card({ magazine: thin, cells_deep: 2, wrap_allowance: 0.3 }))).toEqual({ ok: true });
+  });
+
+  it('ignores wrap_allowance when the card is one deep', () => {
+    expect(validateInputs(card({ wrap_allowance: 5 }))).toEqual({ ok: true });
+  });
+});

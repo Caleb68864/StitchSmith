@@ -86,6 +86,20 @@ export interface MagPouchInputs {
   /** Cells side by side (pleated_card). Default 1. folded_t requires 1. */
   cell_count?: number;
   /**
+   * Magazines deep in each cell (pleated_card): 1 or 2. Two-deep cells carry a
+   * centre divider and a front cell marked at rear cell + wrap allowance
+   * (rigs/stacked-mag-cell-geometry.md). Default 1. NUMBERS ONLY for now: the
+   * card is still drawn one deep and the stacked numbers arrive as derived
+   * values plus a warning (roadmap follow-up 2a).
+   */
+  cells_deep?: number;
+  /**
+   * Wrap allowance for the front cell mark, inches (two-deep only). Vault bounds
+   * 1/4" to the magazine thickness; the vault never settled it. MOCK-DERIVED:
+   * pin scrap around two real magazines before cutting. Default 0.5.
+   */
+  wrap_allowance?: number;
+  /**
    * Finished span of one cell across the back, inches. Derived when omitted:
    * PALS mounts snap to a multiple of 1.5" (3.0" rifle, 4.5" for .308); other
    * mounts use magazine width + ease.
@@ -230,6 +244,14 @@ export interface MagPouchDerived {
   flapLengthIn: number;
   /** Back PALS rows that fit. */
   palsRows: number;
+  /** Magazines deep per cell (1 or 2). */
+  cellsDeep?: number;
+  /** Two-deep only: rear cell width (mag depth + stack ease, not PALS-snapped), inches. */
+  rearCellWidthIn?: number;
+  /** Two-deep only: front cell mark on the face, inches. */
+  frontCellMarkIn?: number;
+  /** Two-deep only: stack depth (divider included), inches. */
+  stackDepthIn?: number;
   /** Worst-case layer count the machine must sew through. */
   maxLayers: number;
   /** True when bungee retention commits the pouch to one platform. */
