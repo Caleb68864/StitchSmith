@@ -1632,4 +1632,4 @@ baffle-chamber primitive and a fill-weight calculation.
 
 ## 2026-12-21 — CI does not run on draft PRs
 
-- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).
+- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Draft runs use their own concurrency group (run id) so they can never cancel a ready-for-review run. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).
