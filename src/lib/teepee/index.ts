@@ -7,3 +7,4 @@ export * from './model.js';
 export * from './format.js';
 export * from './diagram.js';
 export * from './steps.js';
+export * from './goals.js';

@@ -137,4 +137,26 @@ describe('cutDiagramSvg', () => {
   it('uses metric units when asked', () => {
     expect(cutDiagramSvg(build({ units: 'm' }))).toContain('string R = 3.05 m');
   });
+  describe('compact', () => {
+    const model = build({ hem: 50.8, apex_cut: 101.6 });
+    const doc = parse(cutDiagramSvg(model, { compact: true }));
+
+    it('is a text-free thumbnail with the drawing parts', () => {
+      expect(doc.querySelector('parsererror')).toBeNull();
+      expect(doc.querySelectorAll('text').length).toBe(0);
+      for (const p of ['sheet', 'sector', 'apex', 'door']) expect(has(doc, p)).toBe(true);
+      expect(has(doc, 'jack')).toBe(true);
+      for (const p of ['dims', 'leftovers']) expect(has(doc, p)).toBe(false);
+    });
+
+    it('has no NaN and a tighter viewBox than the full diagram', () => {
+      const svg = cutDiagramSvg(model, { compact: true });
+      expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+      const vb = (d: Document): number[] => d.documentElement.getAttribute('viewBox')!.split(' ').map(Number);
+      const small = vb(doc);
+      const full = vb(parse(cutDiagramSvg(model)));
+      expect(small[2]).toBeLessThan(full[2]);
+      expect(small[3]).toBeLessThan(full[3]);
+    });
+  });
 });

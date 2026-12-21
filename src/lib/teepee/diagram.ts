@@ -30,16 +30,17 @@ interface TextOpts {
   size?: number;
 }
 
-export function cutDiagramSvg(model: TeepeeModel): string {
+export function cutDiagramSvg(model: TeepeeModel, options: { compact?: boolean } = {}): string {
+  const compact = options.compact === true;
   const { cone, layout, door, jack, inputs } = model;
   const units = inputs.units;
   const big = (mm: number): string => formatLength(mm, units, 'big');
 
   const { sheetAlong, sheetAcross, apex, edgeA, edgeB } = layout;
   const side = Math.max(sheetAlong, sheetAcross);
-  const m = side * 0.17;
+  const m = side * (compact ? 0.03 : 0.17);
   const f = side / 34;
-  const sw = side / 400;
+  const sw = (side / 400) * (compact ? 2 : 1);
   const R = cone.cutRadius;
   const theta = cone.cutAngle;
   const W = sheetAlong + 2 * m;
@@ -67,6 +68,7 @@ export function cutDiagramSvg(model: TeepeeModel): string {
     `${withMove ? `M ${P(at(r, dirB))} ` : ''}A ${n(r)} ${n(r)} 0 ${large} 0 ${P(at(r, dirA))}`;
 
   const text = (x: number, y: number, s: string, o: TextOpts = {}): string => {
+    if (compact) return '';
     const rot = o.rotate ? ` transform="rotate(${n(o.rotate)} ${n(x)} ${n(y)})"` : '';
     return `<text x="${n(x)}" y="${n(y)}" font-size="${n(o.size ?? f)}" text-anchor="${o.anchor ?? 'middle'}" fill="${o.fill ?? GREY}" stroke="#ffffff" stroke-width="${n(f / 4)}" paint-order="stroke" font-family="sans-serif"${rot}>${esc(s)}</text>`;
   };
@@ -177,7 +179,7 @@ export function cutDiagramSvg(model: TeepeeModel): string {
   }
 
   // Dimensions
-  {
+  if (!compact) {
     const dims: string[] = [];
     const bottom = m + sheetAcross;
     dims.push(text(m + sheetAlong / 2, bottom + f * 1.4, `${big(sheetAlong)}`));
@@ -200,7 +202,7 @@ export function cutDiagramSvg(model: TeepeeModel): string {
   }
 
   // Leftover labels
-  {
+  if (!compact) {
     const out: string[] = [];
     const minH = f * 3;
     const depth = layout.box.depth;

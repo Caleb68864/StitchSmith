@@ -313,3 +313,46 @@ export interface TeepeeFailure {
 }
 
 export type TeepeeResult = TeepeeModel | TeepeeFailure;
+
+// ── v2: goals and saved tarps ────────────────────────────────────────────────
+
+/** The page's three starting points. `most`: use most of one tarp. `size`: build to a size. `angle`: pick my own angle. */
+export type TeepeeGoal = 'most' | 'size' | 'angle';
+
+export type TarpGoalId = 'biggest-floor' | 'tallest' | 'standing';
+
+/** One of the three ways to cut a single tarp, offered side by side. */
+export interface TarpGoalOption {
+  id: TarpGoalId;
+  title: string;
+  /** One line on what this option trades away. */
+  note: string;
+  /** Whole-degree cut angle; null when no angle meets the option's condition (no standing room in this tarp). */
+  angle: number | null;
+  cone: ConeGeometry | null;
+  /** Share of the tarp's area left outside the sector, 0–100. */
+  wastePercent: number | null;
+}
+
+/** A tarp the user owns, kept in the browser. */
+export interface SavedTarp {
+  id: string;
+  /** e.g. "16x20 brown" */
+  label: string;
+  /** Short side. */
+  width: number;
+  /** Long side. */
+  length: number;
+}
+
+/** Whether a saved tarp takes a wanted sector. */
+export interface SavedTarpCheck {
+  tarp: SavedTarp;
+  fits: boolean;
+  /** When it fits: share of the tarp's area beyond the minimum rectangle, 0–100. 0 when it does not fit. */
+  sparePercent: number;
+  /** When it does not fit: how much longer the long side would have to be (0 if that side is enough). */
+  shortLong: number;
+  /** Likewise for the short side. */
+  shortShort: number;
+}

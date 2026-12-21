@@ -373,3 +373,74 @@ The existing `e2e/3d-assembly.spec.ts` must still pass.
 - **D** page: state hook, settings panel, page, routing, landing + tests (after B and C).
 - **E** e2e spec and screenshots (after D).
 - **F** review against this spec.
+
+---
+
+# v2: goal picker, option cards and saved tarps (2026-12-21, owner decisions)
+
+The page now opens on a choice of goal instead of a Direction toggle. Everything in sections 1–7 still holds unless this section replaces it; the maths of sections 4.1–4.6 is unchanged.
+
+## v2.1 Decisions
+
+1. **Three goals.** `most` "Use most of my tarp", `size` "Build to a size", `angle` "Pick my own angle" (the v1 forward controls, joining included). `mode` in `TeepeeInputs` is derived from the goal: `size` → `reverse`, the other two → `forward`. The Direction toggle is removed.
+2. **Tallest person** is the existing `person_height` input (default 6 ft, already persisted with the inputs). It is shown on the `most` and `size` goal forms, drives the standing option and the standing circle, and is the figure in the 3D scene.
+3. **Width means floor diameter.** "7 ft tall, 8 ft wide" is `target_height` 7 ft, `target_diameter` 8 ft.
+4. **Option cards (goal `most`)**, single tarp only (`tarp_count` is forced to 1 while this goal is open):
+   - *Biggest floor*: the whole-degree angle in [120, 330] with the largest floor area whose wall angle is at least 35° (`MIN_WALL_ANGLE`, the same threshold as the `shallow-wall` warning). Judgment call: without that floor on the wall angle the answer is always the 330° limit, a 3.4 ft high pancake that sheds no rain.
+   - *Tallest*: the whole-degree angle in [180, 330] with the greatest height. Judgment call: below a half circle the cut is a narrow spike (120° on 16 × 20 is 10.9 ft high and 7.5 ft across) and wastes more tarp, so the search starts at 180°; in practice this is the classic half circle.
+   - *Best standing room*: `roomiestAngle(long, short, allowances, person_height + 150)`: the largest floor that still peaks 150 mm above the tallest person. Null when the tarp cannot do it; the card then says so and its button is disabled.
+   - Ties go to the smaller angle.
+5. **Waste %** = 100 × (1 − sector area / sheet area), sector area = rad(θ)/2 · R² at the cut radius.
+6. **Saved-tarp check (goal `size`)**: a saved tarp fits when `maxCutRadius` at the plan's cut angle is ≥ the cut radius. "Spare" is the share of the tarp's area beyond the minimum rectangle, 100 × (1 − minShort·minLong / (width·length)). When it does not fit, "too small by" is how much each side falls short of the minimum rectangle (sorted sides compared with sorted sides).
+7. **Storage**: goal is stored with the calculator inputs (`stitchsmith.teepee.calculator`, `{ version: 1, inputs, goal }`); saved tarps under `stitchsmith.teepee.tarps` as `{ version: 1, tarps: SavedTarp[] }`.
+8. **Deep links**: `#/teepee?goal=most|size|angle`. The hash is the source of truth while the page is open; with no `goal` in the hash the stored goal is restored (and written to the hash); "change goal" clears both and shows the cards.
+
+## v2.2 Maths: `src/lib/teepee/goals.ts`
+
+```ts
+export const MIN_WALL_ANGLE = 35;
+export function wastePercent(sheetLong: number, sheetShort: number, cutRadius: number, cutAngle: number): number;
+export function tarpGoalOptions(sideA: number, sideB: number, a: ConeAllowances, personHeight: number): TarpGoalOption[];
+export function checkSavedTarp(tarp: SavedTarp, cutRadius: number, cutAngle: number): SavedTarpCheck;
+```
+`tarpGoalOptions` sorts the two sides, always returns three entries in the order biggest-floor, tallest, standing, with titles "Biggest floor", "Tallest", "Best standing room", and returns `angle: null, cone: null, wastePercent: null` for an option nothing satisfies or when a side is not a positive finite number. Types are in `types.ts`.
+
+`cutDiagramSvg(model, { compact: true })` draws the thumbnail: sheet, seams, sector, apex dot, door ticks and the jack ellipse, with no text at all and no `dims` or `leftovers` groups.
+
+Literal cases (in `__tests__/goals.test.ts`, written before the code), 16 × 20 ft tarp, 6 in overlap, 6 ft person:
+
+| option | angle | cut R mm | floor | height | area | wall | waste |
+|---|---|---|---|---|---|---|---|
+| Biggest floor | 298° | 2625.935 | 14.10 ft | 4.95 ft | 156.23 sq ft | 35.06° | 39.68 % |
+| Tallest | 180° | 3048 | 9.84 ft | 8.71 ft | 76.06 sq ft | 60.53° | 50.91 % |
+| Best standing room | 254° | 3044.546 | 13.94 ft | 7.16 ft | 152.53 sq ft | 45.77° | 30.89 % |
+
+D 8 ft / h 7 ft with the 6 in overlap: cut radius 2457.376 mm (8.06 ft), cut angle 182.163° (178.610° after overlap), minimum sheet 8.21 × 16.12 ft. Saved tarps: 16 × 20 fits, 58.61 % spare; 10 × 20 fits, 33.77 %; 10 × 12 too small by 49.49 in on the long side; 8 × 16 too small by 1.49 in long and 2.57 in short.
+
+## v2.3 State
+
+- `useTeepeeCalculator()` gains `goal: TeepeeGoal | null` and `setGoal(goal | null)`. Setting a goal also patches the inputs: `size` → `mode: 'reverse'`; `most` → `mode: 'forward', tarp_count: 1`; `angle` → `mode: 'forward'`. A stored goal that is not one of the three is read as null. `reset()` restores the default inputs but keeps the goal (and re-applies its patch).
+- `useSavedTarps()` → `{ tarps, add(label, width, length), remove(id) }`. `add` sorts the sides (width = short), trims the label (an empty label becomes the size, e.g. `16 × 20 ft` or `4 × 5 m` using whole or one-decimal numbers), gives a unique id, appends and persists. Sizes that are not positive finite numbers are ignored. Junk in storage reads as an empty list.
+
+## v2.4 Page
+
+`data-testid`s in back-ticks are required (the e2e uses them). Everything from v1's results column (results cards, cut diagram, scene, warnings, steps, leftovers, derived numbers) is unchanged and keeps its test ids.
+
+**No goal chosen** (`data-testid="goal-picker"`): heading, one line of intro, three big cards as buttons with accessible names exactly "Use most of my tarp", "Build to a size", "Pick my own angle", each with a one-line description; under them the My tarps panel. No results are shown.
+
+**A goal chosen**: at the top a line "Goal: {title}" and a link-styled button "change goal" (`data-testid="change-goal"`). Left column: that goal's inputs only, then Units, then the v1 collapsibles (Allowances, Door, Stove, Person and cot) and "Reset to defaults". Right column: goal-specific block, then the v1 results.
+
+- **`most`** inputs: Tarp picker, "Tallest person" (`#person_height`, big units), My tarps panel (collapsible). Right column first shows `data-testid="tarp-options"`: three cards side by side (stacked on narrow screens), each `data-testid="option-biggest-floor" | "option-tallest" | "option-standing"` containing the title, the note, the angle, floor diameter, height, floor area, waste %, a thumbnail (`cutDiagramSvg(optionModel, { compact: true })` at about 180 px wide), and a button with accessible name `Use this: {title}`. "Use this" sets `sector_angle` to the option's angle. The card whose angle equals the current `sector_angle` has `data-selected="true"` and its button reads "Showing". A null option shows "This tarp is too small to stand in at {person height}." and a disabled button. Below the cards the v1 results show the current `sector_angle`. The sector angle slider is not shown in this goal.
+- **`size`** inputs: "Height" (`#target_height`) and "Floor width (diameter)" (`#target_diameter`) sliders, "Tallest person", an "Advanced" collapsible holding the v1 "Set" height / sector angle choice with the Sector angle slider, and Fabric width; My tarps panel (collapsible). Right column: the v1 plan block (`teepee-plan`), and inside it, after "Standard tarps that fit", a "Your tarps" list (`data-testid="saved-tarp-checks"`): one line per saved tarp, `{label}: works, {n} % spare` with a button `Use this tarp: {label}`, or `{label}: too small by {x} on the long side and {y} on the short side` (only the sides that are short; lengths via `formatLength(…, 'small')`). With no saved tarps: "Save a tarp under My tarps to check it here." "Use this tarp" (standard, joined or saved) applies `forwardInputsFor` and switches the goal to `angle`.
+- **`angle`** inputs: exactly the v1 forward group (Tarp picker, Tarps sewn together, Joined along, Sector angle slider and presets).
+
+**Tarp picker** (replaces v1's "Standard size" select; used in `most` and `angle`): a `SelectField` with id `tarp_choice`, label "Tarp", options in this order: each saved tarp (`value: saved:{id}`, label `My tarp: {label}`), each standard tarp (`value: {tarp.id}`, its label), and `custom` "Other size"; then the "Tarp width" and "Tarp length" number fields (always shown and editable; typing a size that matches no option selects "Other size"). The select shows the first option whose size matches the current inputs within 0.5 mm, saved tarps first.
+
+**My tarps panel** (`data-testid="my-tarps"`): the list of saved tarps (`<li data-testid="saved-tarp">` with label, size and a button `Remove {label}`), "No tarps saved yet." when empty, and an add form: "Label" text input (`#tarp_label`), "Width" (`#new_tarp_width`) and "Length" (`#new_tarp_length`) in big units, and a button "Save tarp" (disabled until both sizes are positive). In goals `most` and `angle` a second button "Save the tarp above" saves the current `tarp_width × tarp_length` with the typed label.
+
+**Routing**: `App.tsx`'s `routeFromHash` ignores anything from `?` on, so `#/teepee?goal=size` opens the page; the page reads and writes the `goal` parameter with `history.replaceState` and listens for `hashchange`.
+
+## v2.5 Tests
+
+- Unit: `goals.test.ts` (literal cases above); compact diagram has no `<text>`; state hooks (goal persistence and patches, saved tarps add / remove / persistence / junk); page tests for each goal flow, option cards showing the literal numbers `14.1 ft`, `9.84 ft`, `13.94 ft` and `39.7 %`, `50.9 %`, `30.9 %`, "Use this", the saved-tarp check lines (`works, 58.6 % spare`, `too small by 49.49 in on the long side`), deep link and "change goal".
+- E2E (`e2e/teepee.spec.ts`, rewritten): the picker and each card's flow; option cards and "Use this" loading the results and the scene; build-to-size with a saved tarp check and "Use this tarp"; my-own-angle (the v1 forward checks, including overlap 0 textbook numbers); saved tarps, goal and tallest person surviving a reload; a `?goal=` deep link; scene and diagram checks as in v1; screenshots of the picker and each goal.
