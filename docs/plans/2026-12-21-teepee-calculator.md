@@ -385,7 +385,7 @@ The page now opens on a choice of goal instead of a Direction toggle. Everything
 1. **Three goals.** `most` "Use most of my tarp", `size` "Build to a size", `angle` "Pick my own angle" (the v1 forward controls, joining included). `mode` in `TeepeeInputs` is derived from the goal: `size` → `reverse`, the other two → `forward`. The Direction toggle is removed.
 2. **Tallest person** is the existing `person_height` input (default 6 ft, already persisted with the inputs). It is shown on the `most` and `size` goal forms, drives the standing option and the standing circle, and is the figure in the 3D scene.
 3. **Width means floor diameter.** "7 ft tall, 8 ft wide" is `target_height` 7 ft, `target_diameter` 8 ft.
-4. **Option cards (goal `most`)**, single tarp only (`tarp_count` is forced to 1 while this goal is open):
+4. **Option cards (goal `most`)**, single tarp only (the page computes with `tarp_count` 1 while this goal is open; the stored value is left alone):
    - *Biggest floor*: the whole-degree angle in [120, 330] with the largest floor area whose wall angle is at least 35° (`MIN_WALL_ANGLE`, the same threshold as the `shallow-wall` warning). Judgment call: without that floor on the wall angle the answer is always the 330° limit, a 3.4 ft high pancake that sheds no rain.
    - *Tallest*: the whole-degree angle in [180, 330] with the greatest height. Judgment call: below a half circle the cut is a narrow spike (120° on 16 × 20 is 10.9 ft high and 7.5 ft across) and wastes more tarp, so the search starts at 180°; in practice this is the classic half circle.
    - *Best standing room*: `roomiestAngle(long, short, allowances, person_height + 150)`: the largest floor that still peaks 150 mm above the tallest person. Null when the tarp cannot do it; the card then says so and its button is disabled.
@@ -419,7 +419,7 @@ D 8 ft / h 7 ft with the 6 in overlap: cut radius 2457.376 mm (8.06 ft), cut ang
 
 ## v2.3 State
 
-- `useTeepeeCalculator()` gains `goal: TeepeeGoal | null` and `setGoal(goal | null)`. Setting a goal also patches the inputs: `size` → `mode: 'reverse'`; `most` → `mode: 'forward', tarp_count: 1`; `angle` → `mode: 'forward'`. A stored goal that is not one of the three is read as null. `reset()` restores the default inputs but keeps the goal (and re-applies its patch).
+- `useTeepeeCalculator()` gains `goal: TeepeeGoal | null` and `setGoal(goal | null)`. Setting a goal also patches the inputs: `size` → `mode: 'reverse'`; `most` and `angle` → `mode: 'forward'`. The single-tarp rule of `most` is applied by the page when it computes (`tarp_count: 1` for display), not stored, so a joined set-up in `angle` survives a visit to `most`. A stored goal that is not one of the three is read as null. `reset()` restores the default inputs but keeps the goal (and re-applies its patch).
 - `useSavedTarps()` → `{ tarps, add(label, width, length), remove(id) }`. `add` sorts the sides (width = short), trims the label (an empty label becomes the size, e.g. `16 × 20 ft` or `4 × 5 m` using whole or one-decimal numbers), gives a unique id, appends and persists. Sizes that are not positive finite numbers are ignored. Junk in storage reads as an empty list.
 
 ## v2.4 Page

@@ -170,7 +170,7 @@ type View = 'landing' | 'kit' | 'teepee' | PatternEntry['route'];
  * landing page rather than a blank screen.
  */
 function routeFromHash(hash: string): View {
-  const slug = hash.replace(/^#\/?/, '');
+  const slug = hash.replace(/^#\/?/, '').split('?')[0];
   if (!slug) return 'landing';
   if (slug === 'kit') return 'kit';
   if (slug === 'teepee') return 'teepee';

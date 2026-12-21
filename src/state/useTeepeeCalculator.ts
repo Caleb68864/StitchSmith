@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_TEEPEE_INPUTS, validateTeepeeInputs, type TeepeeInputs } from '../lib/teepee/index.js';
+import { DEFAULT_TEEPEE_INPUTS, validateTeepeeInputs, type TeepeeGoal, type TeepeeInputs } from '../lib/teepee/index.js';
 
 export const TEEPEE_STORAGE_KEY = 'stitchsmith.teepee.calculator';
 
@@ -21,29 +21,63 @@ function mergeSaved(saved: unknown): TeepeeInputs {
   return merged;
 }
 
-function load(): TeepeeInputs {
+export const TEEPEE_GOALS: readonly TeepeeGoal[] = ['most', 'size', 'angle'];
+
+export function isTeepeeGoal(v: unknown): v is TeepeeGoal {
+  return typeof v === 'string' && (TEEPEE_GOALS as readonly string[]).includes(v);
+}
+
+/**
+ * The inputs a goal pins: `size` plans in reverse, the other two forward. `most` is a single tarp, but
+ * that is applied by the page for display only, so a joined-tarp set-up in `angle` survives a visit to `most`.
+ */
+export function goalPatch(goal: TeepeeGoal | null): Partial<TeepeeInputs> {
+  if (goal === 'size') return { mode: 'reverse' };
+  if (goal === 'most') return { mode: 'forward' };
+  if (goal === 'angle') return { mode: 'forward' };
+  return {};
+}
+
+interface State {
+  inputs: TeepeeInputs;
+  goal: TeepeeGoal | null;
+}
+
+function load(): State {
   try {
     const raw = localStorage.getItem(TEEPEE_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_TEEPEE_INPUTS };
-    const parsed = JSON.parse(raw) as { inputs?: unknown } | null;
-    return mergeSaved(parsed?.inputs);
+    if (!raw) return { inputs: { ...DEFAULT_TEEPEE_INPUTS }, goal: null };
+    const parsed = JSON.parse(raw) as { inputs?: unknown; goal?: unknown } | null;
+    const goal = isTeepeeGoal(parsed?.goal) ? parsed.goal : null;
+    return { inputs: { ...mergeSaved(parsed?.inputs), ...goalPatch(goal) }, goal };
   } catch {
-    return { ...DEFAULT_TEEPEE_INPUTS };
+    return { inputs: { ...DEFAULT_TEEPEE_INPUTS }, goal: null };
   }
 }
 
 export function useTeepeeCalculator() {
-  const [inputs, setInputs] = useState<TeepeeInputs>(load);
+  const [state, setState] = useState<State>(load);
+  const { inputs, goal } = state;
 
   useEffect(() => {
     try {
-      localStorage.setItem(TEEPEE_STORAGE_KEY, JSON.stringify({ version: 1, inputs }));
+      localStorage.setItem(TEEPEE_STORAGE_KEY, JSON.stringify({ version: 1, inputs, goal }));
     } catch {
       // Storage full or unavailable: the calculator still works, it just forgets.
     }
-  }, [inputs]);
+  }, [inputs, goal]);
 
-  const update = useCallback((patch: Partial<TeepeeInputs>) => setInputs((i) => ({ ...i, ...patch })), []);
-  const reset = useCallback(() => setInputs({ ...DEFAULT_TEEPEE_INPUTS }), []);
-  return { inputs, update, reset };
+  const update = useCallback(
+    (patch: Partial<TeepeeInputs>) => setState((s) => ({ ...s, inputs: { ...s.inputs, ...patch } })),
+    [],
+  );
+  const setGoal = useCallback(
+    (next: TeepeeGoal | null) => setState((s) => ({ goal: next, inputs: { ...s.inputs, ...goalPatch(next) } })),
+    [],
+  );
+  const reset = useCallback(
+    () => setState((s) => ({ goal: s.goal, inputs: { ...DEFAULT_TEEPEE_INPUTS, ...goalPatch(s.goal) } })),
+    [],
+  );
+  return { inputs, goal, update, setGoal, reset };
 }

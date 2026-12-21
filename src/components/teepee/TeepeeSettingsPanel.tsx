@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { ChoiceField, CollapsibleSection, NumericField, SectionHeader, SelectField } from '../shared/fields/index.js';
+import { ChoiceField, CollapsibleSection, NumericField, SectionHeader } from '../shared/fields/index.js';
 import {
-  STANDARD_TARPS,
   fromDisplay,
   joinSheets,
   roomiestAngle,
@@ -10,25 +9,38 @@ import {
   unitLabel,
   wholeTarpAngle,
   formatLength,
+  type SavedTarp,
+  type TeepeeGoal,
   type TeepeeInputs,
   type TeepeeResult,
+  type TeepeeUnits,
 } from '../../lib/teepee/index.js';
 import { SliderField } from './SliderField.js';
+import { TarpPicker } from './TarpPicker.js';
+import { MyTarpsPanel } from './MyTarpsPanel.js';
 
 type NumericKey = { [K in keyof TeepeeInputs]: TeepeeInputs[K] extends number ? K : never }[keyof TeepeeInputs];
 type Size = 'big' | 'small';
 
+export interface SavedTarpsApi {
+  tarps: SavedTarp[];
+  add: (label: string, width: number, length: number, units: TeepeeUnits) => boolean;
+  remove: (id: string) => void;
+}
+
 interface Props {
+  goal: TeepeeGoal;
+  /** Inputs with the goal's mode and tarp count already applied. */
   inputs: TeepeeInputs;
+  savedTarps: SavedTarpsApi;
   model: TeepeeResult;
   update: (patch: Partial<TeepeeInputs>) => void;
   reset: () => void;
 }
 
 const FT = 304.8;
-const SAME_TARP_MM = 0.5;
 
-export function TeepeeSettingsPanel({ inputs, model, update, reset }: Props) {
+export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, reset }: Props) {
   const { units } = inputs;
 
   /** One length field: display value, units label and write-back conversion live here and nowhere else. */
@@ -93,47 +105,38 @@ export function TeepeeSettingsPanel({ inputs, model, update, reset }: Props) {
     { label: 'Roomiest standing', angle: roomiest },
   ];
 
-  const matching = STANDARD_TARPS.find((t) => {
-    const lo = Math.min(inputs.tarp_width, inputs.tarp_length);
-    const hi = Math.max(inputs.tarp_width, inputs.tarp_length);
-    return Math.abs(lo - t.width) <= SAME_TARP_MM && Math.abs(hi - t.length) <= SAME_TARP_MM;
-  });
-
   const small = (mm: number) => formatLength(mm, units, 'small');
+
+  const tallest = length('person_height', 'Tallest person', 'big', {
+    help: 'Sets the standing-room option and the figure in the 3D scene.',
+  });
+  const myTarps = (withCurrent: boolean) => (
+    <CollapsibleSection title="My tarps" summary={savedTarps.tarps.length === 0 ? 'none saved' : `${savedTarps.tarps.length} saved`}>
+      <MyTarpsPanel
+        tarps={savedTarps.tarps}
+        units={units}
+        add={savedTarps.add}
+        remove={savedTarps.remove}
+        current={withCurrent ? { width: inputs.tarp_width, length: inputs.tarp_length } : undefined}
+      />
+    </CollapsibleSection>
+  );
 
   return (
     <div className="space-y-4">
-      <ChoiceField
-        label="Direction"
-        value={inputs.mode}
-        options={[
-          { value: 'forward', label: 'Tarp → tent' },
-          { value: 'reverse', label: 'Tent → tarp' },
-        ]}
-        onChange={(mode) => update({ mode })}
-      />
-      <ChoiceField
-        label="Units"
-        value={inputs.units}
-        options={[{ value: 'ft', label: 'ft' }, { value: 'm', label: 'm' }]}
-        onChange={(u) => update({ units: u })}
-      />
-
-      {inputs.mode === 'forward' ? (
+      {goal === 'most' && (
         <div className="space-y-3">
           <SectionHeader>Tarp</SectionHeader>
-          {length('tarp_width', 'Tarp width', 'big', { help: 'Measure the tarp: nominal sizes run 3–6 in short.' })}
-          {length('tarp_length', 'Tarp length', 'big')}
-          <SelectField
-            id="standard_tarp"
-            label="Standard size"
-            value={matching?.id ?? 'custom'}
-            options={[{ value: 'custom', label: 'Custom' }, ...STANDARD_TARPS.map((t) => ({ value: t.id, label: t.label }))]}
-            onChange={(id) => {
-              const t = STANDARD_TARPS.find((s) => s.id === id);
-              if (t) update({ tarp_width: t.width, tarp_length: t.length });
-            }}
-          />
+          <TarpPicker inputs={inputs} savedTarps={savedTarps.tarps} update={update} />
+          {tallest}
+          {myTarps(true)}
+        </div>
+      )}
+
+      {goal === 'angle' && (
+        <div className="space-y-3">
+          <SectionHeader>Tarp</SectionHeader>
+          <TarpPicker inputs={inputs} savedTarps={savedTarps.tarps} update={update} />
           <ChoiceField
             label="Tarps sewn together"
             value={String(inputs.tarp_count)}
@@ -164,23 +167,37 @@ export function TeepeeSettingsPanel({ inputs, model, update, reset }: Props) {
               </Button>
             ))}
           </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <SectionHeader>Tent</SectionHeader>
-          {length('target_diameter', 'Floor diameter', 'big', { slider: { minMm: 4 * FT, maxMm: 30 * FT } })}
-          <ChoiceField
-            label="Set"
-            value={inputs.reverse_by}
-            options={[{ value: 'height', label: 'Height' }, { value: 'angle', label: 'Sector angle' }]}
-            onChange={(reverse_by) => update({ reverse_by })}
-          />
-          {inputs.reverse_by === 'height'
-            ? length('target_height', 'Height', 'big', { slider: { minMm: 3 * FT, maxMm: 16 * FT } })
-            : degrees('target_angle', 'Sector angle', 120, 330, '180° is the classic semicircle: tallest and narrowest. Larger angles are lower and wider.')}
-          {length('fabric_width', 'Fabric width', 'small', { help: 'Usable width of the yard goods, selvedge to selvedge.' })}
+          {myTarps(true)}
         </div>
       )}
+
+      {goal === 'size' && (
+        <div className="space-y-3">
+          <SectionHeader>Tent</SectionHeader>
+          {inputs.reverse_by === 'height' && length('target_height', 'Height', 'big', { slider: { minMm: 3 * FT, maxMm: 16 * FT } })}
+          {length('target_diameter', 'Floor width (diameter)', 'big', { slider: { minMm: 4 * FT, maxMm: 30 * FT } })}
+          {tallest}
+          <CollapsibleSection title="Advanced" summary={inputs.reverse_by === 'height' ? 'set by height' : 'set by angle'}>
+            <ChoiceField
+              label="Set"
+              value={inputs.reverse_by}
+              options={[{ value: 'height', label: 'Height' }, { value: 'angle', label: 'Sector angle' }]}
+              onChange={(reverse_by) => update({ reverse_by })}
+            />
+            {inputs.reverse_by === 'angle'
+              && degrees('target_angle', 'Sector angle', 120, 330, '180° is the classic semicircle: tallest and narrowest. Larger angles are lower and wider.')}
+            {length('fabric_width', 'Fabric width', 'small', { help: 'Usable width of the yard goods, selvedge to selvedge.' })}
+          </CollapsibleSection>
+          {myTarps(false)}
+        </div>
+      )}
+
+      <ChoiceField
+        label="Units"
+        value={inputs.units}
+        options={[{ value: 'ft', label: 'ft' }, { value: 'm', label: 'm' }]}
+        onChange={(u) => update({ units: u })}
+      />
 
       <CollapsibleSection title="Allowances" summary={`hem ${small(inputs.hem)}, seam ${small(inputs.seam_allowance)}`}>
         {length('hem', 'Hem', 'small', { help: 'Turned up along the arc; the finished slant is the cut radius minus this.' })}
@@ -206,7 +223,7 @@ export function TeepeeSettingsPanel({ inputs, model, update, reset }: Props) {
       </CollapsibleSection>
 
       <CollapsibleSection title="Person and cot" summary={`person ${small(inputs.person_height)}`}>
-        {length('person_height', 'Person height', 'big')}
+        {goal === 'angle' && length('person_height', 'Person height', 'big')}
         {offset('person_offset', 'Person distance from centre')}
         {bearing('person_bearing', 'Person bearing')}
         {length('cot_length', 'Cot length', 'big')}

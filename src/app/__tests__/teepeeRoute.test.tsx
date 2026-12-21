@@ -17,6 +17,22 @@ describe('teepee route', () => {
     expect(await screen.findByRole('heading', { name: 'Teepee calculator', level: 1 }, { timeout: LAZY_TIMEOUT })).toBeTruthy();
   });
 
+  it('opens a goal from the query in the hash', async () => {
+    window.history.replaceState(null, '', '#/teepee?goal=size');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Teepee calculator', level: 1 }, { timeout: LAZY_TIMEOUT })).toBeTruthy();
+    expect(await screen.findByLabelText(/^Height \(/)).toBeTruthy();
+    expect(screen.queryByTestId('goal-picker')).toBeNull();
+    expect(window.location.hash).toBe('#/teepee?goal=size');
+    expect(document.title).toBe('StitchSmith — Teepee calculator');
+  });
+
+  it('shows the goal picker for an unknown goal', async () => {
+    window.history.replaceState(null, '', '#/teepee?goal=nonsense');
+    render(<App />);
+    expect(await screen.findByTestId('goal-picker', {}, { timeout: LAZY_TIMEOUT })).toBeTruthy();
+  });
+
   it('links to it from the landing header and still has exactly one Kit builder link', () => {
     render(<App />);
     expect(screen.getByRole('link', { name: 'Teepee calculator' }).getAttribute('href')).toMatch(/#\/teepee$/);

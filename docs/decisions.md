@@ -1646,3 +1646,11 @@ baffle-chamber primitive and a fill-weight calculation.
 - The page shows feet and inches or metres and centimetres (default feet); internal units stay millimetres. Decided by agent 2026-12-21 (owner may revisit).
 - Defaults: 16 × 20 ft tarp at 240° with a 6 in door-seam overlap, no hem or apex cut (owner decision 2026-12-21: D 13.17 ft, h 7.52 ft); stove 16 × 9 × 10 in on 6 in legs with a 3 in pipe and 18 in clearance, 6 ft person, 190 × 68 × 45 cm cot. The stove, cot and tarp-size figures are general starting points from the research note, not measured. Decided by agent 2026-12-21 (owner may revisit).
 - Scene fit checks each object's top corners against the cone; object-to-object collisions, off-centre (egg-shaped) tipis and fabric sag are not modelled. Decided by agent 2026-12-21 (owner may revisit).
+
+## 2026-12-21 — Teepee calculator v2: goal picker
+
+- The page opens on three goals (use most of my tarp / build to a size / pick my own angle) instead of a Direction toggle; `mode` is derived from the goal. The goal is stored with the inputs and mirrored in the hash (`#/teepee?goal=…`), so `routeFromHash` ignores everything after `?`.
+- "Biggest floor" is limited to walls of at least 35° and "Tallest" to cuts of 180° or more. Unlimited, the first is always the 330° pancake (about 3.4 ft high on a 16 × 20) and the second a 120° spike, and neither is a tent anyone would pitch.
+- "Use most of my tarp" is single-tarp for display only: the stored `tarp_count` is left alone so a joined set-up in "Pick my own angle" survives a visit.
+- Saved tarps live under their own key (`stitchsmith.teepee.tarps`), apart from the inputs, so "Reset to defaults" never deletes them.
+- Spec: the v2 section of `docs/plans/2026-12-21-teepee-calculator.md`.
