@@ -81,7 +81,8 @@ export function TeepeeSettingsPanel({ inputs, model, update, reset }: Props) {
 
   // Tarp sheet maths for the angle presets.
   const sheet = joinSheets(inputs.tarp_width, inputs.tarp_length, inputs.tarp_count, inputs.join_edge, inputs.seam_allowance);
-  const whole = Math.round(wholeTarpAngle(sheet.long, sheet.short) * 10) / 10;
+  // Rounded down so the radius stays limited by the long edge (rounding up would cost radius).
+  const whole = Math.floor(wholeTarpAngle(sheet.long, sheet.short) * 10 + 1e-9) / 10;
   const roomiest = roomiestAngle(sheet.long, sheet.short, { hem: inputs.hem, overlap: inputs.overlap, apexCut: inputs.apex_cut }, inputs.person_height + 150);
   const presets: Array<{ label: string; angle: number | null }> = [
     { label: '180° tallest', angle: 180 },

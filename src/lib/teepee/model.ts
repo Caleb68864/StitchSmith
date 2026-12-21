@@ -265,6 +265,7 @@ export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: 
     tarp_length: option.tarp.length,
     tarp_count: option.count,
     join_edge: option.joinEdge ?? i.join_edge,
-    sector_angle: Math.round(cutAngle * 10) / 10,
+    // Four decimals: rounding to a tenth can tip a zero-spare plan just under the target.
+    sector_angle: Math.round(cutAngle * 1e4) / 1e4,
   };
 }

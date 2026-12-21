@@ -101,3 +101,14 @@ describe('jackFor', () => {
     expect(j.patchSize).toBeCloseTo(j.holeMajor + 150, 6);
   });
 });
+
+describe('doorFor with an apex cut', () => {
+  it('never puts the door top above the fabric', async () => {
+    const { coneFromSector } = await import('../cone.js');
+    const { doorFor: door } = await import('../scene.js');
+    const cone = coneFromSector(3048, 240, { hem: 0, overlap: 0, apexCut: 2000 })!;
+    const d = door(cone, 5000, 762);
+    expect(d.height).toBeCloseTo(cone.topHeight, 6);
+    expect(d.topFromApex).toBeGreaterThanOrEqual(2000 - 1e-6);
+  });
+});

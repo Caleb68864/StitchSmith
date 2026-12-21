@@ -21,7 +21,8 @@ export function polar(offset: number, bearing: number): Point2 {
 }
 
 export function doorFor(cone: ConeGeometry, doorHeight: number, doorWidth: number): DoorResult {
-  const height = Math.min(doorHeight, 0.9 * cone.height);
+  // Never taller than the fabric: an apex cut can bring the top edge below 90 % of the height.
+  const height = Math.min(doorHeight, 0.9 * cone.height, cone.topHeight);
   const slantHeight = height / Math.sin(rad(cone.wallAngle));
   return {
     height,

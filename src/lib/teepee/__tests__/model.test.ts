@@ -80,8 +80,8 @@ describe('reverse', () => {
   });
   it('forwardInputsFor rounds the angle and keeps join_edge for singles', () => {
     const opt = ok(reverse).reverse!.singleTarps[0];
-    const f = forwardInputsFor({ ...reverse, join_edge: 'short' }, opt, 185.2183);
-    expect(f.sector_angle).toBe(185.2);
+    const f = forwardInputsFor({ ...reverse, join_edge: 'short' }, opt, 185.218349);
+    expect(f.sector_angle).toBe(185.2183);
     expect(f.join_edge).toBe('short');
     const joined = { ...opt, count: 2, joinEdge: 'long' as const };
     expect(forwardInputsFor(reverse, joined, 216).join_edge).toBe('long');

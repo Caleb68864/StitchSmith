@@ -172,7 +172,7 @@ Plan coordinates: x towards the door, y to its left seen from above. `polar(offs
 ```ts
 export function doorFor(cone: ConeGeometry, doorHeight: number, doorWidth: number): DoorResult;
 ```
-`height = min(doorHeight, 0.9·cone.height)`; `slantHeight = height/sin(wallAngle)`; `topFromApex = slant − slantHeight`; `wedgeAngle = deg(doorWidth/baseRadius)`; `topWidth = doorWidth·(1 − slantHeight/slant)`.
+`height = min(doorHeight, 0.9·cone.height, cone.topHeight)`; `slantHeight = height/sin(wallAngle)`; `topFromApex = slant − slantHeight`; `wedgeAngle = deg(doorWidth/baseRadius)`; `topWidth = doorWidth·(1 − slantHeight/slant)`.
 - Default cone (R 3048, θ 240), door 1219.2 × 762: slantHeight 1635.728, topFromApex 1412.272, wedge 21.486°, topWidth 353.068.
 
 ```ts
@@ -211,7 +211,7 @@ export function planReverse(cutRadius: number, cutAngle: number, a: ConeAllowanc
 - `nearMiss`: among tarps that do **not** fit, the one with the largest `maxCutRadius`; its `cone = coneFromSector(thatRadius, cutAngle, a)`. Null if none or the cone is null.
 - `joinedTarps`: for every standard tarp, `count ∈ {2, 3}`, `joinEdge ∈ {long, short}`: `joinSheets` then `maxCutRadius`; keep fits; drop any whose single tarp already fits; sort by total area (`count·width·length`), then count, then id; first three.
 - `strips`: null when `fabricWidth ≤ 2·seamAllowance`. For each direction, the strips tile the bounding box: `along` strips are parallel to the base edge and stack up the depth (`span = box.depth`, strip length runs along `box.width`); `across` strips stack along the width. `count = max(1, ceil((span − 2·sa)/(fabricWidth − 2·sa)))`. Strip k covers the band from `k·(fabricWidth − 2·sa)` to that plus `fabricWidth` (clamped to the span). Its cut length is the sector's extent in the other direction inside that band, plus `2·sa`, rounded **up** to a multiple of 25.4. Get the extent by sampling the sector outline (apex, both straight edges at 200 steps each, the arc every 0.25°), keeping the points whose band coordinate falls inside the band, and taking max − min of the other coordinate; a band that catches no point has length 0 and is dropped from `lengths` and from `count`. Pick the direction with the smaller `totalLength` (tie → `along`).
-- `gores`: smallest `count ≥ 1` with `cutWidth = 2R·sin(rad(cutAngle/count)/2) + 2·sa ≤ fabricWidth` (search to 72; null if none). `perRow = floor(2·fabricWidth/cutWidth − 1)`, at least 1. `totalLength = ceil(count/perRow)·cutRadius`.
+- `gores`: smallest `count ≥ 1` with `cutWidth = 2R·sin(rad(min(cutAngle/count, 180))/2) + 2·sa ≤ fabricWidth` (a gore past 180° is a full 2R wide) (search to 72; null if none). `perRow = floor(2·fabricWidth/cutWidth − 1)`, at least 1. `totalLength = ceil(count/perRow)·cutRadius`.
 
 Vectors, D 12 ft / h 8 ft (cutRadius 3048, θ 216), sa 12.7, fabric 1524:
 - minTarp 3989.884 × 6096 (13.09 × 20 ft).
@@ -226,7 +226,7 @@ Vectors, D 12 ft / h 8 ft (cutRadius 3048, θ 216), sa 12.7, fabric 1524:
 export const DEFAULT_TEEPEE_INPUTS: TeepeeInputs;
 export function validateTeepeeInputs(i: TeepeeInputs): TeepeeWarning[];   // severity 'error' only
 export function computeTeepee(i: TeepeeInputs): TeepeeResult;
-/** Forward inputs that reproduce a reverse plan on a chosen tarp option (mode 'forward', tarp size, count, join edge, sector angle rounded to 0.1°). */
+/** Forward inputs that reproduce a reverse plan on a chosen tarp option (mode 'forward', tarp size, count, join edge, sector angle rounded to four decimals so a zero-spare plan cannot tip under the target). */
 export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: number): TeepeeInputs;
 ```
 
@@ -303,7 +303,7 @@ Scene units mm; **Y up**; plan x → scene X (door towards +X), plan y → scene
 - `ground`: a disc of radius `1.25·baseRadius`, and a thin ring at `fit.standingRadius` (omitted when 0) just above it.
 - `tent` (when `showTent`): two open-ended `CylinderGeometry` frusta, double-sided, translucent (opacity 0.45), 96 radial segments. Lower band from the floor to the door top with a gap of `door.wedgeAngle` centred on +X (use `thetaStart`/`thetaLength`; mind that three measures theta from +Z towards +X). Upper band from the door top to `cone.topHeight`, full circle, top radius `apexOpeningRadius`. Plus a line along the door seam from the door top to the top.
 - `stove` (when `showStove`): firebox box, four legs, a door plate on the end facing the centre; `pipe` is a separate named child: a vertical cylinder from the stove top to 450 mm above the point where it meets the fabric (`jack.height`, or `cone.topHeight` + 450 through the apex), with a slightly wider short collar at the fabric (the jack).
-- `person` (when `showPerson`): simple figure from primitives (legs, torso, arms, head) `person_height` tall, 460 wide at the shoulders, facing the door.
+- `person` (when `showPerson`): simple figure from primitives (legs, torso, arms, head) `person_height` tall, 460 wide at the shoulders, turned to its bearing (shoulders across the radius, as the fit check assumes; facing the door at bearing 0).
 - `cot` (when `showCot`): a bed slab `cot_length × cot_width` at `cot_height` on three leg frames, long axis across the radius.
 Objects are placed at `polar(offset, bearing)` and turned so the stove's length and the cot's width lie along the radius. An object whose `ObjectFit.fits` is false gets a red material.
 `group.userData.bounds = { radius: 1.25·baseRadius, height: cone.height }`.
@@ -327,7 +327,7 @@ Markup: wrapper `data-testid="teepee-scene"` with `data-objects` = `sceneObjectN
 Uses the shared field primitives. `SliderField` = `NumericField` + `<input type="range" aria-label="{label} slider">` sharing min/max/step. All length fields show display units via `toDisplay`/`fromDisplay`; a cleared box keeps the previous value.
 - Direction: `ChoiceField` "Direction": "Tarp → tent" / "Tent → tarp".
 - Units: `ChoiceField` "Units": ft / m.
-- Forward group "Tarp": Tarp width, Tarp length (big units); "Standard size" `SelectField` filling both; "Tarps sewn together" choice 1 / 2 / 3 and "Joined along" long / short edges (shown when > 1); "Sector angle" `SliderField` 120–330 step 1 with preset buttons `180° tallest`, `220°`, `240° balanced`, `270° widest`, `Whole tarp` (`wholeTarpAngle` of the joined sheet, rounded to 0.1°) and `Roomiest standing` (uses `roomiestAngle` with `person_height + 150`, disabled when null).
+- Forward group "Tarp": Tarp width, Tarp length (big units); "Standard size" `SelectField` filling both; "Tarps sewn together" choice 1 / 2 / 3 and "Joined along" long / short edges (shown when > 1); "Sector angle" `SliderField` 120–330 step 1 with preset buttons `180° tallest`, `220°`, `240° balanced`, `270° widest`, `Whole tarp` (`wholeTarpAngle` of the joined sheet, rounded down to 0.1°) and `Roomiest standing` (uses `roomiestAngle` with `person_height + 150`, disabled when null).
 - Reverse group "Tent": Floor diameter slider (big units; 4–30 ft), "Set" choice height / sector angle, then Height slider (3–16 ft) or Sector angle slider; Fabric width (small units).
 - "Allowances" (collapsible, closed): Hem, Overlap at the hem, Apex cut radius, Seam allowance (small units).
 - "Door" (collapsible, closed): Door height, Door width.

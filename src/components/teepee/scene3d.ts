@@ -178,7 +178,8 @@ function buildPerson(model: TeepeeModel): THREE.Group {
   const i = model.inputs;
   const H = i.person_height;
   const g = named('person');
-  placeAt(g, i.person_offset, i.person_bearing, false);
+  // Turned to its bearing so the drawn footprint (shoulders across the radius) is the one the fit check uses.
+  placeAt(g, i.person_offset, i.person_bearing, true);
   const body = std(mainColor(model, 'person', COLOR.person));
   const skin = std(COLOR.skin);
   const shoulder = 460;

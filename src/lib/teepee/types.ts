@@ -146,7 +146,7 @@ export interface DoorResult {
   topFromApex: number;
   /** Width of the opening at its top. */
   topWidth: number;
-  /** Door height actually used (clamped to 90 % of the cone height). */
+  /** Door height actually used (clamped to 90 % of the cone height and to the fabric's top edge). */
   height: number;
 }
 

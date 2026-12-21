@@ -152,3 +152,28 @@ describe('buildTeepeeGroup', () => {
     expect(buildTeepeeGroup(m, ALL).userData.bounds).toEqual({ radius: 1.25 * m.cone.baseRadius, height: m.cone.height });
   });
 });
+
+describe('footprints match the fit check', () => {
+  const size = (g: THREE.Group, name: string): THREE.Vector3 => bbox(g, name).getSize(new THREE.Vector3());
+
+  it('the cot lies across the radius: at bearing 270 its length runs along X', () => {
+    const g = buildTeepeeGroup(model(), ALL);
+    const s = size(g, 'cot');
+    expect(s.x).toBeGreaterThan(DEFAULT_TEEPEE_INPUTS.cot_length - 60);
+    expect(s.x).toBeLessThan(DEFAULT_TEEPEE_INPUTS.cot_length + 60);
+    expect(s.z).toBeLessThan(DEFAULT_TEEPEE_INPUTS.cot_width + 60);
+    const c = bbox(g, 'cot').getCenter(new THREE.Vector3());
+    // Plan (0, -914.4) is scene z = +914.4.
+    expect(c.x).toBeCloseTo(0, 0);
+    expect(c.z).toBeCloseTo(DEFAULT_TEEPEE_INPUTS.cot_offset, 0);
+  });
+
+  it('the person turns with its bearing so the shoulders stay across the radius', () => {
+    const at0 = size(buildTeepeeGroup(model({ person_offset: 300, person_bearing: 0 }), ALL), 'person');
+    const at90 = size(buildTeepeeGroup(model({ person_offset: 300, person_bearing: 90 }), ALL), 'person');
+    expect(at0.z).toBeCloseTo(460, -1);
+    expect(at0.x).toBeLessThan(300);
+    expect(at90.x).toBeCloseTo(460, -1);
+    expect(at90.z).toBeLessThan(300);
+  });
+});
