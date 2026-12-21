@@ -90,7 +90,7 @@ export function jackFor(
   const throughApex = pipeOffset < i.pipe_diameter;
   const holeMinor = i.pipe_diameter + 50.8;
   const holeMajor = holeMinor / Math.cos(rad(cone.wallAngle));
-  const patchSize = Math.max(457, holeMajor + 150);
+  const patchSize = Math.max(457.2, holeMajor + 150);
   const base = { throughApex, pipeOffset, bearing: i.stove_bearing, holeMinor, holeMajor, patchSize };
   if (throughApex) {
     return { ...base, height: cone.height, slantFromApex: 0, sheetPoint: null };

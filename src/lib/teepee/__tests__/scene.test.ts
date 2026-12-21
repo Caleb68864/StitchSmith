@@ -79,7 +79,7 @@ describe('jackFor', () => {
     expect(j.slantFromApex).toBeCloseTo(1104.9, 3);
     expect(j.holeMinor).toBeCloseTo(127, 6);
     expect(j.holeMajor).toBeCloseTo(190.5, 2);
-    expect(j.patchSize).toBe(457);
+    expect(j.patchSize).toBe(457.2);
     expect(j.sheetPoint!.x).toBeCloseTo(4004.871, 2);
     expect(j.sheetPoint!.y).toBeCloseTo(2076.45, 2);
     expect(j.bearing).toBe(90);

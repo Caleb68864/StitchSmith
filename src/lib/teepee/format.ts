@@ -30,10 +30,14 @@ export function formatLength(mm: number, units: TeepeeUnits, size: Size = 'big')
   if (!Number.isFinite(mm)) return 'n/a';
   if (units === 'ft') {
     if (size === 'small') return `${trim(mm / MM_PER_IN, 2)} in`;
+    // Under a foot reads better in inches; a whole number of feet needs no feet-and-inches echo.
+    if (Math.abs(mm) < MM_PER_FT - 1e-6) return `${trim(mm / MM_PER_IN, 2)} in`;
+    const decimal = `${trim(mm / MM_PER_FT, 2)} ft`;
+    if (Math.abs(mm / MM_PER_FT - Math.round(mm / MM_PER_FT)) < 0.005) return decimal;
     const sign = mm < 0 ? '-' : '';
     const totalIn = Math.round(Math.abs(mm) / MM_PER_IN);
     const feet = Math.floor(totalIn / 12);
-    return `${trim(mm / MM_PER_FT, 2)} ft (${sign}${feet}′ ${totalIn % 12}″)`;
+    return `${decimal} (${sign}${feet}′ ${totalIn % 12}″)`;
   }
   return size === 'big' ? `${trim(mm / 1000, 2)} m` : `${trim(mm / 10, 1)} cm`;
 }

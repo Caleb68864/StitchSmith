@@ -62,7 +62,7 @@ export function TeepeeScene({ model, height = 460 }: { model: TeepeeModel; heigh
   const frame = useCallback((b: Bounds) => {
     const h = handlesRef.current;
     if (!h) return;
-    const d = 2.6 * Math.max(b.radius, b.height);
+    const d = 3.1 * Math.max(b.radius, b.height);
     h.controls.target.set(0, b.height / 2, 0);
     h.camera.position.set(d * 0.75, b.height / 2 + d * 0.35, d * 0.6);
     h.camera.near = 50;

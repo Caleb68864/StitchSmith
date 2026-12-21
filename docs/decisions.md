@@ -1636,8 +1636,13 @@ baffle-chamber primitive and a fill-weight calculation.
 - Export option bugs found and fixed: a zero, NaN or negative page size, or margins larger than the page, made `computeTiles` loop for an enormous page count (hang) or return no tiles. It now throws "Cannot tile the pattern: ..." and refuses more than 2000 pages. Negative overlap counts as 0. DXF `bezierSegments` is clamped to 1..1000 (NaN falls back to 32); SVG margin, gap and row width ignore NaN and negatives. Decided by agent 2026-12-21 (owner may revisit): the 2000-page and 10 mm printable-area limits.
 - `assembly-sweep.test.ts` split into `assembly-sweep.cases.ts` plus three suites so CI shards balance. No case or ceiling changed.
 - Open: the skipped `.308 stacked` e2e case (3.1 mm seam gap against a `< 3` ceiling) was not widened; ceiling stays the owner's decision.
-||||||| be1c26a
 
-## 2026-12-21 — CI does not run on draft PRs
+## 2026-12-21 — Teepee calculator
 
-- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Draft runs use their own concurrency group (run id) so they can never cancel a ready-for-review run. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).
+- The teepee (hot-tent tarp tipi) feature is a calculator page at `#/teepee`, not a pattern generator: the cut is one sector up to 6 m across, marked on the tarp with a string, so there is no `Piece`, project envelope, pattern export or BOM. It is routed like the Kit builder and is not in `PATTERNS`. Decided by agent 2026-12-21 (owner may revisit).
+- `seam_allowance` is still an input and is applied to geometry wherever something is sewn (joined-tarp sheet size and seam positions, strip count and lengths, gore cut width); the arc hem and the door-seam overlap are separate allowances on the cone. Decided by agent 2026-12-21 (owner may revisit).
+- The 3D scene uses the existing stack (three, OrbitControls, the FoldViewer renderer conventions) but not the cloth simulator: a 6 m cone with furniture is built from primitives in `src/components/teepee/scene3d.ts`. `FoldViewer` is untouched. Decided by agent 2026-12-21 (owner may revisit).
+- The sector is always centred on one sheet edge with its bisector square to it; above 180° the centre moves in by R·|cos(θ/2)| (the Far North "modified tipi"). Tighter asymmetric placements are not searched. Decided by agent 2026-12-21 (owner may revisit).
+- The page shows feet and inches or metres and centimetres (default feet); internal units stay millimetres. Decided by agent 2026-12-21 (owner may revisit).
+- Defaults: 16 × 20 ft tarp at 240°, no hem, overlap or apex cut (so the textbook numbers show, with a note to add overlap); stove 16 × 9 × 10 in on 6 in legs with a 3 in pipe and 18 in clearance, 6 ft person, 190 × 68 × 45 cm cot. The stove, cot and tarp-size figures are general starting points from the research note, not measured. Decided by agent 2026-12-21 (owner may revisit).
+- Scene fit checks each object's top corners against the cone; object-to-object collisions, off-centre (egg-shaped) tipis and fabric sag are not modelled. Decided by agent 2026-12-21 (owner may revisit).

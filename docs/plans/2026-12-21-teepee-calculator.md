@@ -193,8 +193,8 @@ export function sceneFit(cone: ConeGeometry, i: TeepeeInputs): SceneFit;
 ```ts
 export function jackFor(cone: ConeGeometry, layout: SectorLayout, i: TeepeeInputs): JackResult | null;
 ```
-Null when `pipe_diameter ≤ 0`. The pipe rises from the end of the stove nearest the wall: `pipeOffset = max(0, stove_offset + stove_length/2 − pipe_diameter)`. `throughApex = pipeOffset < pipe_diameter`. Otherwise `height = cone.height·(1 − pipeOffset/baseRadius)`, `slantFromApex = slant·pipeOffset/baseRadius`. `holeMinor = pipe_diameter + 50.8`, `holeMajor = holeMinor/cos(wallAngle)`, `patchSize = max(457, holeMajor + 150)`, `sheetPoint = coneToSheet(layout, cone, stove_bearing, slantFromApex)`. When `throughApex`: `height = cone.height`, `slantFromApex = 0`, `sheetPoint = null`. If `pipeOffset ≥ baseRadius` return null (the stove is outside the tent; the fit check already reports it).
-- Defaults: pipeOffset 736.6, height 1448.301, slantFromApex 1104.9, holeMinor 127, holeMajor 190.5, patchSize 457, sheetPoint (4004.871, 2076.45).
+Null when `pipe_diameter ≤ 0`. The pipe rises from the end of the stove nearest the wall: `pipeOffset = max(0, stove_offset + stove_length/2 − pipe_diameter)`. `throughApex = pipeOffset < pipe_diameter`. Otherwise `height = cone.height·(1 − pipeOffset/baseRadius)`, `slantFromApex = slant·pipeOffset/baseRadius`. `holeMinor = pipe_diameter + 50.8`, `holeMajor = holeMinor/cos(wallAngle)`, `patchSize = max(457.2, holeMajor + 150)`, `sheetPoint = coneToSheet(layout, cone, stove_bearing, slantFromApex)`. When `throughApex`: `height = cone.height`, `slantFromApex = 0`, `sheetPoint = null`. If `pipeOffset ≥ baseRadius` return null (the stove is outside the tent; the fit check already reports it).
+- Defaults: pipeOffset 736.6, height 1448.301, slantFromApex 1104.9, holeMinor 127, holeMajor 190.5, patchSize 457.2, sheetPoint (4004.871, 2076.45).
 
 ### 4.4 `plans.ts`
 
@@ -259,16 +259,16 @@ export function toDisplay(mm: number, units: TeepeeUnits, size: 'big' | 'small')
 export function fromDisplay(v: number, units: TeepeeUnits, size: 'big' | 'small'): number;
 export function unitLabel(units: TeepeeUnits, size: 'big' | 'small'): string;                // ft / in / m / cm
 ```
-- `ft` big: `8.66 ft (8′ 8″)`: two decimals, then feet and inches to the nearest inch (12″ carries into the feet). `ft` small: `6 in` (up to two decimals, trailing zeros dropped). `m` big: `2.64 m`. `m` small: `15.2 cm` (one decimal, trailing zero dropped).
+- `ft` big: `8.66 ft (8′ 8″)`: two decimals, then feet and inches to the nearest inch (12″ carries into the feet); a whole number of feet is just `10 ft`; under one foot it falls back to the small format (`5.87 in`). `ft` small: `6 in` (up to two decimals, trailing zeros dropped). `m` big: `2.64 m`. `m` small: `15.2 cm` (one decimal, trailing zero dropped).
 - Area: `139.6 sq ft` / `12.97 m²`.
-- Vectors: 2639.652 → `8.66 ft (8′ 8″)`; 3048 → `10 ft (10′ 0″)`; 3640 (11.942 ft) → `11.94 ft (11′ 11″)`; 3655 → `11.99 ft (12′ 0″)`; 152.4 small → `6 in`; 2639.652 m big → `2.64 m`.
+- Vectors: 2639.652 → `8.66 ft (8′ 8″)`; 3048 → `10 ft`; 3640 (11.942 ft) → `11.94 ft (11′ 11″)`; 3655 → `11.99 ft (12′ 0″)`; 152.4 small → `6 in`; 2639.652 m big → `2.64 m`.
 
 ### 4.7 `diagram.ts`
 
 ```ts
 export function cutDiagramSvg(model: TeepeeModel): string;
 ```
-A standalone `<svg xmlns=… viewBox=… role="img" aria-label="Cut diagram">`. Sheet y is flipped so the base edge is at the bottom. Margin 12 % of the larger sheet side. Stroke widths and font size scale with the sheet (font = larger side / 45). Elements, each in a `<g data-part="…">`:
+A standalone `<svg xmlns=… viewBox=… role="img" aria-label="Cut diagram">`. Sheet y is flipped so the base edge is at the bottom. Margin 17 % of the larger sheet side. Stroke widths and font size scale with the sheet (font = larger side / 34). Elements, each in a `<g data-part="…">`:
 - `sheet`: the rectangle; `seams`: dashed lines for each `layout.seams`.
 - `sector`: one closed path (apex → edge B → arc → edge A → apex), light fill, solid stroke. The arc is an SVG `A` command with the large-arc flag set when θ > 180.
 - `hem` (when hem > 0): dashed arc at `cone.slant`. `apex-cut` (when apex_cut > 0): arc at that radius.

@@ -104,7 +104,7 @@ export function markingSteps(model: TeepeeModel): string[] {
 
   for (const lo of model.leftovers) {
     steps.push(
-      `Keep the ${lo.count > 1 ? `${lo.count} ` : ''}${lo.label.toLowerCase()} (${L(lo.width)} × ${L(lo.length)}). ${lo.use}.`,
+      `Keep the ${lo.count > 1 ? `${lo.count} ` : ''}${lo.label.toLowerCase()} (${lo.id === 'corners' ? 'each within ' : ''}${L(lo.width)} × ${L(lo.length)}). ${lo.use}.`,
     );
   }
 

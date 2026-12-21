@@ -161,6 +161,8 @@ export function planReverse(
     if (fitsAlone.has(tarp.id)) continue;
     for (const count of [2, 3]) {
       for (const joinEdge of ['long', 'short'] as const) {
+        // A square tarp's long and short edges are the same join.
+        if (joinEdge === 'short' && tarp.width === tarp.length) continue;
         const sheet = joinSheets(tarp.width, tarp.length, count, joinEdge, seamAllowance);
         const max = maxCutRadius(sheet.long, sheet.short, cutAngle).radius;
         if (max >= cutRadius - FIT_EPS) {

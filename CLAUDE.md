@@ -195,6 +195,15 @@ numbers. Rules already encoded, with the note that justifies each:
   their panel landing to the shoulder line (`overShoulder(..., xStart)` in
   the LBV assembly); a strap drawn long in x drapes with `along: 'x'`.
 
+## Calculators (not generators)
+
+- Teepee calculator (`#/teepee`, `src/lib/teepee/`, `src/components/teepee/`, spec in
+  `docs/plans/2026-12-21-teepee-calculator.md`): a planning page like the Kit builder,
+  not in `PATTERNS`, no pieces or pattern export. `types.ts` is the contract; lengths
+  mm, angles degrees. `seam_allowance` still applies to every sewn join (joined tarps,
+  strips, gores). The 3D scene is three.js primitives (`scene3d.ts`), not the cloth
+  viewer. Research and transcripts: `docs/research/teepee/`.
+
 ## 3D preview conventions
 
 - Every `fold`-role path a generator emits is a hinge for the 3D preview

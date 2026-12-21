@@ -37,8 +37,8 @@ export function cutDiagramSvg(model: TeepeeModel): string {
 
   const { sheetAlong, sheetAcross, apex, edgeA, edgeB } = layout;
   const side = Math.max(sheetAlong, sheetAcross);
-  const m = side * 0.12;
-  const f = side / 45;
+  const m = side * 0.17;
+  const f = side / 34;
   const sw = side / 400;
   const R = cone.cutRadius;
   const theta = cone.cutAngle;

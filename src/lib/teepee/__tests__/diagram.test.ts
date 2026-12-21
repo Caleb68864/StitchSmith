@@ -76,7 +76,7 @@ describe('cutDiagramSvg', () => {
       const model = build({ sector_angle: angle });
       const { layout, cone } = model;
       const side = Math.max(layout.sheetAlong, layout.sheetAcross);
-      const m = side * 0.12;
+      const m = side * 0.17;
       const flip = (p: { x: number; y: number }): [number, number] => [
         m + p.x,
         m + layout.sheetAcross - p.y,

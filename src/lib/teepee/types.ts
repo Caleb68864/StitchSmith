@@ -165,7 +165,7 @@ export interface JackResult {
   holeMinor: number;
   /** Hole up and down the slope: holeMinor / cos(wallAngle). */
   holeMajor: number;
-  /** Side of the square heat-proof patch: the larger of 457 mm and holeMajor + 150 mm. */
+  /** Side of the square heat-proof patch: the larger of 457.2 mm (18 in) and holeMajor + 150 mm. */
   patchSize: number;
   /** Hole centre on the sheet, for the cut diagram. Null when it leaves through the apex. */
   sheetPoint: Point2 | null;

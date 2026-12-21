@@ -214,9 +214,9 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
     });
   }
   const fitInfo = {
-    stove: ['stove-clearance', 'stove_offset', 'The stove', 'needs'],
-    person: ['person-fit', 'person_offset', 'The person', 'needs'],
-    cot: ['cot-fit', 'cot_offset', 'The cot', 'needs'],
+    stove: ['stove-clearance', 'stove_offset', 'The stove'],
+    person: ['person-fit', 'person_offset', 'The person'],
+    cot: ['cot-fit', 'cot_offset', 'The cot'],
   } as const;
   for (const o of fit.objects) {
     if (o.fits) continue;
@@ -224,7 +224,9 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
     const required = o.id === 'stove' ? i.stove_clearance : 0;
     warnings.push({
       id, severity: 'warning', field,
-      message: `${subject} is ${len(o.clearance, 'small')} from the fabric but ${o.id === 'stove' ? `needs ${len(required, 'small')}` : 'must clear it'}. Move it toward the centre.`,
+      message: o.clearance < 0
+        ? `${subject} pokes through the fabric by ${len(-o.clearance, 'small')}. Move it toward the centre.`
+        : `${subject} is only ${len(o.clearance, 'small')} from the fabric but needs ${len(required, 'small')}. Move it toward the centre.`,
     });
   }
   if (jack?.throughApex) {
