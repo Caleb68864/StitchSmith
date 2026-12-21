@@ -1637,6 +1637,10 @@ baffle-chamber primitive and a fill-weight calculation.
 - `assembly-sweep.test.ts` split into `assembly-sweep.cases.ts` plus three suites so CI shards balance. No case or ceiling changed.
 - Open: the skipped `.308 stacked` e2e case (3.1 mm seam gap against a `< 3` ceiling) was not widened; ceiling stays the owner's decision.
 
+## 2026-12-21 — CI does not run on draft PRs
+
+- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Draft runs use their own concurrency group (run id) so they can never cancel a ready-for-review run. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).
+
 ## 2026-12-21 — Teepee calculator
 
 - The teepee (hot-tent tarp tipi) feature is a calculator page at `#/teepee`, not a pattern generator: the cut is one sector up to 6 m across, marked on the tarp with a string, so there is no `Piece`, project envelope, pattern export or BOM. It is routed like the Kit builder and is not in `PATTERNS`. Decided by agent 2026-12-21 (owner may revisit).
