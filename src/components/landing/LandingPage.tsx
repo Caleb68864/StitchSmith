@@ -28,12 +28,48 @@ function PatternCard({ pattern, onOpen, compact = false }: { pattern: PatternEnt
   );
 }
 
+interface ToolEntry { id: string; title: string; blurb: string; href: string; tags: string[] }
+
+const TOOLS: ToolEntry[] = [
+  { id: 'kit', title: 'Kit builder', blurb: 'Combine saved projects into one shopping list and fabric plan.', href: '#/kit', tags: ['shopping', 'yardage', 'marker'] },
+  {
+    id: 'teepee',
+    title: 'Teepee calculator',
+    blurb: 'Hot-tent tipi from a tarp: where to cut, what it makes, and what tarp a target size needs. Stove, person and cot shown to scale.',
+    href: '#/teepee',
+    tags: ['tipi', 'tent', 'tarp', 'hot tent', 'stove', 'cone', 'shelter'],
+  },
+];
+
+function matchesToolQuery(t: ToolEntry, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [t.title, t.blurb, ...t.tags].join(' ').toLowerCase();
+  return q.split(/\s+/).every((word) => hay.includes(word));
+}
+
+function ToolCard({ tool }: { tool: ToolEntry }) {
+  return (
+    <a
+      href={tool.href}
+      aria-label={`Open ${tool.title}`}
+      className="group text-left rounded-lg border border-border bg-card flex gap-3 p-4 items-start transition-all hover:border-primary/60 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="min-w-0 space-y-1">
+        <span className="block text-sm font-semibold leading-tight">{tool.title}</span>
+        <span className="block text-xs text-muted-foreground leading-snug">{tool.blurb}</span>
+      </span>
+    </a>
+  );
+}
+
 export function LandingPage({ onSelectPattern }: LandingPageProps) {
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => { setRecent(readRecent()); }, []);
 
   const filtered = useMemo(() => PATTERNS.filter((p) => matchesPatternQuery(p, query)), [query]);
+  const tools = useMemo(() => TOOLS.filter((t) => matchesToolQuery(t, query)), [query]);
   const groups = useMemo(() => patternsByCategory(filtered), [filtered]);
   const recentEntries = useMemo(() => recent.map((id) => PATTERNS.find((p) => p.id === id)).filter((p): p is PatternEntry => !!p), [recent]);
   const showRecent = recentEntries.length > 0 && query.trim() === '';
@@ -79,7 +115,7 @@ export function LandingPage({ onSelectPattern }: LandingPageProps) {
           </section>
         )}
 
-        {groups.length === 0 && (
+        {groups.length === 0 && tools.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-8">Nothing matches “{query}”. Try a platform (5.56, AK), a feature (PALS, zipper, foam) or a product name.</p>
         )}
 
@@ -94,6 +130,18 @@ export function LandingPage({ onSelectPattern }: LandingPageProps) {
             </div>
           </section>
         ))}
+
+        {tools.length > 0 && (
+          <section aria-labelledby="tools-heading" className="space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3">
+              <h2 id="tools-heading" className="text-base font-semibold">Planning tools</h2>
+              <p className="text-xs text-muted-foreground">Calculators and planners that are not a single pattern.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {tools.map((t) => <ToolCard key={t.id} tool={t} />)}
+            </div>
+          </section>
+        )}
       </div>
 
       <p className="text-xs text-muted-foreground text-center max-w-md">

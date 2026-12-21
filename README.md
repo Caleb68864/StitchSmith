@@ -62,6 +62,12 @@ Twenty-two generators, grouped the way the app groups them.
 | Gaiters | Hiking gaiters: a tapered tube developed flat from calf to boot, hook-and-loop or zipper front, elastic top channel, a bottom hem that drops over the laces, instep strap and lace hook. Every number is a starting point until measured; no 3D check yet |
 | Circle Skirt | Quarter to double circle, waistband and closure options |
 
+### Planning tools
+
+| Tool | What it does |
+| --- | --- |
+| Teepee calculator (`#/teepee`) | A hot-tent tipi cut from a rectangular tarp, in both directions: a tarp size and sector angle give the marking-out (string-compass centre and radius, cut lines, overlap, door and stove-jack marks, leftovers) and the tent it makes; a wanted floor diameter and height give the tarp to buy or the panels to sew. A cut diagram and a 3D scene show a stove and pipe, a standing adult and a cot to scale, each checked against the fabric. Not a pattern generator: nothing is exported but the diagram The page opens on three goals: "Use most of my tarp" (three cut options side by side: biggest floor, tallest, best standing room for your height), "Build to a size" (height and floor width, checked against your saved tarps) and "Pick my own angle". Saved tarps and the last goal are kept in the browser; `#/teepee?goal=most|size|angle` links straight to a goal. |
+
 ---
 
 ## Where the numbers come from
