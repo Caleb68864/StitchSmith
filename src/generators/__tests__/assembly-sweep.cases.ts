@@ -1,5 +1,8 @@
-// @vitest-environment node
 /**
+ * Shared cases and runner for the assembly sweep, split across
+ * assembly-sweep-{1,2,3}.test.ts so one file does not carry every slow case.
+ * Not a .test.ts: vitest would try to run it as a suite.
+ *
  * H4 — fold/cloth sweep. Every generator with an `assembly3d` (plus the e2e
  * variants) is assembled with the shared harness and relaxed; the fold models
  * are checked for orphans and tiling. Mag pouch, roll-top and book cover build
@@ -64,7 +67,7 @@ interface Asm {
   gravity?: Vec3;
   selfCollision?: boolean;
 }
-interface Case {
+export interface Case {
   name: string;
   spacing?: number;
   /**
@@ -99,7 +102,7 @@ const triZip = (i: typeof tz) => { const p = getPreset(i.stylePreset); const v =
 const zipCase = (i: typeof zip) => zipPouchAssembly(ok(buildZip(i)).pieces, resolveZip(i));
 
 // Ceilings are the measured values rounded up, so a regression shows.
-const CASES: Case[] = [
+export const CASES: Case[] = [
   { name: 'tri-zip backpack', maxStretch: 0.04, maxSeamMean: 3, build: () => triZip(tz) },
   { name: 'tri-zip (split gusset, direct zips)', maxStretch: 0.03, maxSeamMean: 3, build: () => triZip({ ...tz, split_gusset: true, zipper_method: 'direct' }) },
   { name: 'zip pouch (boxed)', maxStretch: 0.05, maxSeamMean: 3, build: () => zipCase(zip) },
@@ -131,7 +134,7 @@ const CASES: Case[] = [
 ];
 
 /** The pieces the viewer simulates in an assembled scene: placed pieces and the object's host. */
-function scenePieces(asm: Asm): Piece[] {
+export function scenePieces(asm: Asm): Piece[] {
   const host = asm.object?.base?.pieceId;
   const placed = asm.pieces.filter((p) => p.id in asm.placements || p.id === host);
   return placed.length ? placed : asm.pieces;
@@ -139,8 +142,13 @@ function scenePieces(asm: Asm): Piece[] {
 
 const results: Record<string, { stretch: number; worst: number; seam: number; pen: number }> = {};
 
-describe('assembly sweep — every generator with a 3D assembly', () => {
-  for (const c of CASES) {
+export const SWEEP_PARTS = 3;
+
+/** Registers the sweep for every SWEEP_PARTS-th case starting at `part` (0-based). */
+export function sweepSuite(part: number): void {
+  const mine = CASES.filter((_, idx) => idx % SWEEP_PARTS === part);
+  describe(`assembly sweep ${part + 1}/${SWEEP_PARTS} — generators with a 3D assembly`, () => {
+  for (const c of mine) {
     it(`${c.name}: fold models tile without orphans; the cloth closes with finite positions`, () => {
       const asm = c.build();
       expect(asm).not.toBeNull();
@@ -165,7 +173,7 @@ describe('assembly sweep — every generator with a 3D assembly', () => {
       expect(stretch, `${c.name} stretch (99th pct)`).toBeLessThan(c.maxStretch);
     });
   }
-  for (const c of CASES) {
+  for (const c of mine) {
     it(`${c.name}: the viewer places every scene piece where the cloth harness does`, () => {
       const asm = c.build();
       if (!asm) throw new Error(`${c.name}: no assembly`);
@@ -175,4 +183,5 @@ describe('assembly sweep — every generator with a 3D assembly', () => {
   it('prints the sweep table', () => {
     console.log(Object.entries(results).map(([n, r]) => `${n}: p99 ${(r.stretch * 100).toFixed(1)}% worst-edge ${(r.worst * 100).toFixed(0)}% seam ${r.seam.toFixed(2)} mm pen ${r.pen.toFixed(2)} mm`).join('\n'));
   });
-});
+  });
+}

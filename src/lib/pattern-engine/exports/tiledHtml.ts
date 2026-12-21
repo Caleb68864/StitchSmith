@@ -23,6 +23,9 @@ const DEFAULTS: Required<TiledHtmlOptions> = {
 /** Length of the printed scale-check rule, in mm. */
 export const SCALE_RULE_MM = 50;
 
+/** Most pages one tiled export may produce; beyond this the input is almost certainly a units mistake. */
+export const MAX_TILES = 2000;
+
 interface Tile {
   row: number;
   col: number;
@@ -38,12 +41,21 @@ export function computeTiles(
   patternH: number,
   opts: Required<TiledHtmlOptions>,
 ): Tile[] {
+  for (const [name, v] of Object.entries({ paperWidthMm: opts.paperWidthMm, paperHeightMm: opts.paperHeightMm, marginMm: opts.marginMm, overlapMm: opts.overlapMm, patternW, patternH })) {
+    if (!Number.isFinite(v)) throw new Error(`Cannot tile the pattern: ${name} is not a finite number.`);
+  }
   const printW = opts.paperWidthMm - 2 * opts.marginMm;
   const printH = opts.paperHeightMm - 2 * opts.marginMm;
-  const stepX = Math.max(1, printW - opts.overlapMm);
-  const stepY = Math.max(1, printH - opts.overlapMm);
+  if (printW < 10 || printH < 10) {
+    throw new Error('Cannot tile the pattern: the paper size minus margins leaves less than 10 mm to print on. Use a larger page or smaller margins.');
+  }
+  const stepX = Math.max(1, printW - Math.max(0, opts.overlapMm));
+  const stepY = Math.max(1, printH - Math.max(0, opts.overlapMm));
   const cols = Math.max(1, Math.ceil(patternW / stepX));
   const rows = Math.max(1, Math.ceil(patternH / stepY));
+  if (cols * rows > MAX_TILES) {
+    throw new Error(`Cannot tile the pattern: it would need ${cols * rows} pages (limit ${MAX_TILES}). Check the pattern size and units, or use a larger page.`);
+  }
   const tiles: Tile[] = [];
   let page = 0;
   for (let r = 0; r < rows; r++) {

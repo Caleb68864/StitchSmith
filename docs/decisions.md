@@ -1629,3 +1629,10 @@ baffle-chamber primitive and a fill-weight calculation.
 - Kit planning prefers a call-level fabric width over the saved kit width, errors if neither is set, unions and deduplicates nap material ids, and passes other marker options through. Decided by agent 2026-12-07 (owner may revisit).
 - Member rows show the generator id; custom widths are converted from inches to millimetres and saved, and planning requires a positive custom width. Decided by agent 2026-12-07 (owner may revisit).
 - The kit route is handled before generator lookup, uses a dedicated header and lazy-loads the page; the landing link uses hash navigation without adding `kit` to the pattern registry. Decided by agent 2026-12-07 (owner may revisit).
+
+## 2026-12-21 — Blitz: generator and export hardening
+
+- Combined-extreme fuzz (`validation-combined.test.ts`) scales every numeric input of every generator at once (x0.001 to x100, zero, negative); no generator threw or produced non-finite geometry, so no generator fix was needed. The earlier single-key fuzz plus this one is the bug-hunt result for generators.
+- Export option bugs found and fixed: a zero, NaN or negative page size, or margins larger than the page, made `computeTiles` loop for an enormous page count (hang) or return no tiles. It now throws "Cannot tile the pattern: ..." and refuses more than 2000 pages. Negative overlap counts as 0. DXF `bezierSegments` is clamped to 1..1000 (NaN falls back to 32); SVG margin, gap and row width ignore NaN and negatives. Decided by agent 2026-12-21 (owner may revisit): the 2000-page and 10 mm printable-area limits.
+- `assembly-sweep.test.ts` split into `assembly-sweep.cases.ts` plus three suites so CI shards balance. No case or ceiling changed.
+- Open: the skipped `.308 stacked` e2e case (3.1 mm seam gap against a `< 3` ceiling) was not widened; ceiling stays the owner's decision.

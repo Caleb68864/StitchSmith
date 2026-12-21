@@ -324,5 +324,5 @@ All generators (Tool Roll, Tri-Zip, Roll-Top Sack, Mag Pouch, Book Cover, Zip Po
 - The viewer skips (and lists) seams onto pieces outside the scene and zero-
   length seams, coarsens meshes above 40 000 vertices, stops on a diverged
   solve, and reports any scene-build error in its own panel. New assemblies
-  should still pass `src/generators/__tests__/assembly-sweep.test.ts` (add a
+  should still pass `src/generators/__tests__/assembly-sweep.cases.ts` (split over assembly-sweep-{1,2,3}.test.ts; add a
   case with a measured ceiling) and new generators the export sweep.
