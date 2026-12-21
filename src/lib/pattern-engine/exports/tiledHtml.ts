@@ -44,6 +44,7 @@ export function computeTiles(
   for (const [name, v] of Object.entries({ paperWidthMm: opts.paperWidthMm, paperHeightMm: opts.paperHeightMm, marginMm: opts.marginMm, overlapMm: opts.overlapMm, patternW, patternH })) {
     if (!Number.isFinite(v)) throw new Error(`Cannot tile the pattern: ${name} is not a finite number.`);
   }
+  if (opts.marginMm < 0) throw new Error('Cannot tile the pattern: marginMm cannot be negative.');
   const printW = opts.paperWidthMm - 2 * opts.marginMm;
   const printH = opts.paperHeightMm - 2 * opts.marginMm;
   if (printW < 10 || printH < 10) {
@@ -54,7 +55,7 @@ export function computeTiles(
   const cols = Math.max(1, Math.ceil(patternW / stepX));
   const rows = Math.max(1, Math.ceil(patternH / stepY));
   if (cols * rows > MAX_TILES) {
-    throw new Error(`Cannot tile the pattern: it would need ${cols * rows} pages (limit ${MAX_TILES}). Check the pattern size and units, or use a larger page.`);
+    throw new Error(`Cannot tile the pattern: it would need ${cols * rows} pages (limit ${MAX_TILES}). Check the pattern size and units, use a larger page, or reduce the overlap (${opts.overlapMm} mm).`);
   }
   const tiles: Tile[] = [];
   let page = 0;

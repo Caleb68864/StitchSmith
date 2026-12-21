@@ -23,12 +23,17 @@ describe('tiled html / pdf paper options', () => {
     ['negative paper', { paperWidthMm: -5 }],
     ['margins swallow the page', { marginMm: 200 }],
     ['NaN margin', { marginMm: NaN }],
+    ['negative margin', { marginMm: -5 }],
   ])('tiled html rejects %s with a clear error', (_n, o) => {
     expect(() => patternToTiledHtml(pat, o)).toThrow(/Cannot tile the pattern/);
   });
 
   it('pdf rejects a page with no printable area', async () => {
     await expect(exportPatternToPdf(pat, { pageSizeMm: { width: 0, height: 0 } })).rejects.toThrow(/Cannot tile the pattern/);
+  });
+
+  it('pdf validates the page even when the pattern has no pieces', async () => {
+    await expect(exportPatternToPdf({ ...pat, pieces: [] }, { pageSizeMm: { width: NaN, height: 297 } })).rejects.toThrow(/Cannot tile the pattern/);
   });
 
   it('negative overlap is treated as no overlap, NaN overlap is rejected', () => {
