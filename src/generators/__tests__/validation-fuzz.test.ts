@@ -6,7 +6,7 @@
  * throw and must return finite geometry.
  */
 import { describe, it, expect } from 'vitest';
-import { GENERATORS, type AnyInputs, type Verdict } from './generators.table.js';
+import { GENERATORS, assertFiniteGeometry, type AnyInputs, type Verdict } from './generators.table.js';
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import { validateSettings, validateTool } from '../tool-roll/validation.js';
 import { calculateToolRollLayout } from '../tool-roll/calculateToolRollLayout.js';
@@ -17,23 +17,6 @@ const GARBAGE: Record<string, unknown> = {
   emptyString: '', null: null, undefined: undefined, garbageString: 'garbage', array: [], object: {}, nanArray: [NaN, 1],
 };
 
-function isFiniteNum(v: unknown): boolean { return typeof v === 'number' && Number.isFinite(v); }
-
-/** Every coordinate on every edge of every piece is a finite number. */
-export function assertFiniteGeometry(pieces: Piece[], label: string): void {
-  for (const piece of pieces) {
-    expect(Array.isArray(piece.paths), `${label}: piece ${piece.id} has no paths`).toBe(true);
-    expect(isFiniteNum(piece.quantity) && piece.quantity >= 0, `${label}: piece ${piece.id} quantity ${piece.quantity}`).toBe(true);
-    for (const path of piece.paths) {
-      for (const e of path.edges) {
-        const pts: unknown[] = [e.start.x, e.start.y, e.end.x, e.end.y];
-        if (e.kind === 'arc') pts.push(e.radius, e.center.x, e.center.y);
-        if (e.kind === 'bezier') pts.push(e.cp1.x, e.cp1.y, e.cp2.x, e.cp2.y);
-        for (const v of pts) expect(isFiniteNum(v), `${label}: non-finite coordinate on ${piece.id}/${path.id}`).toBe(true);
-      }
-    }
-  }
-}
 
 function kindOf(v: unknown): 'number' | 'string' | 'boolean' | 'array' | 'object' | 'other' {
   if (typeof v === 'number') return 'number';

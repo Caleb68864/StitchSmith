@@ -271,6 +271,8 @@ export async function exportPatternToPdf(
   const ink = rgb(0.22, 0.25, 0.29);
 
   if (pattern.pieces.length === 0) {
+    // No pieces means computeTiles never runs; validate the page here so the bad-option check still applies.
+    computeTiles(0, 0, { paperWidthMm: pageSize.width, paperHeightMm: pageSize.height, marginMm: margin, overlapMm: overlap, title: pattern.name, defaultSeamAllowance: defaultSa });
     const page = pdfDoc.addPage([pageWidthPt, pageHeightPt]);
     drawCropMarks(page, pageWidthPt, pageHeightPt);
     drawScaleRule(page, margin, font);

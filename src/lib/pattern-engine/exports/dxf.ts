@@ -159,7 +159,9 @@ export function exportPatternToDxf(
   options: DxfOptions = {},
 ): string {
   assertFinitePattern(pattern);
-  const bezierSegments = options.bezierSegments ?? 32;
+  const rawSegments = options.bezierSegments ?? 32;
+  // A NaN, zero or negative count would emit NaN coordinates; an enormous one would hang.
+  const bezierSegments = Number.isFinite(rawSegments) ? Math.min(1000, Math.max(1, Math.round(rawSegments))) : 32;
   const layerNames = pattern.pieces.map((p) => p.id);
 
   const headerSection = [

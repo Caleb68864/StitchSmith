@@ -242,12 +242,13 @@ export interface SvgOptions {
  */
 export function patternToSvg(pattern: Pattern, options: SvgOptions = {}): string {
   assertFinitePattern(pattern);
-  const margin = options.margin ?? 10;
-  const gap = options.pieceGap ?? 5;
+  const nonNegative = (v: number | undefined, fallback: number): number => (v === undefined || !Number.isFinite(v) ? fallback : Math.max(0, v));
+  const margin = nonNegative(options.margin, 10);
+  const gap = nonNegative(options.pieceGap, 5);
   const defaultSa = options.defaultSeamAllowance ?? 0;
   const showLabels = options.showLabels ?? true;
   const showAnnotations = options.showAnnotations ?? true;
-  const maxRowWidth = options.maxRowWidth ?? 1400;
+  const maxRowWidth = options.maxRowWidth === Infinity ? Infinity : nonNegative(options.maxRowWidth, 1400);
 
   const byMat = options.materialFilter === undefined ? pattern.pieces : pattern.pieces.filter((p) => (p.materialId ?? 'unspecified') === options.materialFilter);
   const pieces = options.assemblyFilter === undefined ? byMat : byMat.filter((p) => (p.assembly ?? OTHER_ASSEMBLY) === options.assemblyFilter);
