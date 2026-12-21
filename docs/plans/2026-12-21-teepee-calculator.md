@@ -241,7 +241,7 @@ Warnings (ids; `info` unless marked):
 - `pipe-apex` when `jack.throughApex`: the pipe leaves through the apex, so there is no centre pole; cut the apex opening for it.
 - `poly-melts` always: poly tarp melts; the jack needs a heat-proof patch (at least 18 in square) and the pipe a spark arrestor well above the fabric.
 
-Tests: defaults give `ok`, cone D 4064, h 2271.845; 16 × 20 at 180 gives D 3048, h 2639.652; reverse defaults give cutRadius 3048, cutAngle 216, `reverse.singleTarps[0].tarp.id === 'us-15x20'`; `forwardInputsFor` of a reverse plan, run forward, gives a cone whose diameter is ≥ the target (the tarp is at least big enough); each validation rule; each warning id appears under its condition.
+Tests: defaults give `ok`, cone D 4064, h 2271.845; 16 × 20 at 180 gives D 3048, h 2639.645; reverse defaults give cutRadius 3048, cutAngle 216, `reverse.singleTarps[0].tarp.id === 'us-15x20'`; `forwardInputsFor` of a reverse plan, run forward, gives a cone whose diameter is ≥ the target (the tarp is at least big enough); each validation rule; each warning id appears under its condition.
 
 ### 4.6 `format.ts`
 
