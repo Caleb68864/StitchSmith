@@ -1629,3 +1629,7 @@ baffle-chamber primitive and a fill-weight calculation.
 - Kit planning prefers a call-level fabric width over the saved kit width, errors if neither is set, unions and deduplicates nap material ids, and passes other marker options through. Decided by agent 2026-12-07 (owner may revisit).
 - Member rows show the generator id; custom widths are converted from inches to millimetres and saved, and planning requires a positive custom width. Decided by agent 2026-12-07 (owner may revisit).
 - The kit route is handled before generator lookup, uses a dedicated header and lazy-loads the page; the landing link uses hash navigation without adding `kit` to the pattern registry. Decided by agent 2026-12-07 (owner may revisit).
+
+## 2026-12-21 — CI does not run on draft PRs
+
+- `test.yml` skips draft pull requests (runs on opened, synchronize, reopened, ready_for_review), and `cancel-in-progress` applies to pull requests only, so a push to main is never cancelled. Draft runs use their own concurrency group (run id) so they can never cancel a ready-for-review run. Reason: failure emails from WIP pushes. Decided by agent 2026-12-21 (owner may revisit).
