@@ -181,3 +181,25 @@ describe('roomiestAngle', () => {
     expect(roomiestAngle(ft(20), ft(16), none, ft(50))).toBeNull();
   });
 });
+
+describe('wholeTarpAngle', () => {
+  it('gives the Far North 12 × 16 tarp its 240° sector, using the whole sheet', async () => {
+    const { wholeTarpAngle, maxCutRadius, sectorBox } = await import('../cone.js');
+    const long = 16 * 304.8;
+    const short = 12 * 304.8;
+    const angle = wholeTarpAngle(long, short);
+    expect(angle).toBeCloseTo(240, 6);
+    const fit = maxCutRadius(long, short, angle);
+    expect(fit.radius).toBeCloseTo(long / 2, 6);
+    const box = sectorBox(fit.radius, angle);
+    expect(box.width).toBeCloseTo(long, 6);
+    expect(box.depth).toBeCloseTo(short, 6);
+  });
+  it('gives 253.74° on 16 × 20, 180° on a long thin sheet and the maximum on a square', async () => {
+    const { wholeTarpAngle } = await import('../cone.js');
+    expect(wholeTarpAngle(20, 16)).toBeCloseTo(253.74, 2);
+    expect(wholeTarpAngle(20, 9)).toBe(180);
+    expect(wholeTarpAngle(10, 10)).toBe(330);
+    expect(wholeTarpAngle(0, 10)).toBe(180);
+  });
+});

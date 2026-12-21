@@ -99,6 +99,12 @@ export function roomiestAngle(sheetLong: number, sheetShort: number, a: ConeAllo
 ```
 Scan every whole degree; for each, `maxCutRadius` then `coneFromSector`.
 
+```ts
+/** The angle that uses the whole sheet (radius = long/2, depth = short): cos(θ/2) = 1 − 2·short/long, clamped to [180, 330]. */
+export function wholeTarpAngle(sheetLong: number, sheetShort: number): number;
+```
+This is the Far North "modified tipi" (transcript `wtLdMIaIIFw`): mark the middle of the long edge, swing R = half the long edge to find the top of the plain semicircle on the centre line, move the centre to that point and swing the same R again; the cut lines run from the new centre to where the arc meets the near edge. On his 12 × 16 ft tarp that is exactly the θ > 180 layout of decision 5 at 240° (centre 8 ft from one long edge, 4 ft from the other). 16 × 20 → 253.74°.
+
 Test vectors (feet shown; tests multiply by 304.8; tolerance 1e-3 relative unless given):
 
 | sheet | θ | cut R | rotated | D | h | wall° | area ft² |
@@ -321,7 +327,7 @@ Markup: wrapper `data-testid="teepee-scene"` with `data-objects` = `sceneObjectN
 Uses the shared field primitives. `SliderField` = `NumericField` + `<input type="range" aria-label="{label} slider">` sharing min/max/step. All length fields show display units via `toDisplay`/`fromDisplay`; a cleared box keeps the previous value.
 - Direction: `ChoiceField` "Direction": "Tarp → tent" / "Tent → tarp".
 - Units: `ChoiceField` "Units": ft / m.
-- Forward group "Tarp": Tarp width, Tarp length (big units); "Standard size" `SelectField` filling both; "Tarps sewn together" choice 1 / 2 / 3 and "Joined along" long / short edges (shown when > 1); "Sector angle" `SliderField` 120–330 step 1 with preset buttons `180° tallest`, `220°`, `240° balanced`, `270° widest`, and `Roomiest standing` (uses `roomiestAngle` with `person_height + 150`, disabled when null).
+- Forward group "Tarp": Tarp width, Tarp length (big units); "Standard size" `SelectField` filling both; "Tarps sewn together" choice 1 / 2 / 3 and "Joined along" long / short edges (shown when > 1); "Sector angle" `SliderField` 120–330 step 1 with preset buttons `180° tallest`, `220°`, `240° balanced`, `270° widest`, `Whole tarp` (`wholeTarpAngle` of the joined sheet, rounded to 0.1°) and `Roomiest standing` (uses `roomiestAngle` with `person_height + 150`, disabled when null).
 - Reverse group "Tent": Floor diameter slider (big units; 4–30 ft), "Set" choice height / sector angle, then Height slider (3–16 ft) or Sector angle slider; Fabric width (small units).
 - "Allowances" (collapsible, closed): Hem, Overlap at the hem, Apex cut radius, Seam allowance (small units).
 - "Door" (collapsible, closed): Door height, Door width.

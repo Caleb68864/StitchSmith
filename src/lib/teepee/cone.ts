@@ -117,3 +117,16 @@ export function roomiestAngle(
   }
   return best;
 }
+
+/**
+ * The angle that uses the whole sheet: the radius is half the long side and the
+ * depth is the short side (the Far North "modified tipi": swing the same radius
+ * from a centre moved in from the edge). cos(θ/2) = 1 − 2·short/long, clamped
+ * to [180, MAX_SECTOR_ANGLE]; a sheet narrower than half its length gives 180.
+ */
+export function wholeTarpAngle(sheetLong: number, sheetShort: number): number {
+  if (!(sheetLong > 0) || !(sheetShort > 0)) return 180;
+  const c = Math.max(-1, Math.min(1, 1 - (2 * sheetShort) / sheetLong));
+  const angle = (2 * Math.acos(c) * 180) / Math.PI;
+  return Math.max(180, Math.min(MAX_SECTOR_ANGLE, angle));
+}
