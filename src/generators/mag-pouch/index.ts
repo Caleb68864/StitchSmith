@@ -11,6 +11,8 @@ export { validateInputs, MAX_CELL_COUNT } from './inputs.js';
 export { toPouchSpec, toCardParams } from './toPouchSpec.js';
 export { resolveMagPouch, resolveMagazine, snapUpToGrid, gridError, isFlapRetention } from './resolve.js';
 export type { ResolvedMagPouch } from './resolve.js';
+export { magPouchStackedAssembly } from './assembly3d.js';
+export type { MagPouchStackedAssembly } from './assembly3d.js';
 export { magazines, getMagazine, MAGAZINE_IDS, PLATFORM_LABELS } from './magazines.js';
 export type { MagazineEntry as Magazine, MagazinePlatform } from './magazines.js';
 export { AK_MAGAZINES, AK_THRESHOLD_HEIGHT_IN, AK_THRESHOLD_THICKNESS_IN } from './unsupportedMagazines.js';

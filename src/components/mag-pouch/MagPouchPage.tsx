@@ -9,6 +9,7 @@ import { PatternPreview } from './PatternPreview.js';
 import { FoldPreview3D, type SeamSpec } from '../shared/FoldPreview3D.js';
 import { PreviewTabs } from '../shared/PreviewTabs.js';
 import { resolveMagPouch, inToMm } from '../../generators/mag-pouch/resolve.js';
+import { magPouchStackedAssembly } from '../../generators/mag-pouch/assembly3d.js';
 import { ExportPanel } from './ExportPanel.js';
 import { ConstructionSteps } from '../shared/ConstructionSteps.js';
 import { PatternEngineLegend } from '../shared/PatternEngineLegend.js';
@@ -31,10 +32,23 @@ function inches(v: number): string {
 }
 
 function DerivedSummary({ d }: { d: MagPouchDerived }) {
+  const stacked = d.cellsDeep === 2 && d.rearCellWidthIn !== undefined;
+  const cols = `${d.palsColumns} PALS column${d.palsColumns === 1 ? '' : 's'}`;
+  const constructionRow: string = stacked
+    ? `Stacked card, ${d.cellCount} column${d.cellCount === 1 ? '' : 's'} × 2 deep`
+    : d.construction === 'pleated_card' ? `Pleated card, ${d.cellCount} cell${d.cellCount === 1 ? '' : 's'}` : 'Folded-T single';
+  const spanRows: [string, string][] = stacked
+    ? [
+        ['Rear cell', `${inches(d.rearCellWidthIn ?? 0)} (magazine depth + 1/2" ease; ${cols} total)`],
+        ['Front cell mark', `${inches(d.frontCellMarkIn ?? 0)} (rear cell + wrap allowance)`],
+        ['Stack depth', `${inches(d.stackDepthIn ?? 0)} with the divider`],
+        ['Back', `${inches(d.backHeightIn ?? 0)} tall: ${inches(d.backHeightAbovePouchIn ?? 0)} above the pouch mouth (mock-derived)`],
+      ]
+    : [['Cell span', `${inches(d.cellSpanIn)} (${cols} total)`]];
   const rows: [string, string][] = [
-    ['Construction', d.construction === 'pleated_card' ? `Pleated card, ${d.cellCount} cell${d.cellCount === 1 ? '' : 's'}` : 'Folded-T single'],
+    ['Construction', constructionRow],
     ['Platform', PLATFORM_LABELS[d.platform]],
-    ['Cell span', `${inches(d.cellSpanIn)} (${d.palsColumns} PALS column${d.palsColumns === 1 ? '' : 's'} total)`],
+    ...spanRows,
     ...(d.facePerCellIn !== undefined && d.puckerPerSideIn !== undefined
       ? [['Face per cell', `${inches(d.facePerCellIn)} — pucker ${inches(d.puckerPerSideIn)} each side`] as [string, string]]
       : []),
@@ -70,7 +84,7 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
 
   // Where the magazine stands inside the folded pattern, in flat coordinates.
   const foldObject = useMemo(() => {
-    if (!result) return undefined;
+    if (!result || result.derived.cellsDeep === 2) return undefined;
     try {
       const r = resolveMagPouch(inputs);
       const mag = { width: inToMm(r.magIn.width), depth: inToMm(r.magIn.thickness), height: inToMm(r.magIn.height), label: 'magazine' };
@@ -95,7 +109,7 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
   // Assemble the card face over the back in the 3D view: fold it at the mouth and stand it one
   // magazine deep in front of the card, bottom edges aligned. Rigid, so the pucker does not show.
   const foldPlacements = useMemo(() => {
-    if (!result || result.derived.construction !== 'pleated_card') return undefined;
+    if (!result || result.derived.cellsDeep === 2 || result.derived.construction !== 'pleated_card') return undefined;
     try {
       const r = resolveMagPouch(inputs);
       const backHem = inToMm(r.backHemIn);
@@ -120,7 +134,7 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
 
   // Seams for the cloth simulation, in flat pattern coordinates.
   const foldSeams = useMemo<SeamSpec[]>(() => {
-    if (!result) return [];
+    if (!result || result.derived.cellsDeep === 2) return [];
     try {
       const r = resolveMagPouch(inputs);
       const seams: SeamSpec[] = [];
@@ -202,6 +216,20 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
     }
   }, [inputs, result]);
 
+  // Two deep: the stacked card is assembled by its own 3D check (rear pouch to the hemmed back, front pouch over it).
+  const stackedAssembly = useMemo(() => {
+    if (!result || result.derived.cellsDeep !== 2) return null;
+    try {
+      return magPouchStackedAssembly(result.pattern.pieces, resolveMagPouch(inputs));
+    } catch {
+      return null;
+    }
+  }, [inputs, result]);
+  const stackedPattern = useMemo(
+    () => (result && stackedAssembly ? { ...result.pattern, pieces: stackedAssembly.pieces } : null),
+    [result, stackedAssembly],
+  );
+
   const banner = <ValidationBanner errors={errors} />;
 
   function handleImport(jsonText: string) {
@@ -230,10 +258,12 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
           pattern={<PatternPreview inputs={inputs} result={result} errors={errors} />}
           assembly={result ? (
             <FoldPreview3D
-              pattern={result.pattern}
-              object={foldObject}
-              placements={foldPlacements}
-              seams={foldSeams}
+              pattern={stackedAssembly && stackedPattern ? stackedPattern : result.pattern}
+              object={stackedAssembly ? stackedAssembly.object : foldObject}
+              placements={stackedAssembly ? stackedAssembly.placements : foldPlacements}
+              seams={stackedAssembly ? stackedAssembly.seams : foldSeams}
+              pins={stackedAssembly?.pins}
+              solids={stackedAssembly?.solids}
               initialSimulate
               height={560}
             />
