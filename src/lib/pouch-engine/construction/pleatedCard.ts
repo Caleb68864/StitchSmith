@@ -18,14 +18,18 @@
  */
 
 import type { Piece } from '../../pattern-engine/graph/Piece.js';
-import type { Edge, EdgeId } from '../../pattern-engine/graph/Edge.js';
+import type { EdgeId } from '../../pattern-engine/graph/Edge.js';
 import { makeEdgeIdGen } from '../../pattern-engine/graph/Edge.js';
 import type { Path } from '../../pattern-engine/graph/Path.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import type { ConstructionStrategy, PouchSpec, PleatedCardParams } from './ConstructionStrategy.js';
 import type { SeamStack, StackLayer } from '../../pattern-engine/seams/stack.js';
-import { hemLines, hemmedCut, resolveHem } from '../../pattern-engine/primitives/hem.js';
+import { hemmedCut, resolveHem } from '../../pattern-engine/primitives/hem.js';
 import type { Hem } from '../../pattern-engine/primitives/hem.js';
+import { hemFold, fmtIn, fmtMm, dim, rectCut, line, notchTick } from '../draw.js';
+
+// Drawing helpers live in ../draw.ts; re-exported so existing imports keep working.
+export { hemFold, fmtIn, dim, rectCut, line, notchTick };
 
 const IN = 25.4;
 
@@ -61,6 +65,8 @@ export interface PleatedCardGeometry {
   puckerPerSide: number;
   /** y of the lid fold on the back panel (from the top edge), or null. */
   lidFoldY: number | null;
+  /** y of the cell-top (mouth) marking line on a back that stands above the cells, or null. */
+  cellTopY: number | null;
 }
 
 export function pleatedCardGeometry(c: PleatedCardParams): PleatedCardGeometry {
@@ -77,80 +83,13 @@ export function pleatedCardGeometry(c: PleatedCardParams): PleatedCardGeometry {
     backFinishedW,
     faceHemmedW,
     backCutW: hemmedCut(backFinishedW, back, back),
-    backCutH: hemmedCut(c.cardHeight, back, back) + c.flapLength,
+    backCutH: hemmedCut(c.cardHeight, back, back) + c.flapLength + (c.backRise ?? 0),
     faceCutW: hemmedCut(faceHemmedW, faceEnd, faceEnd) + 2 * (c.hourglassInset ?? 0),
     faceCutH: 2 * c.cardHeight + (faceBottom?.allowance ?? c.faceBottomHem),
     puckerPerSide: (c.facePerCell - c.cellSpan) / 2,
     lidFoldY: c.flapLength > 0 ? c.backHem + c.flapLength : null,
+    cellTopY: (c.backRise ?? 0) > 0 ? c.backHem + (c.backRise ?? 0) : null,
   };
-}
-
-export function hemFold(
-  eid: () => EdgeId,
-  hem: Hem | null,
-  finished: { x: number; y: number }[],
-  outward: { x: number; y: number },
-  id: string,
-  label?: string,
-): Path {
-  if (!hem || hem.depth === 0) {
-    const [a, b] = finished;
-    return line(eid, 'fold', id, a.x, a.y, b.x, b.y, label);
-  }
-  // hemLines also allocates a mark path. The card intentionally omits that mark,
-  // so give the primitive a private generator and allocate IDs only for the
-  // retained fold; this preserves the card's historical downstream edge IDs.
-  const fold = hemLines({ hem, finished, outward, idPrefix: id, eid: makeEdgeIdGen(`${id}-primitive`) })
-    .paths.find((path) => path.edges[0]?.role === 'fold');
-  if (!fold) return line(eid, 'fold', id, finished[0].x, finished[0].y, finished[1].x, finished[1].y, label);
-  return {
-    ...fold,
-    id,
-    label,
-    edges: fold.edges.map((edge) => ({ ...edge, id: eid() })),
-  };
-}
-
-export function fmtIn(mm: number): string {
-  return (mm / IN).toFixed(2).replace(/\.?0+$/, '');
-}
-function fmtMm(mm: number): string {
-  return String(Math.round(mm * 10) / 10);
-}
-export function dim(mm: number): string {
-  return `${fmtMm(mm)} mm (${fmtIn(mm)}")`;
-}
-
-// ─── Piece builders ───────────────────────────────────────────────────────────
-
-export function rectCut(
-  eid: () => EdgeId,
-  w: number,
-  h: number,
-): { path: Path; ids: EdgeId[] } {
-  const e = (sx: number, sy: number, ex: number, ey: number): Edge =>
-    ({ kind: 'straight', id: eid(), role: 'cut', start: { x: sx, y: sy }, end: { x: ex, y: ey } });
-  const edges = [e(0, 0, w, 0), e(w, 0, w, h), e(w, h, 0, h), e(0, h, 0, 0)];
-  return { path: { id: 'outline', closed: true, edges }, ids: edges.map((x) => x.id) };
-}
-
-export function line(
-  eid: () => EdgeId,
-  role: Edge['role'],
-  id: string,
-  sx: number, sy: number, ex: number, ey: number,
-  label?: string,
-): Path {
-  return {
-    id,
-    closed: false,
-    label,
-    edges: [{ kind: 'straight', id: eid(), role, start: { x: sx, y: sy }, end: { x: ex, y: ey } }],
-  };
-}
-
-export function notchTick(eid: () => EdgeId, id: string, x: number, y: number, len: number): Path {
-  return line(eid, 'notch', id, x, y, x, y + len);
 }
 
 function buildBackPanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
@@ -159,7 +98,8 @@ function buildBackPanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
   const h = g.backCutH;
   const { path: outline, ids } = rectCut(eid, w, h);
 
-  const yCardTop = c.backHem + c.flapLength;
+  const rise = c.backRise ?? 0;
+  const yCardTop = c.backHem + c.flapLength + rise;
   const yCardBot = yCardTop + c.cardHeight;
   const hemLabel = `${fmtIn(c.backHem)}" hem — mark at ${fmtIn(2 * c.backHem)}", fold raw edge to the mark`;
   const backHem = resolveHem({ depth: c.backHem });
@@ -194,6 +134,11 @@ function buildBackPanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
     }
   }
 
+  if (g.cellTopY !== null) {
+    paths.push(line(eid, 'notch', 'cell-top', c.backHem, g.cellTopY, w - c.backHem, g.cellTopY,
+      'Cell tops (mouth line)'));
+  }
+
   for (let k = 1; k < c.cellCount; k++) {
     const x = c.backHem + k * c.cellSpan;
     paths.push(line(eid, 'stitch', `division-${k}`, x, yCardTop, x, yCardBot,
@@ -215,7 +160,7 @@ function buildBackPanel(c: PleatedCardParams, g: PleatedCardGeometry): Piece {
       { kind: 'grain', label: 'grain', point: { x: w / 2, y: h / 2 }, angle: 90 },
       {
         kind: 'label',
-        label: `Back — cut ${dim(w)} × ${dim(h)}; finished ${dim(g.backFinishedW)} × ${dim(c.cardHeight)} (hems included)`,
+        label: `Back — cut ${dim(w)} × ${dim(h)}; finished ${dim(g.backFinishedW)} × ${dim(c.cardHeight + rise)} (hems included)`,
         point: { x: w / 2, y: h / 2 },
       },
     ],
@@ -308,7 +253,10 @@ function buildSteps(c: PleatedCardParams, g: PleatedCardGeometry): Step[] {
       body:
         `Mark ${fmtIn(2 * c.backHem)}" in from each edge and fold the raw edge up to the mark — the fold lands at ${fmtIn(c.backHem)}". ` +
         'Single fold, raw edge inside. Sew long runs as two single folds. Tack the hem ends so they cannot roll out later. ' +
-        `Finished back: ${dim(g.backFinishedW)} × ${dim(c.cardHeight)}${c.flapLength > 0 ? ` plus a ${dim(c.flapLength)} lid` : ''}.`,
+        `Finished back: ${dim(g.backFinishedW)} × ${dim(c.cardHeight + (c.backRise ?? 0))}${c.flapLength > 0 ? ` plus a ${dim(c.flapLength)} lid` : ''}.` +
+        (g.cellTopY !== null
+          ? ` The back stands ${dim(c.backRise ?? 0)} above the cell tops: mark the cell-top line ${fmtIn(c.backRise ?? 0)}" below the top fold; the lid's loop fields go above it.`
+          : ''),
       dependsOn: [PC_STEP_CUT],
       refsPieces: ['back'],
       group: 'Panels',
@@ -494,6 +442,10 @@ export const pleatedCard: ConstructionStrategy = function pleatedCard(spec: Pouc
   }
   if (c.facePerCell <= c.cellSpan) {
     throw new Error('pleated_card: facePerCell must exceed cellSpan (the face needs pucker to wrap the object)');
+  }
+
+  if ((c.backRise ?? 0) < 0 || ((c.backRise ?? 0) > 0 && c.flapLength > 0)) {
+    throw new Error('pleated_card: backRise needs a non-negative value and cannot be combined with flapLength');
   }
 
   const g = pleatedCardGeometry(c);

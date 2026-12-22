@@ -18,6 +18,9 @@ const CLOSURE_LABELS: Record<RetentionStyle, string> = {
 
 export function ClosureSection({ inputs, errors, onChange }: Props) {
   const hasLid = inputs.retention === 'flap_velcro' || inputs.retention === 'flap_snap' || inputs.retention === 'flap_fastex';
+  // A removable lid with a shock cord pulls on the cord tab, so it has no pull channel.
+  const shockCordLid = inputs.construction === 'pleated_card' && inputs.retention === 'flap_velcro'
+    && inputs.lid_style === 'removable' && inputs.lid_front_closure === 'bungee';
   return (
     <div className="space-y-3">
       <div className="space-y-1">
@@ -54,7 +57,7 @@ export function ClosureSection({ inputs, errors, onChange }: Props) {
         </div>
       )}
 
-      {hasLid && (
+      {hasLid && !shockCordLid && (
         <div className="space-y-1">
           <label htmlFor="pull-channel-depth" className="text-xs font-medium">Pull channel depth (in)</label>
           <input

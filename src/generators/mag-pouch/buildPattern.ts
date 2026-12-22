@@ -24,6 +24,10 @@ import { buildRetention } from '../../lib/pouch-engine/components/retention.js';
 import { buildCradles } from '../../lib/pouch-engine/components/cradle.js';
 import { buildFacePals } from '../../lib/pouch-engine/components/facePals.js';
 import {
+  buildRemovableLid, LID_STEP_ROOT_LOOP, LID_STEP_MAKE, LID_STEP_FRONT, LID_STEP_FIT,
+} from '../../lib/pouch-engine/components/removableLid.js';
+import {
+  PC_STEP_CUT,
   PC_STEP_HEM_BACK,
   PC_STEP_INTERIOR,
   PC_STEP_JOIN_BOTTOM,
@@ -37,7 +41,7 @@ import type {
   MagPouchDerived,
 } from './types.js';
 import { toPouchSpec } from './toPouchSpec.js';
-import { resolveMagPouch, inToMm, type ResolvedMagPouch } from './resolve.js';
+import { resolveMagPouch, inToMm, hasRemovableLid, toRemovableLidParams, type ResolvedMagPouch } from './resolve.js';
 import {
   buildFoldedTSteps,
   buildCardLidClosureStep,
@@ -93,6 +97,23 @@ export function detectAkProfile(dims: {
 
 // ─── Warnings from the resolved dimensions ────────────────────────────────────
 
+/** A removable lid with a shock-cord front has no front Velcro, so the warnings about that Velcro stay quiet. */
+function frontVelcroLid(r: ResolvedMagPouch): boolean {
+  return r.hasFlap && r.retention === 'flap_velcro' && !(r.lidStyle === 'removable' && r.lidFrontClosure === 'bungee');
+}
+
+/** `derived` keys a removable lid adds (none at all for a sewn lid, so its output is unchanged). */
+function removableLidDerived(r: ResolvedMagPouch): Partial<MagPouchDerived> {
+  if (!hasRemovableLid(r)) return {};
+  return {
+    lidStyle: 'removable',
+    lidFrontClosure: r.lidFrontClosure,
+    lidRootHookIn: r.lidRootHookIn,
+    lidTravelIn: r.lidRootTravelIn,
+    lidBackRiseIn: r.lidBackRiseIn,
+  };
+}
+
 export function resolvedWarnings(r: ResolvedMagPouch): string[] {
   const w: string[] = [];
 
@@ -132,10 +153,10 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
   }
   // The vault's rule is about the hook strip itself: whatever the adjustment,
   // at least 3" of hook must be in contact (rigs/subgun-lid-pull-channel.md).
-  if (r.hasFlap && r.retention === 'flap_velcro' && r.hookLengthIn < MIN_LID_PURCHASE_IN) {
+  if (frontVelcroLid(r) && r.hookLengthIn < MIN_LID_PURCHASE_IN) {
     w.push(`Hook strip ${inTxt(r.hookLengthIn)} is under the ${inTxt(MIN_LID_PURCHASE_IN)} of purchase SOE keeps at every lid position; a taller magazine leaves less of it in contact. Lengthen hook_length, and the loop field with it.`);
   }
-  if (r.hasFlap && r.retention === 'flap_velcro' && r.loopLengthIn <= r.hookLengthIn) {
+  if (frontVelcroLid(r) && r.loopLengthIn <= r.hookLengthIn) {
     w.push(`The loop field ${inTxt(r.loopLengthIn)} is no longer than the ${inTxt(r.hookLengthIn)} hook, so the lid has no adjustment. The loop is the parametric piece: make it longer than the hook by the travel you want.`);
   }
   if (r.hourglassInsetIn > 0) {
@@ -146,6 +167,14 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
     w.push(
       `Bungee retention commits this pouch to ${PLATFORM_LABELS[r.platform]}: a .308 pull will not work on an M4 cell and an AK needs a channelled pull. ` +
         'For a caliber-flexible rig prefer a Velcro dot or Kydex wedge and keep the bungee kit swappable.',
+    );
+  }
+
+  // One deep removable lid: the raised back stands behind the magazine, so say what that does to the grab side.
+  if (!r.stacked && hasRemovableLid(r) && r.lidBackRiseIn - r.exposedHeightIn > 1e-9) {
+    w.push(
+      `The raised back stands ${inTxt(r.lidBackRiseIn - r.exposedHeightIn)} above the magazine top to carry the lid's loop field: ` +
+        'the magazine is drawn from the front and sides, not from behind.',
     );
   }
 
@@ -242,6 +271,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       stackDepthIn: r.stacked.stackDepth,
       backHeightAbovePouchIn: r.backHeightAbovePouchIn,
       backHeightIn: r.backHeightIn,
+      ...removableLidDerived(r),
     };
     return { pattern: built.pattern, warnings, bom, steps: built.steps, cutPieces: cutPiecesFromPattern(built.pattern, 0), derived };
   }
@@ -256,18 +286,22 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
   const isCard = r.construction === 'pleated_card';
 
   // ── Attachment (back rows + mount straps, or belt loop etc.) ───────────────
+  // A removable lid's raised back carries the lid's pull: PALS rows and mount straps use the whole back (a sewn card's back is the card).
+  const backHeightMm = hasRemovableLid(r) ? inToMm(r.backHeightIn) : cellHeightMm;
   const attach = buildAttachment({
     style: inputs.attachment,
-    finishedHeight_mm: cellHeightMm,
+    finishedHeight_mm: backHeightMm,
     finishedWidth_mm: backWidthMm,
     mountColumns: r.isPalsMount ? r.palsColumns : undefined,
   });
   warnings.push(...attach.warnings);
-  const palsRows = r.isPalsMount ? palsRowCount(cellHeightMm) : 0;
+  const palsRows = r.isPalsMount ? palsRowCount(backHeightMm) : 0;
 
   // ── Retention (interior loop, hook/loop strips, dots) ─────────────────────
+  // A removable lid brings its own front closure (pieces, BOM rows, steps): keep the interior loop, drop the hook and loop strips.
+  const lid = hasRemovableLid(r) ? buildRemovableLid(toRemovableLidParams(r)) : null;
   const retention = buildRetention({
-    style: r.retention,
+    style: lid ? 'none' : r.retention,
     hookLength_mm: inToMm(r.hookLengthIn),
     loopLength_mm: inToMm(r.loopLengthIn),
     cellCount: cells,
@@ -277,6 +311,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     facePieceId: isCard ? 'face' : 'body',
   });
   warnings.push(...retention.warnings);
+  if (lid) warnings.push(...lid.warnings);
 
   if (isCard) {
     // Engine steps come out in build order: cut → hems → mark → interior-ready → joins → bottom → lid.
@@ -316,6 +351,23 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       interiorStepIds.push(...fp.steps.map((s) => s.id));
     }
 
+    // The lid's loop fields go on the inside of the raised back, above the cells (clear of the interior loop strips),
+    // and its front closure on the face, both before the face is joined to the back.
+    const lidSteps = lid ? lid.steps : [];
+    const lidStep = (id: string) => lidSteps.find((s) => s.id === id);
+    const lidRootStep = lidStep(LID_STEP_ROOT_LOOP);
+    if (lidRootStep) {
+      lidRootStep.dependsOn = [PC_STEP_HEM_BACK];
+      interior.push(lidRootStep);
+      interiorStepIds.push(lidRootStep.id);
+    }
+    const lidFrontStep = lidStep(LID_STEP_FRONT);
+    if (lidFrontStep) {
+      lidFrontStep.dependsOn = [PC_STEP_INTERIOR];
+      interior.push(lidFrontStep);
+      interiorStepIds.push(lidFrontStep.id);
+    }
+
     // Back rows go on the hemmed back, before joining; mount straps after.
     const backRowStep = attach.steps.find((s) => s.id === 'pals-back-rows');
     const attachAfter = attach.steps.filter((s) => s.id !== 'pals-back-rows');
@@ -341,10 +393,20 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     const postRetention = retention.steps.filter((s) => s.id !== 'interior-loop-sew');
     for (const s of postRetention) s.dependsOn = [PC_STEP_BOTTOM];
     steps.push(...postRetention);
-    const lidClosure = buildCardLidClosureStep(r, [after.some((s) => s.id === PC_STEP_LID) ? PC_STEP_LID : PC_STEP_BOTTOM]);
-    if (lidClosure) steps.push(lidClosure);
+    // A removable lid: cut and made from the cut fabric, fitted once the pouch is closed. Its loop fields and front
+    // closure are already in the interior steps above, so it has no lid-closure step of its own.
+    const lidMake = lidStep(LID_STEP_MAKE);
+    const lidFit = lidStep(LID_STEP_FIT);
+    if (lidMake && lidFit) {
+      lidMake.dependsOn = [PC_STEP_CUT];
+      lidFit.dependsOn = [lidMake.id, LID_STEP_ROOT_LOOP, LID_STEP_FRONT, PC_STEP_BOTTOM];
+      steps.push(lidMake, lidFit);
+    } else {
+      const lidClosure = buildCardLidClosureStep(r, [after.some((s) => s.id === PC_STEP_LID) ? PC_STEP_LID : PC_STEP_BOTTOM]);
+      if (lidClosure) steps.push(lidClosure);
+    }
     steps.push(...attachAfter);
-    pieces.push(...retention.pieces, ...attach.pieces);
+    pieces.push(...retention.pieces, ...(lid ? lid.pieces : []), ...attach.pieces);
     steps.push(buildBatchNoteStep(r, [steps[steps.length - 1]?.id ?? PC_STEP_BOTTOM]));
   } else {
     // ── Folded-T ─────────────────────────────────────────────────────────────
@@ -421,6 +483,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     rearCellWidthIn: undefined,
     frontCellMarkIn: undefined,
     stackDepthIn: undefined,
+    ...removableLidDerived(r),
   };
 
   return { pattern, warnings, bom, steps, cutPieces, derived };

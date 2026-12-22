@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { MagPouchProject } from '../../state/useMagPouchProject.js';
 import type { MagPouchInputs, MagPouchBuildResult, MagPouchDerived } from '../../generators/mag-pouch/types.js';
 import { validateInputs } from '../../generators/mag-pouch/inputs.js';
@@ -9,7 +9,7 @@ import { PatternPreview } from './PatternPreview.js';
 import { FoldPreview3D, type SeamSpec } from '../shared/FoldPreview3D.js';
 import { PreviewTabs } from '../shared/PreviewTabs.js';
 import { resolveMagPouch, inToMm } from '../../generators/mag-pouch/resolve.js';
-import { magPouchStackedAssembly, oneDeepFoldSeams } from '../../generators/mag-pouch/assembly3d.js';
+import { magPouchStackedAssembly, oneDeepFoldSeams, oneDeepCardPlacements, backLidLengthIn } from '../../generators/mag-pouch/assembly3d.js';
 import { ExportPanel } from './ExportPanel.js';
 import { ConstructionSteps } from '../shared/ConstructionSteps.js';
 import { PatternEngineLegend } from '../shared/PatternEngineLegend.js';
@@ -42,10 +42,10 @@ function DerivedSummary({ d }: { d: MagPouchDerived }) {
         ['Rear cell', `${inches(d.rearCellWidthIn ?? 0)} (magazine depth + 1/2" ease; ${cols} total)`],
         ['Front cell mark', `${inches(d.frontCellMarkIn ?? 0)} (rear cell + wrap allowance)`],
         ['Stack depth', `${inches(d.stackDepthIn ?? 0)} with the divider`],
-        ['Back', `${inches(d.backHeightIn ?? 0)} tall: ${inches(d.backHeightAbovePouchIn ?? 0)} above the pouch mouth (mock-derived)`],
+        ['Back', `${inches(d.backHeightIn ?? 0)} tall: ${inches(d.backHeightAbovePouchIn ?? 0)} above the pouch mouth${d.lidStyle === 'removable' ? '' : ' (mock-derived)'}`],
       ]
     : [['Cell span', `${inches(d.cellSpanIn)} (${cols} total)`]];
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ['Construction', constructionRow],
     ['Platform', PLATFORM_LABELS[d.platform]],
     ...spanRows,
@@ -54,6 +54,13 @@ function DerivedSummary({ d }: { d: MagPouchDerived }) {
       : []),
     ['Pouch height', `${inches(d.pouchHeightIn)}; ${inches(d.exposedHeightIn)} of mag stands proud`],
     ...(d.flapLengthIn > 0 ? [['Lid length', inches(d.flapLengthIn)] as [string, string]] : []),
+    ...(d.lidStyle === 'removable'
+      ? [
+          ['Lid root hook', <span key="h" data-testid="derived-lid-root-hook">{inches(d.lidRootHookIn ?? 0)}</span>] as [string, ReactNode],
+          ['Lid travel', <span key="v" data-testid="derived-lid-travel">{inches(d.lidTravelIn ?? 0)}</span>] as [string, ReactNode],
+          ['Back rise above cells', <span key="r" data-testid="derived-lid-back-rise">{inches(d.lidBackRiseIn ?? 0)}</span>] as [string, ReactNode],
+        ]
+      : []),
     ...(d.palsRows > 0 ? [['Back PALS rows', String(d.palsRows)] as [string, string]] : []),
     ['Worst stack', `${d.maxLayers} layers — sew forward only, turn the work`],
     ...(d.caliberLocked ? [['Caliber', 'Locked by bungee retention'] as [string, string]] : []),
@@ -91,7 +98,7 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
       if (r.construction === 'pleated_card') {
         // Back panel: hem, then lid, then the card. The mag stands on the card's bottom hem fold and grows toward the lid (−y in pattern coords).
         const cellCentreX = inToMm(r.backHemIn) + inToMm(r.cellSpanIn) * (Math.ceil(r.cellCount / 2) - 0.5);
-        const baseY = inToMm(r.backHemIn) + inToMm(r.flapLengthIn) + inToMm(r.pouchHeightIn);
+        const baseY = inToMm(r.backHemIn) + inToMm(backLidLengthIn(r)) + inToMm(r.pouchHeightIn);
         // The magazine stands on the gathered face bottom (two layers and their lips), ~5 mm up.
         return { ...mag, lift: 5, base: { pieceId: 'back', point: { x: cellCentreX, y: baseY }, direction: { x: 0, y: -1 } } };
       }
@@ -111,22 +118,7 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
   const foldPlacements = useMemo(() => {
     if (!result || result.derived.cellsDeep === 2 || result.derived.construction !== 'pleated_card') return undefined;
     try {
-      const r = resolveMagPouch(inputs);
-      const backHem = inToMm(r.backHemIn);
-      const cardH = inToMm(r.pouchHeightIn);
-      const akHem = r.akFaceHem ? 0.75 * 25.4 : 0;
-      const faceCutH = 2 * cardH + akHem;
-      const faceEndHem = inToMm(r.faceEndHemIn);
-      const cardBottomY = backHem + inToMm(r.flapLengthIn) + cardH;
-      return {
-        face: {
-          // Root at the half that sits nearest the back; the other half folds 180° over it toward +z.
-          rootPoint: { x: inToMm(r.facePerCellIn) / 2 + faceEndHem, y: akHem + cardH + cardH / 2 },
-          dx: backHem - faceEndHem,
-          dy: cardBottomY - faceCutH,
-          dz: inToMm(r.magIn.thickness) + 1,
-        },
-      };
+      return oneDeepCardPlacements(resolveMagPouch(inputs));
     } catch {
       return undefined;
     }

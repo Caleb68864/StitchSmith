@@ -21,11 +21,14 @@ export function toCardParams(r: ResolvedMagPouch): PleatedCardParams {
     backHem: inToMm(r.backHemIn),
     faceEndHem: inToMm(r.faceEndHemIn),
     faceBottomHem: inToMm(akFaceHemIn(r)),
-    flapLength: inToMm(r.flapLengthIn),
+    // A removable lid is its own piece: the engine card is a plain back with no lid lines or lid step,
+    // standing hook + travel above the cell tops (the key is absent for a sewn lid, so its card is unchanged).
+    flapLength: r.lidStyle === 'removable' ? 0 : inToMm(r.flapLengthIn),
+    ...(r.lidStyle === 'removable' ? { backRise: inToMm(r.lidBackRiseIn) } : {}),
     bottomStyle: r.bottomStyle,
     exposedHeight: inToMm(r.exposedHeightIn),
     objectDepth: inToMm(r.cellDepthIn),
-    pullChannelDepth: inToMm(r.pullChannelDepthIn),
+    pullChannelDepth: r.lidStyle === 'removable' ? 0 : inToMm(r.pullChannelDepthIn),
     hourglassInset: inToMm(r.hourglassInsetIn),
   };
 }

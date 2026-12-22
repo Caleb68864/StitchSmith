@@ -21,6 +21,8 @@ import {
   DEFAULT_CONSTRUCTION,
   DEFAULT_CELL_COUNT,
   DEFAULT_CELLS_DEEP,
+  DEFAULT_LID_ROOT_HOOK_IN,
+  DEFAULT_LID_ROOT_TRAVEL_IN,
   DEFAULT_BOTTOM_STYLE,
   MAX_BACK_HEIGHT_ABOVE_POUCH_IN,
 } from './defaults.js';
@@ -55,6 +57,10 @@ const GUARD_SPEC: GuardSpec = {
   grommet_size: { kind: 'enum', allowed: ['#0', '#1', '#2', '#4'] },
   pull_channel_depth: { kind: 'length', max: 200 },
   hourglass_aesthetic: { kind: 'bool' },
+  // Removable lid. lid_front_closure is left out on purpose: it is only checked for a removable lid (below).
+  lid_style: { kind: 'enum', allowed: ['sewn', 'removable'] },
+  lid_root_hook: { kind: 'length', max: 200 },
+  lid_root_travel: { kind: 'length', max: 200 },
 };
 
 const VALID_SA: ReadonlySet<number> = new Set([0.25, 0.375, 0.5]);
@@ -207,6 +213,32 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
     errors['retention'] = `Unknown retention style "${String(inputs.retention)}".`;
   }
 
+  // ── Removable lid (the lid-specific rules run only when asked for; for a sewn build the guard above
+  //    still checks the type and a loose range of each lid input, and the build ignores them) ──
+
+  if (inputs.lid_style === 'removable') {
+    if (construction !== 'pleated_card') {
+      errors['lid_style'] = 'A removable lid needs the pleated card; the folded-T body carries its lid in one piece.';
+    }
+    if (inputs.retention !== 'flap_velcro' && VALID_RETENTION.has(inputs.retention)) {
+      errors['retention'] = 'A removable lid closes with Velcro or a shock cord: pick the Velcro lid, then choose the front closure.';
+    }
+    const closure = inputs.lid_front_closure;
+    if (closure !== undefined && closure !== 'velcro' && closure !== 'bungee') {
+      errors['lid_front_closure'] = `lid_front_closure must be velcro or bungee (got ${String(closure)}).`;
+    }
+    const hook = inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN;
+    const travel = inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN;
+    if (!errors['lid_root_hook']) {
+      if (!Number.isFinite(hook) || hook < 1 || hook > 6) {
+        errors['lid_root_hook'] = `lid_root_hook must be between 1" and 6" (got ${hook}).`;
+      }
+    }
+    if (!errors['lid_root_travel'] && (!Number.isFinite(travel) || travel < 0 || travel > 6)) {
+      errors['lid_root_travel'] = `lid_root_travel must be between 0" and 6" (got ${travel}).`;
+    }
+  }
+
   // ── Ease ─────────────────────────────────────────────────────────────────────
 
   const easeWidth = inputs.ease_width ?? DEFAULT_EASE_WIDTH_IN;
@@ -254,18 +286,22 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
       `closure_overlap must be a non-negative finite number (got ${overlap}).`;
   }
 
+  // A removable lid with a shock cord front hides hook_length and loop_length: nothing is compared against them.
+  const hiddenHookLoop = inputs.lid_style === 'removable' && inputs.lid_front_closure === 'bungee';
+
   // Flap length constraint checks
-  const flapLen = inputs.flap_length;
+  // A removable lid ignores flap_length (resolve does too): a stale value must not raise a hook or loop error.
+  const flapLen = inputs.lid_style === 'removable' ? undefined : inputs.flap_length;
   if (flapLen !== undefined) {
     if (!Number.isFinite(flapLen) || flapLen <= 0) {
       errors['flap_length'] =
         `flap_length must be a positive finite number (got ${flapLen}).`;
     } else {
-      if (Number.isFinite(hookLen) && hookLen > flapLen) {
+      if (!hiddenHookLoop && Number.isFinite(hookLen) && hookLen > flapLen) {
         errors['hook_length'] =
           `hook_length (${hookLen}") must not exceed flap_length (${flapLen}").`;
       }
-      if (Number.isFinite(loopLen) && loopLen > flapLen) {
+      if (!hiddenHookLoop && Number.isFinite(loopLen) && loopLen > flapLen) {
         errors['loop_length'] =
           `loop_length (${loopLen}") must not exceed flap_length (${flapLen}").`;
       }
@@ -274,6 +310,7 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
 
   // overlap must not exceed min(hook, loop)
   if (
+    !hiddenHookLoop &&
     Number.isFinite(hookLen) &&
     Number.isFinite(loopLen) &&
     Number.isFinite(overlap)

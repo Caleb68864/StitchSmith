@@ -20,6 +20,7 @@ import type { MagazinePlatform } from './magazines.js';
 import { getMagazine } from './magazines.js';
 import { stackedCellGeometry, WRAP_ALLOWANCE_MM, CRADLE_END_MM } from '../../lib/pouch-engine/fit/stacked.js';
 import type { StackedCellPieceParams, StackedBackParams } from '../../lib/pouch-engine/construction/stackedCells.js';
+import type { LidStyle, LidFrontClosure, RemovableLidParams } from '../../lib/pouch-engine/components/removableLid.js';
 import {
   DEFAULT_CELLS_DEEP,
   DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN,
@@ -43,6 +44,8 @@ import {
   DEFAULT_PULL_CHANNEL_DEPTH_IN,
   DEFAULT_SEAM_ALLOWANCE_IN,
   HOURGLASS_INSET_IN,
+  DEFAULT_LID_ROOT_HOOK_IN,
+  DEFAULT_LID_ROOT_TRAVEL_IN,
 } from './defaults.js';
 
 export const IN_TO_MM = 25.4;
@@ -92,6 +95,8 @@ export interface ResolvedMagPouch {
   hourglassInsetIn: number;
   hookLengthIn: number;
   loopLengthIn: number;
+  /** True when loop_length was not entered (a removable lid then lets the component default, hook + travel, apply). */
+  loopLengthDefaulted: boolean;
   closureOverlapIn: number;
   backHemIn: number;
   faceEndHemIn: number;
@@ -110,12 +115,24 @@ export interface ResolvedMagPouch {
   backHeightAbovePouchIn: number;
   /** True when back_height_above_pouch was not entered (the default is in use). */
   backHeightAbovePouchDefaulted: boolean;
+  /** The back_height_above_pouch the user entered, inches (undefined when not entered). A removable lid may raise it. */
+  backHeightAbovePouchEnteredIn: number | undefined;
   /** True when wrap_allowance was not entered. */
   wrapAllowanceDefaulted: boolean;
-  /** Finished back height, inches: pouch height, plus the height above the pouch on a two-deep card. */
+  /** Finished back height, inches: pouch height, plus the height above the pouch on a two-deep card or the raised back of a removable lid. */
   backHeightIn: number;
   /** Magazines the card carries: cells × cells deep. */
   magazineCount: number;
+  /** 'removable' only when lid_style asks for it on a pleated card with the Velcro lid; else 'sewn'. */
+  lidStyle: LidStyle;
+  /** Removable lid front closure ('velcro' for every other lid). */
+  lidFrontClosure: LidFrontClosure;
+  /** Removable lid hook patch height, inches. */
+  lidRootHookIn: number;
+  /** Removable lid travel, inches. */
+  lidRootTravelIn: number;
+  /** Removable lid: how far the back stands above the cell tops, inches (hook + travel; 0 for a sewn lid). */
+  lidBackRiseIn: number;
 }
 
 /** The engine's stacked-cell block (`pouch-engine/fit/stacked.ts`, mm) in this generator's inches. */
@@ -245,16 +262,30 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const facePerCellIn = inputs.face_per_cell ?? magIn.width + 2 * magIn.thickness + DEFAULT_FACE_EASE_IN;
   const puckerPerSideIn = (facePerCellIn - cellSpanIn) / 2;
 
+  // ── Removable lid style (the back's height depends on it) ─────────────────
+  const hasFlap = isFlapRetention(inputs.retention);
+  const lidStyle: LidStyle =
+    inputs.lid_style === 'removable' && construction === 'pleated_card' && inputs.retention === 'flap_velcro' ? 'removable' : 'sewn';
+  const lidFrontClosure: LidFrontClosure = lidStyle === 'removable' && inputs.lid_front_closure === 'bungee' ? 'bungee' : 'velcro';
+  const removable = lidStyle === 'removable';
+  const lidRootHookIn = inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN;
+  const lidRootTravelIn = inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN;
+  // The back stands hook + travel above the cell tops so the loop field sits above the cells and dividers.
+  const lidBackRiseIn = removable ? lidRootHookIn + lidRootTravelIn : 0;
+
   // ── Heights ───────────────────────────────────────────────────────────────
   const pouchHeightIn = magIn.height * coverage;
   const exposedHeightIn = magIn.height - pouchHeightIn;
   // Default: the back hem, so the top hem folds down into the strip above the mouth
   // and the rear pouch's top never lands on the doubled hem (1" at the default hem).
-  const backHeightAbovePouchIn = stacked ? (inputs.back_height_above_pouch ?? inputs.back_hem ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN) : 0;
+  const backHeightAbovePouchIn = stacked
+    ? (removable
+      ? Math.max(inputs.back_height_above_pouch ?? 0, lidBackRiseIn)
+      : (inputs.back_height_above_pouch ?? inputs.back_hem ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN))
+    : 0;
   const cellDepthIn = magIn.thickness + easeDepthIn;
 
   // ── Lid ───────────────────────────────────────────────────────────────────
-  const hasFlap = isFlapRetention(inputs.retention);
   const closureOverlapIn = inputs.closure_overlap ?? DEFAULT_CLOSURE_OVERLAP_IN;
   const hookLengthIn = inputs.hook_length ?? DEFAULT_HOOK_LENGTH_IN;
   const loopLengthIn = inputs.loop_length ?? DEFAULT_LOOP_LENGTH_IN;
@@ -263,18 +294,27 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   // the face. (The 3D fold preview caught the missing second exposed height.)
   // One-piece lid: the tip folds back on itself to form the pull channel, so the
   // channel depth is cut on top of the wrap + purchase (rigs/subgun-lid-pull-channel.md).
-  const pullChannelDepthIn = hasFlap
+  // A removable bungee lid pulls on the cord tab, so it has no pull channel.
+  const pullChannelDepthIn = hasFlap && !(lidStyle === 'removable' && lidFrontClosure === 'bungee')
     ? (inputs.pull_channel_depth ?? (inputs.retention === 'flap_velcro' ? DEFAULT_PULL_CHANNEL_DEPTH_IN : 0))
     : 0;
   // Two deep: the lid climbs the rest of the magazine above the back, crosses the stack, comes down the front magazine.
-  const lidClimbIn = stacked && hasFlap ? Math.max(0, stacked.exposedHeight - backHeightAbovePouchIn) : 0;
+  // A removable lid has no climb: its root lies up the raised back, so it only crosses the top and comes down the exposed height.
+  const lidClimbIn = stacked && hasFlap && !removable ? Math.max(0, stacked.exposedHeight - backHeightAbovePouchIn) : 0;
   // Down the front: the exposed magazine, or the whole back height above the mouth when the back is taller than it.
-  const lidDownIn = stacked && hasFlap ? Math.max(stacked.exposedHeight, backHeightAbovePouchIn) : 0;
-  const lidComputedIn = stacked && hasFlap ? lidClimbIn + stacked.stackDepth + lidDownIn + closureOverlapIn + pullChannelDepthIn : 0;
-  const flapLengthIn = hasFlap
-    ? (inputs.flap_length ??
-      (stacked ? lidComputedIn : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn))
+  const lidDownIn = stacked && hasFlap ? (removable ? stacked.exposedHeight : Math.max(stacked.exposedHeight, backHeightAbovePouchIn)) : 0;
+  const lidComputedIn = stacked && hasFlap
+    ? (removable
+      ? lidRootHookIn + stacked.stackDepth + lidDownIn + closureOverlapIn + pullChannelDepthIn
+      : lidClimbIn + stacked.stackDepth + lidDownIn + closureOverlapIn + pullChannelDepthIn)
     : 0;
+  // A removable lid: root hook + across the top + down the exposed height + reach + pull channel. An entered flap_length is ignored.
+  const flapLengthIn = !hasFlap
+    ? 0
+    : removable
+      ? (stacked ? lidComputedIn : lidRootHookIn + cellDepthIn + exposedHeightIn + closureOverlapIn + pullChannelDepthIn)
+      : (inputs.flap_length ??
+        (stacked ? lidComputedIn : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn));
   const hourglassInsetIn = inputs.hourglass_aesthetic ? HOURGLASS_INSET_IN : 0;
 
   // ── Card-only knobs ───────────────────────────────────────────────────────
@@ -296,8 +336,10 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     wrapAllowanceIn,
     backHeightAbovePouchIn,
     backHeightAbovePouchDefaulted: inputs.back_height_above_pouch === undefined,
+    backHeightAbovePouchEnteredIn: inputs.back_height_above_pouch,
     wrapAllowanceDefaulted: inputs.wrap_allowance === undefined,
-    backHeightIn: pouchHeightIn + backHeightAbovePouchIn,
+    // A removable lid's one-deep back stands hook + travel above the cell tops: PALS rows and mount straps use the whole back.
+    backHeightIn: pouchHeightIn + (stacked ? backHeightAbovePouchIn : lidBackRiseIn),
     magazineCount: cellCount * (stacked ? cellsDeep : 1),
     construction,
     platform,
@@ -327,6 +369,7 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     hourglassInsetIn,
     hookLengthIn,
     loopLengthIn,
+    loopLengthDefaulted: inputs.loop_length === undefined,
     closureOverlapIn,
     backHemIn,
     faceEndHemIn,
@@ -335,6 +378,46 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     facePals,
     interiorLoop,
     seamAllowanceIn: inputs.seamAllowance ?? DEFAULT_SEAM_ALLOWANCE_IN,
+    lidStyle,
+    lidFrontClosure,
+    lidRootHookIn,
+    lidRootTravelIn,
+    lidBackRiseIn,
+  };
+}
+
+/** True when the removable lid (not the sewn one) is drawn. */
+export function hasRemovableLid(r: ResolvedMagPouch): boolean {
+  return r.lidStyle === 'removable' && r.hasFlap && r.flapLengthIn > 0;
+}
+
+/**
+ * Engine parameters (mm) for the removable lid of a resolved card, one deep or two deep.
+ * One lid across all the cells: its root lies up the raised back, it crosses the cell depth (one deep) or
+ * the stack depth (two deep), comes down the exposed height and reaches `closureOverlapIn` below the mouth.
+ */
+export function toRemovableLidParams(r: ResolvedMagPouch): RemovableLidParams {
+  const st = r.stacked;
+  const pitch = st ? st.rearCellWidth : r.cellSpanIn;
+  const exposed = st ? st.exposedHeight : r.exposedHeightIn;
+  return {
+    finishedWidth: inToMm(pitch * r.cellCount),
+    hem: inToMm(r.backHemIn),
+    depth: inToMm(st ? st.stackDepth : r.cellDepthIn),
+    down: inToMm(exposed),
+    reach: inToMm(r.closureOverlapIn),
+    pullChannelDepth: inToMm(r.pullChannelDepthIn),
+    rootHook: inToMm(r.lidRootHookIn),
+    rootTravel: inToMm(r.lidRootTravelIn),
+    nominalRise: inToMm(exposed),
+    columns: r.cellCount,
+    columnPitch: inToMm(pitch),
+    frontClosure: r.lidFrontClosure,
+    frontHookLength: inToMm(r.hookLengthIn),
+    // Only an entered loop_length overrides the component's default (hook + travel).
+    ...(r.loopLengthDefaulted ? {} : { frontLoopLength: inToMm(r.loopLengthIn) }),
+    frontFaceHeight: inToMm(st ? st.pouchHeight : r.pouchHeightIn),
+    contents: 'magazine',
   };
 }
 
@@ -377,7 +460,7 @@ export function toStackedParams(r: ResolvedMagPouch): { cells: StackedCellPieceP
       pouchHeight,
       heightAbovePouch: inToMm(r.backHeightAbovePouchIn),
       backHem: inToMm(r.backHemIn),
-      ...(r.hasFlap && r.flapLengthIn > 0
+      ...(r.hasFlap && r.flapLengthIn > 0 && r.lidStyle !== 'removable'
         ? { lid: { length: inToMm(r.flapLengthIn), pullChannelDepth: inToMm(r.pullChannelDepthIn), climb: inToMm(r.lidClimbIn), depth: stackDepth } }
         : {}),
     },
