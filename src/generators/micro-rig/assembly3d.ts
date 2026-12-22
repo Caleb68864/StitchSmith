@@ -7,7 +7,7 @@
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { Point } from '../../lib/pattern-engine/graph/Point.js';
 import type { PiecePlacement } from '../../lib/fold-engine/index.js';
-import type { SeamSpec, PinSpec, Solid } from '../../lib/cloth-engine/index.js';
+import type { SeamSpec, PinSpec } from '../../lib/cloth-engine/index.js';
 import { stackedCellAssembly, FRONT_POUCH_LAYER_GAP_MM } from '../../lib/pouch-engine/index.js';
 import type { ResolvedInputs } from './types.js';
 import { PANEL_FRONT_ID, PANEL_BACK_ID, FACE_ID, REAR_POUCH_ID, FRONT_POUCH_ID } from './buildPattern.js';
@@ -21,7 +21,6 @@ export interface MicroRigAssembly {
   object: { width: number; depth: number; height: number; label: string; lift: number; base: { pieceId: string; point: Point; direction: Point } };
   placements: Record<string, PiecePlacement>;
   seams: SeamSpec[];
-  solids?: Solid[];
   /** Held cloth. Stacked cells pin only the panel's top strip and outboard zone so it can bow behind the magazines. */
   pins?: PinSpec[];
 }
@@ -116,14 +115,14 @@ function stackedAssembly(pieces: Piece[], r: ResolvedInputs, front: Piece, back:
     body.splice(2, 0, { ...frontPouch, quantity: 1 });
     placements[FRONT_POUCH_ID] = parts.frontPlacement;
   }
-  const solids = parts.solids;
+  // One magazine only (the rear one, drawn by the viewer): no rigid box for the front magazine.
+  // Two boxes cannot show the bowing that lets a real front pouch close (docs/decisions.md, 2026-12-22).
   return {
     pieces: [...body, ...pieces.filter((p) => ![PANEL_FRONT_ID, PANEL_BACK_ID, REAR_POUCH_ID, FRONT_POUCH_ID].includes(p.id))],
     // The magazine stands flat side out: its depth runs across the cell, its thickness out from the panel.
     object: parts.object,
     placements,
     seams,
-    ...(solids ? { solids } : {}),
     // A flat cell holds a magazine only because the panel bows behind it (the vault: the stack
     // "measures fatter than the arithmetic"). Hold the top strip and everything outboard of the cells.
     pins: [

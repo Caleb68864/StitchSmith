@@ -29,8 +29,13 @@ export const MAG_STEP_BATCH_NOTE = 'batch-note';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function inTxt(v: number): string {
-  return `${(Math.round(v * 100) / 100).toString().replace(/\.?0+$/, '')}"`;
+/**
+ * Inches for display: two decimals, trailing zeros dropped, with the inch mark.
+ * A number's own toString never carries trailing decimal zeros, so nothing is
+ * stripped here (stripping "0+$" turned 10 into 1 and 20 into 2).
+ */
+export function inTxt(v: number): string {
+  return `${Math.round(v * 100) / 100}"`;
 }
 
 // ─── Folded-T ─────────────────────────────────────────────────────────────────
