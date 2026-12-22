@@ -7,7 +7,7 @@
  * The viewer holds one magazine (the rear one). The engine's second-magazine
  * collider is left out here on purpose: two rigid boxes cannot show the bowing
  * that lets a real front pouch close, so with it the seam gap reads 3.5 to
- * 4.3 mm on a .308 card at every legal wrap allowance, which says nothing
+ * 6.8 mm on a .308 card at every legal wrap allowance, which says nothing
  * about the wrap. The front pouch is drawn empty and the wrap stays
  * mock-derived (docs/decisions.md, 2026-12-21).
  */

@@ -48,7 +48,8 @@ Used by: **Zip Pouch** (see `src/generators/zip-pouch/dimensions.ts`), the **Pad
 dimensions resolved in `src/generators/mag-pouch/resolve.ts`). The card is
 hemmed, not seam-allowanced: cut = finished + hems, hem folds are `fold`-role
 edges, cell divisions are `stitch`-role lines, every strip and panel carries
-explicit `seamAllowances: 0`. The Mag Pouch folded-T construction stays on
+explicit `seamAllowances: 0`. The two-deep (stacked) card follows the same
+convention with its pieces from `construction/stackedCells.ts`. The Mag Pouch folded-T construction stays on
 Convention A.
 
 ### Both conventions
@@ -82,6 +83,12 @@ numbers. Rules already encoded, with the note that justifies each:
   mark = rear cell + wrap allowance (1/4"–mag thickness, unsettled — mock it),
   stack depth = deep × thickness + 1/8", pouch = coverage × length; the cradle
   is the depth stop and the bungee anchor; no elastic that cannot be replaced.
+  Stacked cells are drawn in ONE place for the micro rig and the Mag Pouch's
+  two-deep card: `src/lib/pouch-engine/construction/stackedCells.ts` (3D seams
+  in `stackedCellsAssembly.ts`); do not draw them in a generator. The
+  standalone card's back height above the pouch is an input with a
+  `mock-derived` warning (no source yet). `stackedPin.test.ts` and
+  `oneDeepPin.test.ts` pin the rig and the one-deep Mag Pouch by hash.
 - One-piece lids fold their tip back into a 1.5" pull channel (the 1" sample
   was too small gloved) and keep ≥ 3" of hook purchase at every adjustment
   (`rigs/subgun-lid-pull-channel.md`); the channel adds to the lid length.

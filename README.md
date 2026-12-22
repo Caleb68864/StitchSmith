@@ -14,7 +14,7 @@ Twenty-two generators, grouped the way the app groups them.
 
 | Generator | What it produces |
 | --- | --- |
-| Mag Pouch | Folded-T single pouch or the SOE pleated card, 1–8 cells, PALS-grid spans, lids with a pull channel, cradle or pleated bottoms |
+| Mag Pouch | Folded-T single pouch or the SOE pleated card, 1–8 cells, one or two magazines deep (stacked cells), PALS-grid spans, lids with a pull channel, cradle or pleated bottoms |
 | Zip Pouch | Boxed corners, cross-bottom, gusset strip or multi-panel construction |
 | Tactical Organizer | Pen and notebook organizer: hems marked at double, bellows side folds, split hook Velcro |
 

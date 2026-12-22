@@ -94,14 +94,22 @@ Engines: `pattern-engine` (graph, geometry, exporters), `pouch-engine`
      them into a pouch-engine construction (or a `pleated_card` option) so
      both generators draw them from one place, then add the input, BOM, steps
      and a 3D assembly to the Mag Pouch.
-     **Partial 2026-12-21 (branch `feature/mag-pouch-stacked-cell`, not
-     merged):** the input half only. `cells_deep` (1 or 2, pleated card only)
-     and `wrap_allowance` (1/4" to magazine thickness) validate and resolve
-     through `fit/stacked.ts`; rear cell, front mark and stack depth land in
-     `derived` with one `[mock-derived]` warning. The card is still drawn one
-     deep: no stacked pieces, BOM, steps, settings control or 3D. Do not ship
-     to users until the pieces are drawn and 2b is decided.
-   - 2b. Open question for 2a: the standalone card has no host panel, so the
+     **DONE 2026-12-21.** The drawing lives in
+     `src/lib/pouch-engine/construction/stackedCells.ts`
+     (`buildStackedCellPieces`, plus `buildStackedBackPanel` and
+     `stackedCardStacks` for the standalone card) and the 3D seams in
+     `stackedCellsAssembly.ts`; the micro rig and the Mag Pouch both call
+     them, and the rig's output is hash-pinned unchanged. On the Mag Pouch,
+     `cells_deep: 2` draws a hemmed back, the rear pouch at the stacked rear
+     cell width (.308: 3.4", not the one-deep 4.5"), divider, front pouches,
+     cradles and the bungee or Velcro-dot parts, with its own steps, BOM,
+     layer budget, settings controls, 3D assembly and e2e
+     (`e2e/mag-pouch-stacked.spec.ts`). Two deep needs cradle bottoms and
+     bungee, Velcro-dot or no retention, and takes no span override. One-deep
+     output is hash-pinned unchanged. Details in `docs/decisions.md`
+     (2026-12-21, "Mag Pouch two-deep card").
+   - 2b. Decided, built 2026-12-21 (`back_height_above_pouch`, default 1",
+     `[mock-derived]`; still needs a sewn sample). Original question for 2a: the standalone card has no host panel, so the
      back the rear pouch sews to (and its height above the pouch) is not in
      any sourced note the repo cites. Carry it as an input with a
      mock-derived warning, or source it, before 2a draws a back.
