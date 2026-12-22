@@ -90,6 +90,18 @@ export const DEFAULT_BUNGEE_LENGTH_IN = 16;
 /** Pull tab length for bungee retention, inches (vault rigs/r308-bungee-retention-over-top.md). */
 export const DEFAULT_PULL_TAB_LENGTH_IN = 3.5;
 
+/**
+ * Back height above the rear pouch mouth on a two-deep card, inches.
+ * MOCK-DERIVED (roadmap 2b): no vault note sources it. 1" equals the default
+ * back hem, so the top hem folds down into the strip above the mouth and no
+ * seam at the mouth crosses a doubled hem; it is also under the magazine that
+ * stands proud at default coverage on every preset, so the grab stays clear.
+ */
+export const DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN = 1.0;
+export const MAX_BACK_HEIGHT_ABOVE_POUCH_IN = 12;
+/** Stack cradle webbing width, inches (vault rigs/stacked-mag-cell-geometry.md: cradle_width default 2.0). */
+export const STACK_CRADLE_WIDTH_IN = 2.0;
+
 // ─── Derived mm values (computed from inch defaults) ───────────────────────────
 
 const IN_TO_MM = 25.4;

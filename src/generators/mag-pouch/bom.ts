@@ -19,7 +19,7 @@ import type {
 } from './types.js';
 import type { ResolvedMagPouch } from './resolve.js';
 import { inToMm } from './resolve.js';
-import { DEFAULT_BUNGEE_LENGTH_IN, DEFAULT_PULL_TAB_LENGTH_IN } from './defaults.js';
+import { DEFAULT_BUNGEE_LENGTH_IN, DEFAULT_PULL_TAB_LENGTH_IN, STACK_CRADLE_WIDTH_IN } from './defaults.js';
 import { PLATFORM_LABELS } from './magazines.js';
 
 const IN = 25.4;
@@ -53,13 +53,18 @@ export function buildBom(
   const materials: MagPouchBomMaterial[] = [];
   const hardware: MagPouchBomHardware[] = [];
   const cells = r.cellCount;
+  const stacked = r.stacked !== null;
+  const mags = r.magazineCount;
   const platformName = PLATFORM_LABELS[r.platform];
 
   // ── Body fabric ─────────────────────────────────────────────────────────────
-  const fabricPieces = pattern.pieces.filter((p) => p.id === 'body' || p.id === 'back' || p.id === 'face');
+  const fabricIds = stacked
+    ? ['body', 'back', 'face', 'stack-rear-pouch', 'stack-front-pouch', 'stack-divider']
+    : ['body', 'back', 'face'];
+  const fabricPieces = pattern.pieces.filter((p) => fabricIds.includes(p.id));
   const fabricNotes = fabricPieces
     .map((p) => {
-      const box = bboxFromPieceWithSa(p, inToMm(r.seamAllowanceIn));
+      const box = bboxFromPieceWithSa(p, stacked ? 0 : inToMm(r.seamAllowanceIn));
       return `${p.name} ${fmt(box.width)} × ${fmt(box.height)} mm`;
     })
     .join('; ');
@@ -68,7 +73,9 @@ export function buildBom(
     name: 'Main body fabric (500D Cordura or equivalent)',
     type: 'fabric',
     notes:
-      (r.construction === 'pleated_card'
+      (stacked
+        ? 'Cut sizes include the hems; the pouches and divider are self-lined by folding. '
+        : r.construction === 'pleated_card'
         ? 'Cut sizes include the hems; single layer — the face doubles by folding, no need to double the back on a mounted card. '
         : 'Cut on the outer seam-allowance line. ') + fabricNotes,
     quantity: fabricPieces.length,
@@ -129,6 +136,48 @@ export function buildBom(
       });
       break;
     case 'open_top_bungee':
+      if (stacked) {
+        const cord = pattern.pieces.find((p) => p.id === 'stack-bungee');
+        materials.push(
+          {
+            id: 'bungee-cord',
+            name: 'Shock cord, 1/8" (3 mm)',
+            type: 'cord',
+            cutLengthMm: cord ? bboxFromPieceWithSa(cord, 0).width : 0,
+            quantity: mags,
+            cutTag: 'mock-derived',
+            notes: 'One cord per magazine, knotted below the cradle grommet. Hand-cut: a digital cutter stretches elastic. Lace a mock first.',
+          },
+          {
+            id: 'pull-tab-webbing',
+            name: '1" webbing (bungee pull tabs)',
+            type: 'webbing',
+            cutWidthMm: IN,
+            cutLengthMm: inToMm(DEFAULT_PULL_TAB_LENGTH_IN),
+            quantity: mags,
+            cutTag: 'cut-to-net',
+            notes: r.platform === 'ak' ? 'AK pull: split, so it catches the curved mag corner.' : 'Pull sits flat on top of the magazine.',
+          },
+          {
+            id: 'bridge-webbing',
+            name: '1" webbing (bungee bridge)',
+            type: 'webbing',
+            cutWidthMm: IN,
+            cutLengthMm: inToMm(r.cellSpanIn * cells),
+            quantity: 1,
+            cutTag: 'cut-to-net',
+            notes: 'Sewn between the rear and front layers at the top; the back bungee anchors here.',
+          },
+        );
+        hardware.push({
+          id: 'cradle-grommet',
+          name: '#4 grommet in the cradle webbing',
+          type: 'grommet',
+          quantity: mags,
+          notes: 'One per magazine; holes pre-burned for position, then pressed. The cradle is the bungee anchor plate.',
+        });
+        break;
+      }
       materials.push(
         {
           id: 'bungee-cord',
@@ -170,7 +219,7 @@ export function buildBom(
         type: 'velcro-hook',
         cutWidthMm: IN,
         cutLengthMm: IN,
-        quantity: cells,
+        quantity: stacked ? mags : cells,
         cutTag: 'cut-to-net',
         notes: 'Adhesive hook, one face of each magazine only.',
       });
@@ -192,13 +241,15 @@ export function buildBom(
   if (r.interiorLoop) {
     materials.push({
       id: 'interior-loop',
-      name: '2" loop tape (interior walls)',
+      name: stacked ? '2" loop tape (rear cell walls)' : '2" loop tape (interior walls)',
       type: 'velcro-loop',
       cutWidthMm: 2 * IN,
-      cutLengthMm: inToMm(r.pouchHeightIn),
+      cutLengthMm: stacked ? inToMm(r.pouchHeightIn) * 1.7 : inToMm(r.pouchHeightIn),
       quantity: 2 * cells,
       cutTag: 'cut-to-net',
-      notes: 'Both walls of every cell, full height to the mouth. Width reads ~2" on camera — measure your magazine face.',
+      notes: stacked
+        ? 'Both interior walls of every rear cell, stopping short of the cradle; leading edge captured under the next seam.'
+        : 'Both walls of every cell, full height to the mouth. Width reads ~2" on camera — measure your magazine face.',
     });
   }
 
@@ -206,13 +257,15 @@ export function buildBom(
   if (r.construction === 'pleated_card' && r.bottomStyle === 'cradle') {
     materials.push({
       id: 'cradle-webbing',
-      name: '1" webbing (cradle strips)',
+      name: stacked ? '2" webbing (stack cradles)' : '1" webbing (cradle strips)',
       type: 'webbing',
-      cutWidthMm: IN,
-      cutLengthMm: 3 * IN,
+      cutWidthMm: stacked ? inToMm(STACK_CRADLE_WIDTH_IN) : IN,
+      cutLengthMm: stacked && r.stacked ? inToMm(r.stacked.stackDepth + 2) : 3 * IN,
       quantity: cells,
       cutTag: 'mock-derived',
-      notes: '1" up the face, 1" across, 1" up the back. Corrected on camera from 3.5" to 3" — mock one cell.',
+      notes: stacked
+        ? '1" hemmed over at the pouch face, across the stack, 1" into the back hem. The cradle is the depth stop: mock one column.'
+        : '1" up the face, 1" across, 1" up the back. Corrected on camera from 3.5" to 3" — mock one cell.',
     });
   }
 
@@ -223,7 +276,7 @@ export function buildBom(
       name: '1" webbing (face PALS bars)',
       type: 'webbing',
       cutWidthMm: IN,
-      cutLengthMm: inToMm(r.cellSpanIn),
+      cutLengthMm: stacked && r.stacked ? inToMm(r.stacked.frontCellMark) : inToMm(r.cellSpanIn),
       quantity: 3 * cells,
       cutTag: 'cut-to-net',
       notes: 'Three bars per cell, centred on the cell; the top bar anchors bungee retention.',
@@ -251,7 +304,7 @@ export function buildBom(
           name: '1" webbing (vertical mount straps)',
           type: 'webbing',
           cutWidthMm: IN,
-          cutLengthMm: inToMm(r.pouchHeightIn) + 50,
+          cutLengthMm: inToMm(r.backHeightIn) + 50,
           quantity: r.palsColumns,
           cutTag: 'mock-derived',
           notes: `${r.palsColumns} straps (one per PALS column on a ${backWidthIn.toFixed(2)}" back), back height + 50 mm tuck. MALICE clips are the bought alternative.`,
@@ -304,7 +357,7 @@ export function buildBom(
         name: 'Hook tape (back panel)',
         type: 'velcro-hook',
         cutWidthMm: inToMm(backWidthIn),
-        cutLengthMm: inToMm(r.pouchHeightIn),
+        cutLengthMm: inToMm(r.backHeightIn),
         quantity: 1,
         cutTag: 'cut-to-net',
         notes: 'Full-back hook panel mating with a loop-lined host; stitch perimeter + centre line.',

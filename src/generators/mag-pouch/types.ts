@@ -88,9 +88,9 @@ export interface MagPouchInputs {
   /**
    * Magazines deep in each cell (pleated_card): 1 or 2. Two-deep cells carry a
    * centre divider and a front cell marked at rear cell + wrap allowance
-   * (rigs/stacked-mag-cell-geometry.md). Default 1. NUMBERS ONLY for now: the
-   * card is still drawn one deep and the stacked numbers arrive as derived
-   * values plus a warning (roadmap follow-up 2a).
+   * (rigs/stacked-mag-cell-geometry.md). Default 1. Two deep draws a back
+   * panel, a self-lined rear pouch, a divider and front pouches, and needs
+   * cradle bottoms and bungee, Velcro-dot or no retention.
    */
   cells_deep?: number;
   /**
@@ -99,6 +99,13 @@ export interface MagPouchInputs {
    * pin scrap around two real magazines before cutting. Default 0.5.
    */
   wrap_allowance?: number;
+  /**
+   * How far the back panel stands above the rear pouch mouth, inches (two-deep
+   * only). The standalone card has no host panel and no vault note gives this
+   * number (roadmap 2b): MOCK-DERIVED until a sewn sample sources it. 0 to 12.
+   * Default 1.0 (the back hem depth, so the top hem lands clear of the mouth).
+   */
+  back_height_above_pouch?: number;
   /**
    * Finished span of one cell across the back, inches. Derived when omitted:
    * PALS mounts snap to a multiple of 1.5" (3.0" rifle, 4.5" for .308); other
@@ -252,6 +259,10 @@ export interface MagPouchDerived {
   frontCellMarkIn?: number;
   /** Two-deep only: stack depth (divider included), inches. */
   stackDepthIn?: number;
+  /** Two-deep only: back height above the rear pouch mouth, inches. */
+  backHeightAbovePouchIn?: number;
+  /** Two-deep only: finished back height (above + pouch), inches. */
+  backHeightIn?: number;
   /** Worst-case layer count the machine must sew through. */
   maxLayers: number;
   /** True when bungee retention commits the pouch to one platform. */

@@ -52,6 +52,7 @@ import {
 } from './unsupportedMagazines.js';
 import { PALS_PITCH_IN, R308_CELL_SPAN_IN, DEFAULT_PULL_CHANNEL_DEPTH_IN, MIN_LID_PURCHASE_IN } from './defaults.js';
 import { PLATFORM_LABELS } from './magazines.js';
+import { buildStackedCard, stackedStacks, stackedWarnings } from './stackedCard.js';
 
 // ─── AK profile detection ─────────────────────────────────────────────────────
 
@@ -149,11 +150,11 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
     w.push('Coverage is 100% — the lid has nothing to wrap; lower the coverage so some magazine stands proud for the grab.');
   }
 
-  if (r.construction === 'pleated_card' && r.platform === 'ak' && !r.akFaceHem) {
+  if (r.construction === 'pleated_card' && !r.stacked && r.platform === 'ak' && !r.akFaceHem) {
     w.push('AK magazines drag their locking lug along the face interior; enable the AK face hem (+0.75") so the lug glides over clean fabric.');
   }
 
-  if (r.construction === 'pleated_card' && r.platform === 'rifle_308' && r.bottomStyle === 'pleat') {
+  if (r.construction === 'pleated_card' && !r.stacked && r.platform === 'rifle_308' && r.bottomStyle === 'pleat') {
     w.push('.308 magazines are heavy: SOE ships cradles, not pleats, on .308 rigs. A pleat also costs 1"–1.5" of ride height.');
   }
 
@@ -177,6 +178,7 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
  * face PALS bars across the divisions.
  */
 export function cardStacks(r: ResolvedMagPouch) {
+  if (r.stacked) return stackedStacks(r);
   const atDivision: StackLayer[] = [];
   const atBottom: StackLayer[] = [];
   if (r.interiorLoop) { atDivision.push({ what: 'interior loop (both walls)', count: 2 }); atBottom.push({ what: 'interior loop ends', count: 2 }); }
@@ -212,14 +214,33 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
   }
   warnings.push(...resolvedWarnings(r));
   if (r.stacked) {
-    const s = r.stacked;
-    warnings.push(
-      `[mock-derived] Two-deep cells: this card is still DRAWN one magazine deep (cell span ${inTxt(r.cellSpanIn)}). ` +
-        `The rear pouch, divider, front pouches and bridge are not drawn, listed or stepped yet. ` +
-        `Stacked numbers to mark by hand: rear cell ${inTxt(s.rearCellWidth)} (magazine flat side out, not snapped to PALS), ` +
-        `front cell mark ${inTxt(s.frontCellMark)} (wrap ${inTxt(s.wrapAllowance)} is unsettled in the vault: pin scrap round two real magazines), ` +
-        `stack depth ${inTxt(s.stackDepth)} (divider included), pouch height ${inTxt(s.pouchHeight)}.`,
-    );
+    warnings.push(...stackedWarnings(r));
+    const built = buildStackedCard(inputs, r);
+    warnings.push(...built.warnings);
+    const bom = buildBom(inputs, r, built.pattern, built.palsRows);
+    assignAssemblies(built.pattern.pieces, [[/^pals-/, 'PALS'], [/.*/, 'Pouch']]);
+    const derived: MagPouchDerived = {
+      construction: r.construction,
+      platform: r.platform,
+      cellCount: cells,
+      cellSpanIn: r.cellSpanIn,
+      palsColumns: r.palsColumns,
+      facePerCellIn: undefined,
+      puckerPerSideIn: undefined,
+      pouchHeightIn: r.pouchHeightIn,
+      exposedHeightIn: r.exposedHeightIn,
+      flapLengthIn: 0,
+      palsRows: built.palsRows,
+      maxLayers: Math.max(8, layerBudget(stackedStacks(r)).max),
+      caliberLocked: r.retention === 'open_top_bungee',
+      cellsDeep: 2,
+      rearCellWidthIn: r.stacked.rearCellWidth,
+      frontCellMarkIn: r.stacked.frontCellMark,
+      stackDepthIn: r.stacked.stackDepth,
+      backHeightAbovePouchIn: r.backHeightAbovePouchIn,
+      backHeightIn: r.backHeightIn,
+    };
+    return { pattern: built.pattern, warnings, bom, steps: built.steps, cutPieces: cutPiecesFromPattern(built.pattern, 0), derived };
   }
 
   // ── Build the construction ─────────────────────────────────────────────────
@@ -394,9 +415,10 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     maxLayers: isCard ? Math.max(8, layerBudget(cardStacks(r)).max) : 8,
     caliberLocked: r.retention === 'open_top_bungee',
     cellsDeep: r.cellsDeep,
-    rearCellWidthIn: r.stacked?.rearCellWidth,
-    frontCellMarkIn: r.stacked?.frontCellMark,
-    stackDepthIn: r.stacked?.stackDepth,
+    // Two-deep cards return from the stacked branch above.
+    rearCellWidthIn: undefined,
+    frontCellMarkIn: undefined,
+    stackDepthIn: undefined,
   };
 
   return { pattern, warnings, bom, steps, cutPieces, derived };

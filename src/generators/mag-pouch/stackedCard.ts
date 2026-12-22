@@ -1,0 +1,278 @@
+/**
+ * Mag Pouch Generator: the two-deep (stacked) pleated card.
+ *
+ * A pleated card with `cells_deep: 2` has no pleated face. It is a hemmed back
+ * panel, a self-lined rear pouch, a centre divider and one front pouch per
+ * column, with cradles under each column (rigs/stacked-mag-cell-geometry.md).
+ * Piece drawing comes from `pouch-engine/construction/stackedCells.ts`; this
+ * module only sizes them from the resolved card and writes the steps.
+ *
+ * Convention B: cut sizes carry the hems, every cut edge has an explicit
+ * `seamAllowances` entry of 0 (done by the engine pieces).
+ */
+
+import type { Pattern } from '../../lib/pattern-engine/graph/Pattern.js';
+import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
+import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
+import type { SeamStack } from '../../lib/pattern-engine/seams/stack.js';
+import { buildAttachment, palsRowCount } from '../../lib/pouch-engine/components/attachment.js';
+import { buildFacePals } from '../../lib/pouch-engine/components/facePals.js';
+import { buildRetention } from '../../lib/pouch-engine/components/retention.js';
+import {
+  buildStackedBackPanel,
+  buildStackedCellPieces,
+  stackedBackGeometry,
+  stackedCardStacks,
+  FRONT_POUCH_ID,
+  REAR_POUCH_ID,
+  STACK_BACK_ID,
+  STACK_BRIDGE_ID,
+  STACK_CELL_VELCRO_ID,
+  STACK_CRADLE_ID,
+  STACK_DIVIDER_ID,
+  STACK_PULL_TAB_ID,
+  STACK_BUNGEE_ID,
+  POUCH_END_HEM_MM,
+  FRONT_POUCH_BOTTOM_HEM_MM,
+} from '../../lib/pouch-engine/construction/stackedCells.js';
+import type { MagPouchInputs } from './types.js';
+import { inToMm, toStackedParams, type ResolvedMagPouch } from './resolve.js';
+import { buildBatchNoteStep } from './steps.js';
+import { PLATFORM_LABELS } from './magazines.js';
+
+export const SC_STEP_CUT = 'sc-cut';
+export const SC_STEP_HEM_BACK = 'sc-hem-back';
+export const SC_STEP_PREP = 'sc-pouch-prep';
+export const SC_STEP_REAR = 'sc-rear-pouch';
+export const SC_STEP_FRONT = 'sc-front-pouches';
+export const SC_STEP_CRADLES = 'sc-cradles';
+
+const IN = 25.4;
+
+/** Inches from mm for display: two decimals, trailing zeros dropped, with the inch mark. */
+function inTxt(v: number): string {
+  return `${Math.round(v * 100) / 100}"`;
+}
+const mmTxt = (mm: number): string => inTxt(mm / IN);
+
+/** Seam stacks of the two-deep card with this build's components. */
+export function stackedStacks(r: ResolvedMagPouch): SeamStack[] {
+  return stackedCardStacks(
+    { cellCount: r.cellCount, backHem: inToMm(r.backHemIn) },
+    {
+      atBack: r.isPalsMount ? [{ what: 'PALS back row', count: 1 }, { what: 'mount strap', count: 1 }] : [],
+      atFront: r.facePals ? [{ what: 'face PALS bar', count: 1 }] : [],
+      atBottom: r.isPalsMount ? [{ what: 'mount strap end (tab folded back)', count: 2 }] : [],
+    },
+  );
+}
+
+/** Warnings only the two-deep card raises. */
+export function stackedWarnings(r: ResolvedMagPouch): string[] {
+  const s = r.stacked;
+  if (!s) return [];
+  const w: string[] = [];
+  const { back } = toStackedParams(r);
+  const g = stackedBackGeometry(back);
+  const above = r.backHeightAbovePouchIn;
+  w.push(
+    `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}: ` +
+      'the standalone card has no host panel, and no vault note or sewn sample gives this number yet (roadmap 2b). ' +
+      `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below its finished top edge. ` +
+      'Sew a sample and enter what works.',
+  );
+  if (r.wrapAllowanceDefaulted) {
+    w.push(
+      `[mock-derived] Wrap allowance defaults to ${inTxt(s.wrapAllowance)}; on camera it was 3 1/4", 3 1/2" and 3 3/4" in fifteen seconds (rigs/stacked-mag-cell-geometry.md). ` +
+        `Pin scrap round two real magazines and measure before cutting the front pouches (front cell mark ${inTxt(s.frontCellMark)}).`,
+    );
+  }
+  if (above > s.exposedHeight + 1e-9) {
+    w.push(
+      `The back stands ${inTxt(above)} above the mouth but only ${inTxt(s.exposedHeight)} of magazine stands proud: the back covers the rear magazine's grab. Lower the back or lower the coverage.`,
+    );
+  }
+  return w;
+}
+
+export interface StackedCardBuild {
+  pattern: Pattern;
+  steps: Step[];
+  warnings: string[];
+  palsRows: number;
+}
+
+/** The whole two-deep build: pattern pieces, steps and the palsRows count. */
+export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): StackedCardBuild {
+  const s = r.stacked;
+  if (!s) throw new Error('buildStackedCard needs a two-deep pleated card (r.stacked is null).');
+  const warnings: string[] = [];
+  const n = r.cellCount;
+  const { cells, back } = toStackedParams(r);
+  const g = stackedBackGeometry(back);
+  const bungee = r.retention === 'open_top_bungee';
+  const velcroDot = r.retention === 'velcro_dot';
+  const pouchHeightMm = cells.pouchHeight;
+
+  const pieces: Piece[] = [buildStackedBackPanel(back), ...buildStackedCellPieces(cells)];
+
+  const facePals = r.facePals
+    ? buildFacePals({
+        cellCount: n,
+        cellSpan_mm: cells.frontCellMark,
+        cellHeight_mm: pouchHeightMm,
+        dependsOn: [SC_STEP_PREP],
+        facePieceId: FRONT_POUCH_ID,
+      })
+    : null;
+  if (facePals) {
+    pieces.push(...facePals.pieces);
+    warnings.push(...facePals.warnings);
+  }
+
+  let dotStep: Step | undefined;
+  if (velcroDot) {
+    const retention = buildRetention({ style: 'velcro_dot', cellCount: r.magazineCount, cellHeight_mm: pouchHeightMm });
+    warnings.push(...retention.warnings);
+    // The stack's own cell Velcro replaces the one-deep interior loop piece and step.
+    pieces.push(...retention.pieces.filter((p) => p.id !== 'interior-loop'));
+    dotStep = retention.steps.find((st) => st.id === 'retention-velcro-dot');
+  }
+
+  const attach = buildAttachment({
+    style: inputs.attachment,
+    finishedHeight_mm: inToMm(r.backHeightIn),
+    finishedWidth_mm: inToMm(r.cellSpanIn * n),
+    mountColumns: r.isPalsMount ? r.palsColumns : undefined,
+  });
+  warnings.push(...attach.warnings);
+  pieces.push(...attach.pieces);
+  const palsRows = r.isPalsMount ? palsRowCount(inToMm(r.backHeightIn)) : 0;
+
+  // ── Steps ──────────────────────────────────────────────────────────────────
+  const rearCutW = n * cells.rearCellWidth + 2 * POUCH_END_HEM_MM;
+  const rearCutH = 2 * pouchHeightMm;
+  const frontCutW = cells.frontCellMark + 2 * POUCH_END_HEM_MM;
+  const frontCutH = 2 * pouchHeightMm + FRONT_POUCH_BOTTOM_HEM_MM;
+  const dividerW = n * cells.rearCellWidth;
+  const rear = inTxt(s.rearCellWidth);
+  const hem = inTxt(r.backHemIn);
+  const above = inTxt(r.backHeightAbovePouchIn);
+  const steps: Step[] = [];
+
+  steps.push({
+    id: SC_STEP_CUT,
+    title: 'Cut the back, pouches and divider',
+    body:
+      'These are CUT sizes with every hem already included, so cut on the outer line. ' +
+      `Back ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)}. ` +
+      `Rear pouch ${mmTxt(rearCutW)} × ${mmTxt(rearCutH)}, folded double at the mouth. ` +
+      `${n} front pouch${n === 1 ? '' : 'es'}, each ${mmTxt(frontCutW)} × ${mmTxt(frontCutH)}. ` +
+      `Divider ${mmTxt(dividerW)} × ${mmTxt(rearCutH)}, folded double. ` +
+      'Cut the first one in cheap fabric.',
+    dependsOn: [],
+    refsPieces: [STACK_BACK_ID, REAR_POUCH_ID, FRONT_POUCH_ID, STACK_DIVIDER_ID],
+    group: 'Cutting',
+  });
+
+  steps.push({
+    id: SC_STEP_HEM_BACK,
+    title: `Hem the back panel ${hem} on all four sides`,
+    body:
+      `Mark at ${inTxt(2 * r.backHemIn)} (twice the hem) and fold the raw edge to the mark on every side. ` +
+      `The finished back is ${mmTxt(g.finishedW)} × ${mmTxt(g.finishedH)}. ` +
+      `Mark the rear pouch mouth line ${above} below the finished top edge` +
+      (n > 1 ? `, and mark the cell divisions every ${rear} from the inside of the side hem.` : '.'),
+    dependsOn: [SC_STEP_CUT],
+    refsPieces: [STACK_BACK_ID],
+    group: 'Panels',
+  });
+
+  const backRowStep = attach.steps.find((st) => st.id === 'pals-back-rows');
+  if (backRowStep) {
+    backRowStep.dependsOn = [SC_STEP_HEM_BACK];
+    steps.push(backRowStep);
+  }
+
+  const prepRefs = [REAR_POUCH_ID, FRONT_POUCH_ID];
+  if (r.interiorLoop) prepRefs.push(STACK_CELL_VELCRO_ID);
+  if (bungee) prepRefs.push(STACK_PULL_TAB_ID);
+  steps.push({
+    id: SC_STEP_PREP,
+    title: 'Prepare the pouches before anything is sewn down',
+    body:
+      'Hem the ends of the rear pouch and the front pouches 1/2", then fold each at its mouth with the clean folded edge up.' +
+      (r.interiorLoop
+        ? ` Sew the ${inTxt(2)} loop on BOTH interior walls of every rear cell, stopping short of the cradle.`
+        : '') +
+      (bungee ? ' Anchor the pull tabs dead centre of each cell face now, before the face is sewn down.' : ''),
+    dependsOn: [SC_STEP_CUT],
+    refsPieces: prepRefs,
+    group: 'Interior',
+  });
+
+  if (facePals) steps.push(...facePals.steps);
+
+  const rearDeps = [SC_STEP_HEM_BACK, SC_STEP_PREP];
+  if (backRowStep) rearDeps.push(backRowStep.id);
+  if (facePals) rearDeps.push(...facePals.steps.map((st) => st.id));
+  steps.push({
+    id: SC_STEP_REAR,
+    title: 'Sew the rear pouch to the back',
+    body:
+      `Set the rear pouch mouth on the mouth line, ${above} below the finished top. ` +
+      `Sew the divisions at ${rear} pitch (magazine depth plus 1/2" of ease, not a PALS multiple) and the outer sides on the side hem folds. ` +
+      'Sew the bottom first, then the divisions, then the sides.',
+    dependsOn: rearDeps,
+    refsPieces: [STACK_BACK_ID, REAR_POUCH_ID],
+    group: 'Assembly',
+  });
+
+  steps.push({
+    id: SC_STEP_FRONT,
+    title: 'Divider and the front pouches',
+    body:
+      'Sew the divider over the rear pouch face. ' +
+      (bungee ? 'Sew the 1" webbing bridge across the top between the layers; the back bungee anchors to it. ' : '') +
+      `Sew each front pouch at ${inTxt(s.frontCellMark)} marks, ${inTxt(s.wrapAllowance)} more than the rear cell, so the face travels out over the rear magazine and back. ` +
+      'The wrap was decided by feel on camera: pin scrap round two real magazines first. ' +
+      `The stack is ${inTxt(s.stackDepth)} deep. Hem the front pouch bottoms 1".`,
+    dependsOn: [SC_STEP_REAR],
+    refsPieces: [FRONT_POUCH_ID, STACK_DIVIDER_ID, ...(bungee ? [STACK_BRIDGE_ID] : [])],
+    group: 'Assembly',
+  });
+
+  steps.push({
+    id: SC_STEP_CRADLES,
+    title: 'Cradles under each column',
+    body:
+      `Sew one ${inTxt(2)} cradle ${mmTxt(cells.cradleLength)} long under each column: the front end hemmed over at the pouch face, the back end sewn into the back's bottom hem. ` +
+      'Sew it in several passes and never leave a raw end in the channel. ' +
+      (bungee
+        ? 'Burn and press 2 grommets per cradle, one cord per magazine: the front cord through the face PALS, the back cord on the bridge, knotted below the grommet. '
+        : '') +
+      `The magazine rides ${inTxt(s.exposedHeight)} proud of the mouth.`,
+    dependsOn: [SC_STEP_FRONT],
+    refsPieces: [STACK_CRADLE_ID, ...(bungee ? [STACK_BUNGEE_ID] : [])],
+    group: 'Assembly',
+  });
+
+  if (dotStep) {
+    dotStep.dependsOn = [SC_STEP_CRADLES];
+    steps.push(dotStep);
+  }
+  for (const st of attach.steps.filter((x) => x.id !== 'pals-back-rows')) {
+    st.dependsOn = [SC_STEP_CRADLES];
+    steps.push(st);
+  }
+  steps.push(buildBatchNoteStep(r, [steps[steps.length - 1].id]));
+
+  const pattern: Pattern = {
+    id: `pouch-pleated_card-${Date.now()}`,
+    name: `Stacked mag card: ${n} × 2 deep, ${PLATFORM_LABELS[r.platform]}`,
+    pieces,
+    description: steps.map((st) => `${st.title}: ${st.body}`).join('\n'),
+    units: 'mm',
+  };
+  return { pattern, steps, warnings, palsRows };
+}

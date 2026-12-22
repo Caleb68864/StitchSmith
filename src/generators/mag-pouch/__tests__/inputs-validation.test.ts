@@ -252,4 +252,33 @@ describe('validateInputs — cells_deep / wrap_allowance', () => {
   it('ignores wrap_allowance when the card is one deep', () => {
     expect(validateInputs(card({ wrap_allowance: 5 }))).toEqual({ ok: true });
   });
+
+  it('bounds back_height_above_pouch to 0..12" on a two-deep card', () => {
+    for (const v of [0, 12]) expect(validateInputs(card({ cells_deep: 2, back_height_above_pouch: v }))).toEqual({ ok: true });
+    for (const v of [-1, 12.5]) expect(errorsOf(card({ cells_deep: 2, back_height_above_pouch: v }))).toHaveProperty('back_height_above_pouch');
+  });
+
+  it('ignores back_height_above_pouch when the card is one deep (the type guard still caps it)', () => {
+    expect(validateInputs(card({ back_height_above_pouch: 50 }))).toEqual({ ok: true });
+  });
+
+  it('rejects cell_span on a two-deep card with its own message', () => {
+    const e = errorsOf(card({ cells_deep: 2, cell_span: 3 }));
+    expect(e).toHaveProperty('cell_span');
+    expect(e['cell_span']).toContain('does not apply');
+  });
+
+  it('needs cradle bottoms two deep', () => {
+    expect(errorsOf(card({ cells_deep: 2, bottom_style: 'pleat' }))).toHaveProperty('bottom_style');
+    expect(validateInputs(card({ cells_deep: 2, bottom_style: 'cradle' }))).toEqual({ ok: true });
+  });
+
+  it('takes only bungee, Velcro-dot or no retention two deep', () => {
+    for (const retention of ['flap_velcro', 'flap_snap', 'flap_fastex', 'kydex_wedge'] as const) {
+      expect(errorsOf(card({ cells_deep: 2, retention }))).toHaveProperty('retention');
+    }
+    for (const retention of ['open_top_bungee', 'velcro_dot', 'none'] as const) {
+      expect(validateInputs(card({ cells_deep: 2, retention }))).toEqual({ ok: true });
+    }
+  });
 });

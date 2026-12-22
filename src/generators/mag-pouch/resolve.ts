@@ -18,9 +18,13 @@
 import type { MagPouchInputs, MagPouchConstruction, BottomStyle, RetentionStyle } from './types.js';
 import type { MagazinePlatform } from './magazines.js';
 import { getMagazine } from './magazines.js';
-import { stackedCellGeometry, WRAP_ALLOWANCE_MM } from '../../lib/pouch-engine/fit/stacked.js';
+import { stackedCellGeometry, WRAP_ALLOWANCE_MM, CRADLE_END_MM } from '../../lib/pouch-engine/fit/stacked.js';
+import type { StackedCellPieceParams, StackedBackParams } from '../../lib/pouch-engine/construction/stackedCells.js';
 import {
   DEFAULT_CELLS_DEEP,
+  DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN,
+  STACK_CRADLE_WIDTH_IN,
+  DEFAULT_PULL_TAB_LENGTH_IN,
   DEFAULT_EASE_WIDTH_IN,
   DEFAULT_EASE_DEPTH_IN,
   DEFAULT_EXPOSED_PERCENTAGE,
@@ -96,6 +100,16 @@ export interface ResolvedMagPouch {
   stacked: StackedCellIn | null;
   /** Wrap allowance used for the front cell mark (inches). */
   wrapAllowanceIn: number;
+  /** Back height above the rear pouch mouth, inches (two-deep; 0 otherwise). */
+  backHeightAbovePouchIn: number;
+  /** True when back_height_above_pouch was not entered (the default is in use). */
+  backHeightAbovePouchDefaulted: boolean;
+  /** True when wrap_allowance was not entered. */
+  wrapAllowanceDefaulted: boolean;
+  /** Finished back height, inches: pouch height, plus the height above the pouch on a two-deep card. */
+  backHeightIn: number;
+  /** Magazines the card carries: cells × cells deep. */
+  magazineCount: number;
 }
 
 /** The engine's stacked-cell block (`pouch-engine/fit/stacked.ts`, mm) in this generator's inches. */
@@ -192,11 +206,22 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const coverage = inputs.exposed_percentage ?? DEFAULT_EXPOSED_PERCENTAGE;
   const isPalsMount = inputs.attachment === 'pals' || inputs.attachment === 'molle';
 
+  // ── Stacked (two-deep) cells: the magazine stands flat side out ────────────
+  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
+  const wrapAllowanceIn = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
+  const stacked =
+    cellsDeep > 1 && construction === 'pleated_card'
+      ? stackedCellInches(magIn, { cellsDeep, wrapAllowanceIn, coverage })
+      : null;
+
   // ── Cell span: the grid, not the magazine, sizes a PALS-mounted cell ──────
-  const nominalSpanIn = platform === 'rifle_308' ? R308_CELL_SPAN_IN : magIn.width + easeWidthIn;
+  // A two-deep rear cell is the magazine depth plus its ease, never snapped.
+  const nominalSpanIn = stacked ? stacked.rearCellWidth : platform === 'rifle_308' ? R308_CELL_SPAN_IN : magIn.width + easeWidthIn;
   let cellSpanIn: number;
   let spanSnappedToGrid = false;
-  if (inputs.cell_span !== undefined) {
+  if (stacked) {
+    cellSpanIn = stacked.rearCellWidth;
+  } else if (inputs.cell_span !== undefined) {
     cellSpanIn = inputs.cell_span;
   } else if (isPalsMount) {
     cellSpanIn = snapUpToGrid(nominalSpanIn, PALS_PITCH_IN);
@@ -214,6 +239,7 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   // ── Heights ───────────────────────────────────────────────────────────────
   const pouchHeightIn = magIn.height * coverage;
   const exposedHeightIn = magIn.height - pouchHeightIn;
+  const backHeightAbovePouchIn = stacked ? (inputs.back_height_above_pouch ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN) : 0;
   const cellDepthIn = magIn.thickness + easeDepthIn;
 
   // ── Lid ───────────────────────────────────────────────────────────────────
@@ -245,18 +271,15 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
       ? (inputs.interior_loop ?? true) || inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge'
       : inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge';
 
-  // ── Stacked (two-deep) cells: the magazine stands flat side out ────────────
-  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
-  const wrapAllowanceIn = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
-  const stacked =
-    cellsDeep > 1 && construction === 'pleated_card'
-      ? stackedCellInches(magIn, { cellsDeep, wrapAllowanceIn, coverage })
-      : null;
-
   return {
     cellsDeep,
     stacked,
     wrapAllowanceIn,
+    backHeightAbovePouchIn,
+    backHeightAbovePouchDefaulted: inputs.back_height_above_pouch === undefined,
+    wrapAllowanceDefaulted: inputs.wrap_allowance === undefined,
+    backHeightIn: pouchHeightIn + backHeightAbovePouchIn,
+    magazineCount: cellCount * (stacked ? cellsDeep : 1),
     construction,
     platform,
     magIn,
@@ -296,4 +319,41 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
 /** AK face hem in inches, or 0. */
 export function akFaceHemIn(r: ResolvedMagPouch): number {
   return r.akFaceHem ? AK_FACE_HEM_IN : 0;
+}
+
+/** mm parameter blocks for the engine's stacked-cell drawing, from a resolved two-deep card. Throws if `r.stacked` is null. */
+export function toStackedParams(r: ResolvedMagPouch): { cells: StackedCellPieceParams; back: StackedBackParams } {
+  if (!r.stacked) throw new Error('toStackedParams needs a two-deep pleated card (r.stacked is null).');
+  const st = r.stacked;
+  const stackDepth = inToMm(st.stackDepth);
+  const rearCellWidth = inToMm(st.rearCellWidth);
+  const pouchHeight = inToMm(st.pouchHeight);
+  return {
+    cells: {
+      cellCount: r.cellCount,
+      cellsDeep: 2,
+      rearCellWidth,
+      frontCellMark: inToMm(st.frontCellMark),
+      wrapAllowance: inToMm(st.wrapAllowance),
+      pouchHeight,
+      stackDepth,
+      cradleWidth: inToMm(STACK_CRADLE_WIDTH_IN),
+      cradleLength: stackDepth + 2 * CRADLE_END_MM,
+      cradleDrop: 0,
+      splitPull: r.platform === 'ak',
+      pullTabLength: inToMm(DEFAULT_PULL_TAB_LENGTH_IN),
+      pullTabCount: r.magazineCount,
+      cordCount: r.magazineCount,
+      sets: 1,
+      bungee: r.retention === 'open_top_bungee',
+      cellVelcro: r.interiorLoop,
+    },
+    back: {
+      cellCount: r.cellCount,
+      rearCellWidth,
+      pouchHeight,
+      heightAbovePouch: inToMm(r.backHeightAbovePouchIn),
+      backHem: inToMm(r.backHemIn),
+    },
+  };
 }

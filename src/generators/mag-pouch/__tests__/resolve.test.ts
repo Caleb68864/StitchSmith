@@ -166,8 +166,32 @@ describe('resolveMagPouch — two-deep (stacked) cells, rigs/stacked-mag-cell-ge
     expect(one.stacked).toBeNull();
     expect(resolveMagPouch(r308({ construction: 'folded_t' })).stacked).toBeNull();
     const two = resolveMagPouch(r308());
-    expect(two.cellSpanIn).toBe(one.cellSpanIn);
-    expect(two.facePerCellIn).toBe(one.facePerCellIn);
+    expect(two.cellSpanIn).toBeCloseTo(3.4, 9);
+    expect(two.nominalSpanIn).toBeCloseTo(3.4, 9);
+    expect(two.spanSnappedToGrid).toBe(false);
+    expect(one.cellSpanIn).toBeCloseTo(4.5, 9);
     expect(two.pouchHeightIn).toBe(one.pouchHeightIn);
+  });
+
+  it('carries the back height above the pouch, defaulting to 1" (mock-derived)', () => {
+    const d = resolveMagPouch(r308({ attachment: 'pals' }));
+    expect(d.backHeightAbovePouchIn).toBe(1);
+    expect(d.backHeightAbovePouchDefaulted).toBe(true);
+    expect(d.backHeightIn).toBeCloseTo(4.7375, 9);
+    expect(d.magazineCount).toBe(2 * 1);
+    expect(d.wrapAllowanceDefaulted).toBe(true);
+    const set = resolveMagPouch(r308({ back_height_above_pouch: 2.5, wrap_allowance: 0.75 }));
+    expect(set.backHeightAbovePouchIn).toBe(2.5);
+    expect(set.backHeightAbovePouchDefaulted).toBe(false);
+    expect(set.backHeightIn).toBeCloseTo(6.2375, 9);
+    expect(set.wrapAllowanceDefaulted).toBe(false);
+  });
+
+  it('counts magazines as cells x depth, and a one-deep card has no height above the pouch', () => {
+    expect(resolveMagPouch(r308({ cell_count: 3 })).magazineCount).toBe(6);
+    const one = resolveMagPouch(r308({ cells_deep: undefined, back_height_above_pouch: 4 }));
+    expect(one.backHeightAbovePouchIn).toBe(0);
+    expect(one.backHeightIn).toBe(one.pouchHeightIn);
+    expect(one.magazineCount).toBe(1);
   });
 });
