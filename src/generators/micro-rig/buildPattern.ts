@@ -13,7 +13,7 @@ import type { Path } from '../../lib/pattern-engine/graph/Path.js';
 import type { Edge, EdgeId } from '../../lib/pattern-engine/graph/Edge.js';
 import { makeEdgeIdGen } from '../../lib/pattern-engine/graph/Edge.js';
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
-import { buildPouch } from '../../lib/pouch-engine/index.js';
+import { buildPouch, buildStackedCellPieces, REAR_POUCH_ID, FRONT_POUCH_ID } from '../../lib/pouch-engine/index.js';
 import type { PleatedCardParams } from '../../lib/pouch-engine/construction/ConstructionStrategy.js';
 import { pleatedCardStacks } from '../../lib/pouch-engine/construction/pleatedCard.js';
 import { layerBudget, layerBudgetMessage, type SeamStack } from '../../lib/pattern-engine/seams/stack.js';
@@ -23,7 +23,7 @@ import {
   UTILITY_LOOP_FIELD_MM, INTERIOR_VELCRO_HEIGHT_MM, DANGLER_FIELD_MM, ELASTIC_PITCH_MM, ELASTIC_LOOP_LEN_MM,
   PALS_ROW_PITCH_MM, PALS_WEBBING_MM, PALS_TOP_DROP_MM, PALS_COLUMN_PITCH_MM, JOIN_BUCKLES, ANTIFLOP_CELL_MM,
   MIN_PUCKER_PER_SIDE_MM, STRAP_WEBBING_MM, SHOULDER_STRAP_LEN_MM, WAIST_STRAP_LEN_MM,
-  CELL_VELCRO_MM, FRONT_POUCH_BOTTOM_HEM_MM, POUCH_END_HEM_MM, CRADLE_END_MM, WEIGHT_WARN_LB,
+  CELL_VELCRO_MM, POUCH_END_HEM_MM, WEIGHT_WARN_LB,
 } from './defaults.js';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: BuildPatternError[] };
@@ -31,8 +31,7 @@ export type Result<T> = { ok: true; value: T } | { ok: false; errors: BuildPatte
 export const PANEL_FRONT_ID = 'panel-front';
 export const PANEL_BACK_ID = 'panel-back';
 export const FACE_ID = 'face';
-export const REAR_POUCH_ID = 'stack-rear-pouch';
-export const FRONT_POUCH_ID = 'stack-front-pouch';
+export { REAR_POUCH_ID, FRONT_POUCH_ID };
 
 const IN = 25.4;
 const fmt = (mm: number) => String(Math.round(mm));
@@ -197,53 +196,15 @@ export function microRigStacks(r: ResolvedInputs): SeamStack[] {
   return pleatedCardStacks(faceCardParams(r));
 }
 
-/** Stacked cells: rear double pouch, front single pouches, divider, cradles, bridge, cords, pull tabs, cell Velcro. */
+/** Stacked cells: drawn by the pouch engine (shared with the Mag Pouch's two-deep card). */
 function buildStackedPieces(r: ResolvedInputs): Piece[] {
   if (r.pocket_set !== 'stacked_cells') return [];
-  const q = r.split_front ? 2 : 1;
-  const n = r.cell_count;
-  const out: Piece[] = [];
-  // Rear pouch: self-lined, folded at the mouth (clean folded edge at the top; edge tape at the bottom).
-  const rw = n * r.rear_cell_width + 2 * POUCH_END_HEM_MM;
-  const rh = 2 * r.pouch_height;
-  const rEid = makeEdgeIdGen(REAR_POUCH_ID);
-  const rOutline = rect(rEid, `${REAR_POUCH_ID}-outline`, rw, rh);
-  const rPaths: Path[] = [rOutline,
-    { id: `${REAR_POUCH_ID}-mouth-fold`, closed: false, label: 'Mouth fold — fold in half; the clean folded edge is the top', edges: [seg(rEid, 'fold', 0, r.pouch_height, rw, r.pouch_height)] },
-    { id: `${REAR_POUCH_ID}-hem-l`, closed: false, label: `${fmtIn(POUCH_END_HEM_MM)}" end hem`, edges: [seg(rEid, 'fold', POUCH_END_HEM_MM, 0, POUCH_END_HEM_MM, rh)] },
-    { id: `${REAR_POUCH_ID}-hem-r`, closed: false, edges: [seg(rEid, 'fold', rw - POUCH_END_HEM_MM, 0, rw - POUCH_END_HEM_MM, rh)] },
-  ];
-  for (let k = 1; k < n; k++) {
-    const x = POUCH_END_HEM_MM + k * r.rear_cell_width;
-    rPaths.push({ id: `${REAR_POUCH_ID}-division-${k}`, closed: false, label: k === 1 ? `Rear cell division — ${fmtIn(r.rear_cell_width)}" pitch` : undefined, edges: [seg(rEid, 'stitch', x, 0, x, rh)] });
-  }
-  for (let k = 0; k < n; k++) {
-    const x0 = POUCH_END_HEM_MM + k * r.rear_cell_width;
-    const vy0 = r.pouch_height - r.pouch_height * 0.85, vy1 = r.pouch_height + r.pouch_height * 0.85;
-    rPaths.push({ id: `${REAR_POUCH_ID}-velcro-${k}`, closed: false, label: k === 0 ? `Cell loop Velcro ${fmtIn(CELL_VELCRO_MM)}" wide on both walls, stopping short of the cradle field` : undefined, edges: [seg(rEid, 'stitch', x0 + (r.rear_cell_width - CELL_VELCRO_MM) / 2, vy0, x0 + (r.rear_cell_width - CELL_VELCRO_MM) / 2, vy1), seg(rEid, 'stitch', x0 + (r.rear_cell_width + CELL_VELCRO_MM) / 2, vy0, x0 + (r.rear_cell_width + CELL_VELCRO_MM) / 2, vy1)] });
-  }
-  out.push({ id: REAR_POUCH_ID, name: 'Rear pouch (self-lined, folded at the mouth)', mirror: false, quantity: q, materialId: 'cordura-500', paths: rPaths, seamAllowances: saRecord(rOutline, 0), annotations: [{ kind: 'label', label: `Rear pouch — cut ${fmtIn(rw)} × ${fmtIn(rh)}"; ${n} cell${n === 1 ? '' : 's'} at ${fmtIn(r.rear_cell_width)}"; folds to ${fmtIn(r.pouch_height)}" tall`, point: { x: rw / 2, y: rh / 2 } }] });
-  if (r.cells_deep === 2) {
-    // Front pouch, one per column: wider by the wrap allowance, cut 1" longer for a bottom hem.
-    const fw = r.front_cell_mark + 2 * POUCH_END_HEM_MM;
-    const fh = 2 * r.pouch_height + FRONT_POUCH_BOTTOM_HEM_MM;
-    const fEid = makeEdgeIdGen(FRONT_POUCH_ID);
-    const fOutline = rect(fEid, `${FRONT_POUCH_ID}-outline`, fw, fh);
-    out.push({ id: FRONT_POUCH_ID, name: 'Front pouch (one per column, self-lined)', mirror: false, quantity: n * q, materialId: 'cordura-500', paths: [fOutline,
-      { id: `${FRONT_POUCH_ID}-mouth-fold`, closed: false, label: 'Mouth fold', edges: [seg(fEid, 'fold', 0, r.pouch_height + FRONT_POUCH_BOTTOM_HEM_MM / 2, fw, r.pouch_height + FRONT_POUCH_BOTTOM_HEM_MM / 2)] },
-      { id: `${FRONT_POUCH_ID}-hem-l`, closed: false, label: `${fmtIn(POUCH_END_HEM_MM)}" end hem`, edges: [seg(fEid, 'fold', POUCH_END_HEM_MM, 0, POUCH_END_HEM_MM, fh)] },
-      { id: `${FRONT_POUCH_ID}-hem-r`, closed: false, edges: [seg(fEid, 'fold', fw - POUCH_END_HEM_MM, 0, fw - POUCH_END_HEM_MM, fh)] },
-      { id: `${FRONT_POUCH_ID}-bottom-hem`, closed: false, label: `${fmtIn(FRONT_POUCH_BOTTOM_HEM_MM)}" bottom hem — cut long so the raw bottom is hemmed, not taped`, edges: [seg(fEid, 'fold', 0, fh - FRONT_POUCH_BOTTOM_HEM_MM, fw, fh - FRONT_POUCH_BOTTOM_HEM_MM)] },
-      { id: `${FRONT_POUCH_ID}-pull`, closed: false, label: `${r.split_pull ? 'Split' : 'Plain'} pull tab lands dead centre, before the face is sewn down`, edges: [seg(fEid, 'notch', fw / 2, r.pouch_height * 0.6, fw / 2, r.pouch_height * 0.9)] },
-    ], seamAllowances: saRecord(fOutline, 0), annotations: [{ kind: 'label', label: `Front pouch — cut ${fmtIn(fw)} × ${fmtIn(fh)}"; marks ${fmtIn(r.front_cell_mark)}" on the face (rear cell + ${fmtIn(r.wrap_allowance)}" wrap)`, point: { x: fw / 2, y: fh / 2 } }] });
-    out.push(strip('stack-divider', 'Centre divider (folded double)', n * r.rear_cell_width, 2 * r.pouch_height, q, 'cordura-500', `Divider between the rear and front layers — ${fmtIn(n * r.rear_cell_width)} × ${fmtIn(2 * r.pouch_height)}", folded`));
-    out.push(strip('stack-bridge', 'Webbing bridge between cells', n * r.rear_cell_width, PALS_WEBBING_MM, q, 'webbing-25', 'Sewn between the two cells: the back bungee anchors here and runs between the mags and over the tops'));
-  }
-  out.push(strip('stack-cradle', `Cradle webbing ${fmtIn(r.cradle_width)}"`, r.cradle_length, r.cradle_width, n * q, `webbing-${Math.round(r.cradle_width)}`, `Cradle — ${fmtIn(r.cradle_length)}" per column: ${fmtIn(CRADLE_END_MM)}" hemmed over at the face, ${fmtIn(r.stack_depth)}" across the stack${r.cradle_drop > 0 ? ` + ${fmtIn(r.cradle_drop)}" drop` : ''}, ${fmtIn(CRADLE_END_MM)}" under the back Velcro; grommets set in it`));
-  out.push(strip('stack-pull-tab', 'Bungee pull tab', r.pull_tab_length, 1 * IN, r.pull_tab_count * q, 'webbing-25', `${r.split_pull ? 'Split pull (curved AK mag)' : 'Plain pull'} — ${fmtIn(r.pull_tab_length)}", one per magazine, dead centre of its cell`));
-  out.push(strip('stack-bungee', 'Bungee cord', 2 * (r.pouch_height + r.stack_depth) + 6 * IN, 4, r.cord_count * q, 'elastic-4', 'One cord per magazine (a bungee cut in half): front cord through the face PALS, back cord on the bridge, knotted below the cradle grommet'));
-  out.push(strip('stack-cell-velcro', 'Cell loop Velcro', CELL_VELCRO_MM, r.pouch_height * 1.7, 2 * n * q, 'velcro-loop', 'Both interior walls of every rear cell; leading edge captured under the next seam, never raw toward the opening'));
-  return out;
+  return buildStackedCellPieces({
+    cellCount: r.cell_count, cellsDeep: r.cells_deep, rearCellWidth: r.rear_cell_width, frontCellMark: r.front_cell_mark,
+    wrapAllowance: r.wrap_allowance, pouchHeight: r.pouch_height, stackDepth: r.stack_depth, cradleWidth: r.cradle_width,
+    cradleLength: r.cradle_length, cradleDrop: r.cradle_drop, splitPull: r.split_pull, pullTabLength: r.pull_tab_length,
+    pullTabCount: r.pull_tab_count, cordCount: r.cord_count, sets: r.split_front ? 2 : 1,
+  });
 }
 
 function buildUtilityPocket(r: ResolvedInputs): Piece[] {

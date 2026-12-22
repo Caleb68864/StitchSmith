@@ -85,7 +85,7 @@ export function pleatedCardGeometry(c: PleatedCardParams): PleatedCardGeometry {
   };
 }
 
-function hemFold(
+export function hemFold(
   eid: () => EdgeId,
   hem: Hem | null,
   finished: { x: number; y: number }[],
@@ -111,19 +111,19 @@ function hemFold(
   };
 }
 
-function fmtIn(mm: number): string {
+export function fmtIn(mm: number): string {
   return (mm / IN).toFixed(2).replace(/\.?0+$/, '');
 }
 function fmtMm(mm: number): string {
   return String(Math.round(mm * 10) / 10);
 }
-function dim(mm: number): string {
+export function dim(mm: number): string {
   return `${fmtMm(mm)} mm (${fmtIn(mm)}")`;
 }
 
 // ─── Piece builders ───────────────────────────────────────────────────────────
 
-function rectCut(
+export function rectCut(
   eid: () => EdgeId,
   w: number,
   h: number,
@@ -134,7 +134,7 @@ function rectCut(
   return { path: { id: 'outline', closed: true, edges }, ids: edges.map((x) => x.id) };
 }
 
-function line(
+export function line(
   eid: () => EdgeId,
   role: Edge['role'],
   id: string,
@@ -149,7 +149,7 @@ function line(
   };
 }
 
-function notchTick(eid: () => EdgeId, id: string, x: number, y: number, len: number): Path {
+export function notchTick(eid: () => EdgeId, id: string, x: number, y: number, len: number): Path {
   return line(eid, 'notch', id, x, y, x, y + len);
 }
 

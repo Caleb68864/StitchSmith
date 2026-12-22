@@ -37,3 +37,13 @@ export type { CenterGussetDefaults } from './centerGusset.js';
 
 export { taco, tacoDefaults } from './taco.js';
 export type { TacoDefaults } from './taco.js';
+
+export {
+  REAR_POUCH_ID, FRONT_POUCH_ID, STACK_DIVIDER_ID, STACK_BRIDGE_ID, STACK_CRADLE_ID, STACK_PULL_TAB_ID,
+  STACK_BUNGEE_ID, STACK_CELL_VELCRO_ID, STACK_BACK_ID, CELL_VELCRO_MM, FRONT_POUCH_BOTTOM_HEM_MM,
+  POUCH_END_HEM_MM, BRIDGE_WEBBING_MM, buildStackedCellPieces, stackedBackGeometry, buildStackedBackPanel,
+  stackedCardStacks,
+} from './stackedCells.js';
+export type { StackedCellPieceParams, StackedBackParams, StackedBackGeometry, StackedExtraLayers } from './stackedCells.js';
+export { stackedCellAssembly, FRONT_POUCH_LAYER_GAP_MM } from './stackedCellsAssembly.js';
+export type { StackedAssemblyParams, StackedAssemblyParts } from './stackedCellsAssembly.js';

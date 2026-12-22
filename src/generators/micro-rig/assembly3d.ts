@@ -7,14 +7,14 @@
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { Point } from '../../lib/pattern-engine/graph/Point.js';
 import type { PiecePlacement } from '../../lib/fold-engine/index.js';
-import type { SeamSpec, PinSpec, Solid, Vec3 } from '../../lib/cloth-engine/index.js';
+import type { SeamSpec, PinSpec, Solid } from '../../lib/cloth-engine/index.js';
+import { stackedCellAssembly, FRONT_POUCH_LAYER_GAP_MM } from '../../lib/pouch-engine/index.js';
 import type { ResolvedInputs } from './types.js';
 import { PANEL_FRONT_ID, PANEL_BACK_ID, FACE_ID, REAR_POUCH_ID, FRONT_POUCH_ID } from './buildPattern.js';
 
 const IN = 25.4;
 
-/** [mock-derived] Cloth simulation rest gap for the three-layer front/rear pouch side join; no vault source. */
-export const FRONT_POUCH_LAYER_GAP_MM = 3.6;
+export { FRONT_POUCH_LAYER_GAP_MM };
 
 export interface MicroRigAssembly {
   pieces: Piece[];
@@ -90,66 +90,37 @@ function stackedAssembly(pieces: Piece[], r: ResolvedInputs, front: Piece, back:
   const rear = pieces.find((p) => p.id === REAR_POUCH_ID);
   if (!rear) return null;
   const frontPouch = r.cells_deep === 2 ? pieces.find((p) => p.id === FRONT_POUCH_ID) : undefined;
-  const hem = 0.5 * IN;
-  const ph = r.pouch_height;
   const magX0 = r.edge_margin;
-  const cellTop = r.panel_height - ph;
+  const cellTop = r.panel_height - r.pouch_height;
   const cellBottom = r.panel_height;
   const n = r.cell_count;
-  const seams: SeamSpec[] = [];
-  // Rear pouch: root half (below the mouth fold) to the panel at every division and both sides; bottom too.
-  for (let k = 0; k <= n; k++) {
-    const xr = hem + k * r.rear_cell_width;
-    const xb = magX0 + k * r.rear_cell_width;
-    seams.push(
-      { label: k === 0 || k === n ? 'rear outer side' : `rear division ${k}`, a: { pieceId: REAR_POUCH_ID, from: { x: xr, y: 2 * ph }, to: { x: xr, y: ph } }, b: { pieceId: PANEL_FRONT_ID, from: { x: xb, y: cellBottom }, to: { x: xb, y: cellTop } } },
-      { label: `rear ${k} (outer layer)`, a: { pieceId: REAR_POUCH_ID, from: { x: xr, y: 0 }, to: { x: xr, y: ph } }, b: { pieceId: PANEL_FRONT_ID, from: { x: xb, y: cellBottom }, to: { x: xb, y: cellTop } }, gap: 2.4 },
-    );
-  }
-  // The cradle webbing spans the cell bottom from the pouch face to the panel, so the pouch bottom
-  // hangs one magazine thickness in front of the panel's bottom line rather than against it.
-  const bottomGap = r.mag.thickness + 2;
-  seams.push(
-    { label: 'rear bottom (via cradle)', a: { pieceId: REAR_POUCH_ID, from: { x: hem, y: 2 * ph }, to: { x: hem + n * r.rear_cell_width, y: 2 * ph } }, b: { pieceId: PANEL_FRONT_ID, from: { x: magX0, y: cellBottom }, to: { x: magX0 + n * r.rear_cell_width, y: cellBottom } }, gap: bottomGap },
-    { label: 'rear bottom, outer layer (via cradle)', a: { pieceId: REAR_POUCH_ID, from: { x: hem, y: 0 }, to: { x: hem + n * r.rear_cell_width, y: 0 } }, b: { pieceId: PANEL_FRONT_ID, from: { x: magX0, y: cellBottom }, to: { x: magX0 + n * r.rear_cell_width, y: cellBottom } }, gap: bottomGap + 1.2 },
+  const parts = stackedCellAssembly({
+    host: { pieceId: PANEL_FRONT_ID, x0: magX0, cellTop, cellBottom },
+    cellCount: n, rearCellWidth: r.rear_cell_width, frontCellMark: r.front_cell_mark, pouchHeight: r.pouch_height,
+    stackDepth: r.stack_depth, mag: r.mag, frontPouch: !!frontPouch,
+  });
+  const seams: SeamSpec[] = [
+    ...parts.rearSideSeams,
+    ...parts.rearBottomSeams,
     { label: 'layers, left', a: { pieceId: PANEL_FRONT_ID, from: { x: 0, y: 0 }, to: { x: 0, y: r.panel_height } }, b: { pieceId: PANEL_BACK_ID, from: { x: 0, y: 0 }, to: { x: 0, y: r.panel_height } } },
     { label: 'layers, right', a: { pieceId: PANEL_FRONT_ID, from: { x: r.panel_width, y: 0 }, to: { x: r.panel_width, y: r.panel_height } }, b: { pieceId: PANEL_BACK_ID, from: { x: r.panel_width, y: 0 }, to: { x: r.panel_width, y: r.panel_height } } },
     { label: 'layers, bottom', a: { pieceId: PANEL_FRONT_ID, from: { x: 0, y: r.panel_height }, to: { x: r.panel_width, y: r.panel_height } }, b: { pieceId: PANEL_BACK_ID, from: { x: 0, y: r.panel_height }, to: { x: r.panel_width, y: r.panel_height } } },
-  );
-  const rearPlaced: Piece = { ...rear, quantity: 1 };
-  const body: Piece[] = [{ ...front, quantity: 1 }, rearPlaced, { ...back, quantity: 1 }];
+    ...parts.frontSeams,
+  ];
+  const body: Piece[] = [{ ...front, quantity: 1 }, { ...rear, quantity: 1 }, { ...back, quantity: 1 }];
   const placements: Record<string, PiecePlacement> = {
-    [REAR_POUCH_ID]: { rootPoint: { x: hem + r.rear_cell_width / 2, y: ph + ph / 2 }, dx: magX0 - hem, dy: cellBottom - 2 * ph, dz: r.mag.thickness + 1 },
+    [REAR_POUCH_ID]: parts.rearPlacement,
     [PANEL_BACK_ID]: { dx: 0, dy: 0, dz: -2.4 },
   };
-  const solids: Solid[] | undefined = frontPouch ? [{
-    kind: 'box',
-    center: [magX0 + r.rear_cell_width / 2, -cellBottom + (r.mag.height / 2 + 4), 0.6 + r.stack_depth - r.mag.thickness / 2] as Vec3,
-    half: [r.mag.width / 2, r.mag.height / 2, r.mag.thickness / 2],
-  }] : undefined;
-  if (frontPouch) {
-    // Column-1 front pouch: its sides sew to the rear pouch's first two divisions, one stack layer out.
-    const fw = r.front_cell_mark + 2 * hem;
-    const fh = 2 * ph + 1 * IN;
-    const fp: Piece = { ...frontPouch, quantity: 1 };
-    body.splice(2, 0, fp);
-    placements[FRONT_POUCH_ID] = { rootPoint: { x: fw / 2, y: ph + 0.5 * IN + ph / 2 }, dx: magX0 - hem, dy: cellBottom - fh, dz: r.stack_depth + 3 };
-    const xr0 = hem, xr1 = hem + r.rear_cell_width;
-    const yTop = ph + 0.5 * IN, yBot = fh - 1 * IN;
-    const rearSideTop = 2 * ph - (yBot - yTop);
-    seams.push(
-      { label: 'front pouch left', a: { pieceId: FRONT_POUCH_ID, from: { x: hem, y: yBot }, to: { x: hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr0, y: 2 * ph }, to: { x: xr0, y: rearSideTop } }, gap: FRONT_POUCH_LAYER_GAP_MM },
-      { label: 'front pouch right', a: { pieceId: FRONT_POUCH_ID, from: { x: fw - hem, y: yBot }, to: { x: fw - hem, y: yTop } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr1, y: 2 * ph }, to: { x: xr1, y: rearSideTop } }, gap: FRONT_POUCH_LAYER_GAP_MM },
-      { label: 'front pouch bottom (via cradle)', a: { pieceId: FRONT_POUCH_ID, from: { x: hem, y: yBot }, to: { x: fw - hem, y: yBot } }, b: { pieceId: REAR_POUCH_ID, from: { x: xr0, y: 2 * ph }, to: { x: xr1, y: 2 * ph } }, gap: bottomGap },
-    );
+  if (frontPouch && parts.frontPlacement) {
+    body.splice(2, 0, { ...frontPouch, quantity: 1 });
+    placements[FRONT_POUCH_ID] = parts.frontPlacement;
   }
+  const solids = parts.solids;
   return {
     pieces: [...body, ...pieces.filter((p) => ![PANEL_FRONT_ID, PANEL_BACK_ID, REAR_POUCH_ID, FRONT_POUCH_ID].includes(p.id))],
     // The magazine stands flat side out: its depth runs across the cell, its thickness out from the panel.
-    object: {
-      width: r.mag.width, depth: r.mag.thickness, height: r.mag.height, label: 'magazine', lift: 4,
-      base: { pieceId: PANEL_FRONT_ID, point: { x: magX0 + r.rear_cell_width / 2, y: cellBottom }, direction: { x: 0, y: -1 } },
-    },
+    object: parts.object,
     placements,
     seams,
     ...(solids ? { solids } : {}),
