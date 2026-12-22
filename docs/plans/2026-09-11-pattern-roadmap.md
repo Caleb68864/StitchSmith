@@ -105,6 +105,9 @@ Engines: `pattern-engine` (graph, geometry, exporters), `pouch-engine`
      back the rear pouch sews to (and its height above the pouch) is not in
      any sourced note the repo cites. Carry it as an input with a
      mock-derived warning, or source it, before 2a draws a back.
+     **Decided 2026-12-21 (owner):** carry it as an input ("back height above
+     pouch") with a default and a `[mock-derived]` warning until a sewn
+     sample sources the number.
 3. DONE 2026-09-12 — **One-piece lid with pull channel** (`rigs/subgun-lid-pull-channel.md`):
    lid_cut = wrap + 1.5" channel + velcro overrun; overrun ≥ tallest-mag delta
    + 3" purchase. Replace the derived lid with this when a lid is chosen.
