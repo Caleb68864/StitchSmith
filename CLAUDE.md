@@ -92,8 +92,11 @@ numbers. Rules already encoded, with the note that justifies each:
 - Removable lids (`lid_style: 'removable'`) come from ONE component,
   `src/lib/pouch-engine/components/removableLid.ts`: one wide hemmed lid, no
   tongue. The back stands hook + travel (6" by default) above the cell tops
-  and carries a loop field per column; the hook patches on the underside of
-  the lid root ride on it. Front closed by Velcro or a shock cord. Sewn is
+  and carries ONE continuous loop field across its inside; the one continuous
+  hook strip on the underside of the lid root rides on it (owner decision,
+  round 3, 2026-12-22; the owner also accepted the short-card front travel with
+  its warning and the cord loop over a tab). Unsourced: front patch width per
+  column, lid length arithmetic, cord closure. Front closed by Velcro or a shock cord. Sewn is
   the default and `sewnLidPin.test.ts` pins it; do not draw a removable lid
   in a generator.
 - One-piece lids fold their tip back into a 1.5" pull channel (the 1" sample

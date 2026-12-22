@@ -94,7 +94,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
           </select>
           {removable && (
             <p className="text-xs text-muted-foreground">
-              One separate lid across all cells. The back stands taller (hook + travel above the cell tops) and carries a loop field per column; the lid's root hook rides on it, so one lid fits short and long magazines.
+              One separate lid across all cells. The back stands taller (hook + travel above the cell tops) and carries one loop field across its inside; the lid's root hook strip rides on it, so one lid fits short and long magazines.
             </p>
           )}
           {errors['lid_style'] && <p className="text-xs text-destructive">{errors['lid_style']}</p>}
@@ -118,14 +118,14 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <NumericField
               id="lid-root-hook"
-              label="Root hook patch (in)"
+              label="Root hook strip (in)"
               value={inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN}
               onChange={v => onChange({ lid_root_hook: v })}
               error={errors['lid_root_hook']}
               step={0.25}
               min={1}
               max={6}
-              help={`Hook patch on the underside of the lid root. ${DEFAULT_LID_ROOT_HOOK_IN}" of purchase (vault: rigs/308-compatibility-synthesis.md).`}
+              help={`Height of the hook strip across the underside of the lid root. ${DEFAULT_LID_ROOT_HOOK_IN}" of purchase (vault: .308 compatibility synthesis).`}
             />
             <NumericField
               id="lid-root-travel"

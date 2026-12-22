@@ -90,14 +90,13 @@ describe('A: one deep .308 card, removable lid, Velcro front', () => {
     expect(lineY(lid, 'pull-channel-fold')).toBeCloseTo(250.5075, 4);
     expect(lineY(lid, 'hem-bottom')).toBeCloseTo(288.6075, 4);
   });
-  it('a hook mark and a front hook mark per column', () => {
+  it('one root hook mark across the lid and a front hook mark per column', () => {
     const lid = need(pieces, 'lid');
     const root = lid.paths.filter((p) => p.id.startsWith('root-hook'));
-    expect(root.map((p) => p.id)).toEqual(['root-hook-1', 'root-hook-2']);
-    expect(root[0].label).toBe('Hook patch, underside');
+    expect(root.map((p) => p.id)).toEqual(['root-hook']);
+    expect(root[0].label).toBe('Hook strip, underside');
     const b1 = box(root[0]);
-    expect([b1.x0, b1.x1, b1.y0, b1.y1].map((v) => +v.toFixed(3))).toEqual([44.45, 120.65, 25.4, 101.6]);
-    expect((box(root[1]).x0 + box(root[1]).x1) / 2).toBeCloseTo(196.85, 4);
+    expect([b1.x0, b1.x1, b1.y0, b1.y1].map((v) => +v.toFixed(3))).toEqual([25.4, 254, 25.4, 101.6]);
     const front = lid.paths.filter((p) => p.id.startsWith('front-hook'));
     expect(front.map((p) => p.id)).toEqual(['front-hook-1', 'front-hook-2']);
     expect(box(front[0]).y0).toBeCloseTo(174.3075, 4);
@@ -105,14 +104,14 @@ describe('A: one deep .308 card, removable lid, Velcro front', () => {
   });
   it('pieces: root and front Velcro come from the lid component, none from the generator', () => {
     const want: [string, number, number][] = [
-      ['lid-root-hook', 76.2, 76.2],
-      ['lid-root-loop', 76.2, 152.4],
+      ['lid-root-hook', 228.6, 76.2],
+      ['lid-root-loop', 228.6, 152.4],
       ['lid-front-hook', 76.2, 76.2],
       ['lid-front-loop', 76.2, 94.9325], // the 3.7375" pouch front caps the 6" default (hook + travel)
     ];
     for (const [id, w, h] of want) {
       const p = need(pieces, id);
-      expect(p.quantity, id).toBe(2);
+      expect(p.quantity, id).toBe(id.startsWith('lid-root') ? 1 : 2);
       expect(cut(p).w, id).toBeCloseTo(w, 4);
       expect(cut(p).h, id).toBeCloseTo(h, 4);
     }
@@ -197,8 +196,8 @@ describe('A: one deep .308 card, removable lid, Velcro front', () => {
   });
   it('BOM: the component rows, no generator hook or loop, one lid', () => {
     const q = (id: string) => r.bom.materials.find((m) => m.id === id)?.quantity;
-    expect(q('lid-root-hook')).toBe(2);
-    expect(q('lid-root-loop')).toBe(2);
+    expect(q('lid-root-hook')).toBe(1);
+    expect(q('lid-root-loop')).toBe(1);
     expect(q('lid-front-hook')).toBe(2);
     expect(q('lid-front-loop')).toBe(2);
     expect(r.bom.materials.some((m) => m.id === 'velcro-hook' || m.id === 'velcro-loop')).toBe(false);
@@ -270,8 +269,10 @@ describe('C: tall custom magazine, one cell', () => {
     expect(cut(need(pieces, 'lid')).w).toBeCloseTo(120.65, 4);
     expect(cut(need(pieces, 'lid')).h).toBeCloseTo(346.71, 3); // 13.65"
     expect(need(pieces, 'lid').quantity).toBe(1);
-    expect(cut(need(pieces, 'lid-root-loop')).w).toBeCloseTo(57.15, 4); // patch 2.25"
-    expect(cut(need(pieces, 'lid-root-hook')).w).toBeCloseTo(57.15, 4);
+    expect(cut(need(pieces, 'lid-root-loop')).w).toBeCloseTo(69.85, 4); // the lid's finished width, 2.75"
+    expect(cut(need(pieces, 'lid-root-hook')).w).toBeCloseTo(69.85, 4);
+    expect(cut(need(pieces, 'lid-front-hook')).w).toBeCloseTo(57.15, 4); // front patch 2.25"
+    expect(need(pieces, 'lid-root-loop').quantity).toBe(1);
     expect(cut(need(pieces, 'back')).h).toBeCloseTo(368.3, 3); // 6.5 + 6 + 2 = 14.5"
     expect(r.steps.find((s) => s.id === 'lid-fit')!.body).toContain('0" up and 3" down');
   });
@@ -287,7 +288,7 @@ describe('C: tall custom magazine, one cell', () => {
   it('more travel: a taller back and field, the same lid, no proud warning', () => {
     const t = buildPattern({ ...C, lid_root_travel: 4 });
     expect(cut(need(t.pattern.pieces, 'back')).h).toBeCloseTo(393.7, 3); // 15.5"
-    expect(cut(need(t.pattern.pieces, 'lid-root-loop')).w).toBeCloseTo(57.15, 4);
+    expect(cut(need(t.pattern.pieces, 'lid-root-loop')).w).toBeCloseTo(69.85, 4);
     expect(cut(need(t.pattern.pieces, 'lid-root-loop')).h).toBeCloseTo(177.8, 4);
     expect(cut(need(t.pattern.pieces, 'lid')).h).toBeCloseTo(346.71, 3);
     expect(t.warnings.some((w) => w.includes('stands') && w.includes('above the cell tops'))).toBe(false);
@@ -298,7 +299,10 @@ describe('C: tall custom magazine, one cell', () => {
     expect(h.derived.lidBackRiseIn).toBe(5);
     expect(h.derived.flapLengthIn).toBeCloseTo(10.65, 6);
     expect(cut(need(h.pattern.pieces, 'lid')).h).toBeCloseTo(321.31, 3); // 12.65"
-    expect(cut(need(h.pattern.pieces, 'lid-root-hook')).w).toBeCloseTo(50.8, 4);
+    expect(cut(need(h.pattern.pieces, 'lid-root-hook')).w).toBeCloseTo(69.85, 4);
+    expect(cut(need(h.pattern.pieces, 'lid-root-hook')).h).toBeCloseTo(50.8, 4);
+    expect(cut(need(h.pattern.pieces, 'lid-root-loop')).h).toBeCloseTo(127, 4);
+    expect(cut(need(h.pattern.pieces, 'lid-front-hook')).w).toBeCloseTo(57.15, 4); // no longer follows the root hook
     expect(cut(need(h.pattern.pieces, 'back')).h).toBeCloseTo(13.5 * 25.4, 3);
   });
 });
@@ -328,9 +332,13 @@ describe('D: two deep, removable lid', () => {
   });
   it('root loop, front Velcro, no generator Velcro', () => {
     const loop = need(pieces, 'lid-root-loop');
-    expect(loop.quantity).toBe(2);
-    expect(cut(loop).w).toBeCloseTo(73.66, 4); // 3.4" cell - 1/2" = 2.9"
+    expect(loop.quantity).toBe(1);
+    expect(cut(loop).w).toBeCloseTo(172.72, 4); // finished width 6.8"
     expect(cut(loop).h).toBeCloseTo(152.4, 4);
+    expect(cut(need(pieces, 'lid-root-hook')).w).toBeCloseTo(172.72, 4);
+    expect(need(pieces, 'lid-root-hook').quantity).toBe(1);
+    expect(cut(need(pieces, 'lid-front-hook')).w).toBeCloseTo(73.66, 4); // 3.4" cell - 1/2" = 2.9"
+    expect(cut(need(pieces, 'lid-front-loop')).w).toBeCloseTo(73.66, 4);
     expect(need(pieces, 'lid-front-hook').quantity).toBe(2);
     expect(need(pieces, 'lid-front-loop').quantity).toBe(2);
     expect(noVelcroPieces(pieces)).toBe(true);

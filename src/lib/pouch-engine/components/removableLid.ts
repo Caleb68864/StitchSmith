@@ -3,18 +3,19 @@
  *
  * A sewn lid is the back panel continued upward. A removable lid is ONE separate
  * piece across all the cells. The back panel stands taller than the cells (the
- * back rise: hook + travel above the cell tops) and carries one loop field per
- * column on its inside face, above the cell tops and the dividers. The lid's
+ * back rise: hook + travel above the cell tops) and carries ONE continuous loop
+ * field across its inside face (hem fold to hem fold), above the cell tops and
+ * the dividers. The lid's
  * root end lies UP that raised back: the lid leaves the wall at a 90 degree bend
  * at the top of the magazines, runs forward over them and down the front. The
  * root section (the hook height) is above that bend, so the face touching the
- * wall is the lid's UNDERSIDE, and the hook patch goes on the underside of the
- * root. The lid rides up and down by sliding its root on the field. Sourced
+ * wall is the lid's UNDERSIDE, and ONE continuous hook strip goes across the
+ * underside of the root (an owner decision, round 3, 2026-12-22). The lid rides up and down by sliding its root on the field. Sourced
  * numbers: the 3" ROOT hook patch ("keeping 3" of purchase",
  * rigs/308-compatibility-synthesis.md) and a 6" loop field for 3" of travel
  * (rigs/lbv-rallyman-pouch.md). The 3" x 3" row of
  * reference/technique-oversized-loop-fields.md is the FRONT closure, not the
- * root. The patch width is not in any source. The lid is one fixed length, so
+ * root. The FRONT patch width per column is not in any source. The lid is one fixed length, so
  * sliding the root moves the tip by the same amount: the front loop field is
  * longer than its hook by the travel (capped by the pouch front) so the front
  * closure follows the lid. The front closes with Velcro (hook strip under the
@@ -52,7 +53,7 @@ export const LID_FRONT_HOOK_ID = 'lid-front-hook';
 export const LID_FRONT_LOOP_ID = 'lid-front-loop';
 export const LID_BUNGEE_ID = 'lid-bungee';
 export const LID_BUNGEE_TAB_ID = 'lid-bungee-tab';
-/** Placement outline (on the lid) for the root hook patch, and for the front hook strip. */
+/** Placement outline (on the lid) for the root hook strip, and the prefix of the per-column front hook strips. */
 export const LID_ROOT_HOOK_MARK_ID = 'root-hook';
 export const LID_FRONT_HOOK_MARK_ID = 'front-hook';
 /** BOM row ids of the cord closure. */
@@ -74,11 +75,11 @@ export const DEFAULT_LID_FRONT_HOOK_MM = 76.2;
 /** Velcro front: loop field on the pouch front when no travel is known (hook + 1"), 4". The lid's default is hook + travel. */
 export const DEFAULT_LID_FRONT_LOOP_MM = 101.6;
 
-/** The patch stays this far inside the column pitch, mm (1/2" in all). */
+/** The front patch stays this far inside the column pitch, mm (1/2" in all). */
 const PATCH_CLEARANCE_MM = 0.5 * IN;
 /** Shock cord width used by the stacked bungee strip, mm. */
 const CORD_WIDTH_MM = 4;
-/** Below this patch width, a removable lid does not work, mm. */
+/** Below this front patch width, a Velcro front does not work, mm. */
 const MIN_PATCH_MM = 0.5 * IN;
 
 /** All mm. */
@@ -95,13 +96,13 @@ export interface RemovableLidParams {
   reach: number;
   /** 0 = none. */
   pullChannelDepth: number;
-  /** Hook patch height on the underside of the lid root. */
+  /** Hook strip height on the underside of the lid root. */
   rootHook: number;
   /** Travel the loop field adds to the hook. */
   rootTravel: number;
   /** Height of the contents above the cell tops (where the lid bend sits at the nominal position). */
   nominalRise: number;
-  /** One hook patch and loop field per column. */
+  /** Front closure count: one front patch or cord per column. The root strip and field are continuous. */
   columns: number;
   /** Column centre spacing (the cell width). */
   columnPitch: number;
@@ -129,8 +130,10 @@ export interface RemovableLidGeometry {
   lidLength: number;
   cutW: number;
   cutH: number;
-  /** min(rootHook, columnPitch - 1/2"): the patch width. */
-  patchWidth: number;
+  /** finishedWidth: the width of the continuous root hook strip and root loop field (hem fold to hem fold). */
+  rootWidth: number;
+  /** min(front hook length, columnPitch - 1/2"): the FRONT patch width per column. */
+  frontPatchWidth: number;
   /** Slide up from the nominal position: max(0, rootTravel - nominalRise). */
   travelUp: number;
   /** Slide down from the nominal position: min(nominalRise, rootTravel). */
@@ -151,7 +154,7 @@ export interface RemovableLidBomRow {
   type: 'velcro-hook' | 'velcro-loop' | 'cord' | 'webbing' | 'cord-lock';
   cutWidthMm?: number;
   cutLengthMm?: number;
-  /** Always the number of columns (one patch, field, tab or cord per column). */
+  /** The number of columns for front pieces (patch, field, tab or cord); 1 for the continuous root strip and field. */
   quantity: number;
   cutTag?: 'cut-to-net' | 'mock-derived';
   notes: string;
@@ -185,7 +188,8 @@ export function removableLidGeometry(params: RemovableLidParams): RemovableLidGe
     lidLength,
     cutW: p.finishedWidth + 2 * p.hem,
     cutH: lidLength + 2 * p.hem,
-    patchWidth: Math.max(0, Math.min(p.rootHook, p.columnPitch - PATCH_CLEARANCE_MM)),
+    rootWidth: p.finishedWidth,
+    frontPatchWidth: Math.max(0, Math.min(frontHook, p.columnPitch - PATCH_CLEARANCE_MM)),
     travelUp: Math.max(0, p.rootTravel - p.nominalRise),
     travelDown: Math.min(p.nominalRise, p.rootTravel),
     proud: p.nominalRise > p.rootTravel + 1e-9,
@@ -241,16 +245,12 @@ function buildLidPiece(p: RemovableLidParams, g: RemovableLidGeometry): Piece {
       `Pull channel: fold the ${fmtIn(p.pullChannelDepth)}" tip back on itself (180°), sew the sides, leave the channel open for a finger`));
   }
 
-  // Root hook patches on the UNDERSIDE of the root end, one per column; front hook strips under the tip, one per column.
-  for (let k = 1; k <= p.columns; k++) {
-    const xc = p.hem + (k - 0.5) * p.columnPitch;
-    paths.push(markOutline(eid, `${LID_ROOT_HOOK_MARK_ID}-${k}`, xc - g.patchWidth / 2, xc + g.patchWidth / 2, p.hem, p.hem + p.rootHook,
-      k === 1 ? 'Hook patch, underside' : undefined));
-  }
+  // ONE root hook strip on the UNDERSIDE of the root end, hem fold to hem fold; front hook strips under the tip, one per column.
+  paths.push(markOutline(eid, LID_ROOT_HOOK_MARK_ID, p.hem, p.hem + g.rootWidth, p.hem, p.hem + p.rootHook, 'Hook strip, underside'));
   if (velcro) {
     for (let k = 1; k <= p.columns; k++) {
       const xc = p.hem + (k - 0.5) * p.columnPitch;
-      paths.push(markOutline(eid, `${LID_FRONT_HOOK_MARK_ID}-${k}`, xc - g.patchWidth / 2, xc + g.patchWidth / 2, yChannel - frontHook, yChannel,
+      paths.push(markOutline(eid, `${LID_FRONT_HOOK_MARK_ID}-${k}`, xc - g.frontPatchWidth / 2, xc + g.frontPatchWidth / 2, yChannel - frontHook, yChannel,
         k === 1 ? 'Front hook, underside' : undefined));
     }
   }
@@ -276,21 +276,21 @@ function buildLidPiece(p: RemovableLidParams, g: RemovableLidGeometry): Piece {
   };
 }
 
-/** BOM rows of the lid: root hook, root loop, then the front hook and loop or the cord, tab and cord lock. One per column each. */
+/** BOM rows of the lid: root hook and root loop (one continuous strip and field), then the front hook and loop or the cord, tab and cord lock (one per column each). */
 export function removableLidBom(params: RemovableLidParams): RemovableLidBomRow[] {
   const p = effective(params);
   const g = removableLidGeometry(p);
   const n = p.columns;
   const rows: RemovableLidBomRow[] = [
     {
-      kind: 'material', id: LID_ROOT_HOOK_ID, name: 'Hook patch (lid root)', type: 'velcro-hook',
-      cutWidthMm: g.patchWidth, cutLengthMm: p.rootHook, quantity: n, cutTag: 'cut-to-net',
-      notes: 'On the underside of the lid root end, one per column; it faces the raised back wall and lands on the root loop field.',
+      kind: 'material', id: LID_ROOT_HOOK_ID, name: 'Hook strip (lid root)', type: 'velcro-hook',
+      cutWidthMm: g.rootWidth, cutLengthMm: p.rootHook, quantity: 1, cutTag: 'cut-to-net',
+      notes: 'On the underside of the lid root end, one continuous strip across the lid root; it faces the raised back wall and lands on the root loop field.',
     },
     {
       kind: 'material', id: LID_ROOT_LOOP_ID, name: 'Loop field (raised back, above the cells)', type: 'velcro-loop',
-      cutWidthMm: g.patchWidth, cutLengthMm: g.loopField, quantity: n, cutTag: 'cut-to-net',
-      notes: 'Loop field = hook patch + travel, one per column, on the inside of the raised back, from the cell-top line up. The hook on the underside of the lid root rides on it.',
+      cutWidthMm: g.rootWidth, cutLengthMm: g.loopField, quantity: 1, cutTag: 'cut-to-net',
+      notes: 'Loop field = hook strip + travel, one continuous field across the raised back, on its inside, from the cell-top line up. The hook on the underside of the lid root rides on it.',
     },
   ];
   if (p.frontClosure === 'bungee') {
@@ -314,12 +314,12 @@ export function removableLidBom(params: RemovableLidParams): RemovableLidBomRow[
     rows.push(
       {
         kind: 'material', id: LID_FRONT_HOOK_ID, name: 'Hook patch (lid tip)', type: 'velcro-hook',
-        cutWidthMm: g.patchWidth, cutLengthMm: p.frontHookLength ?? DEFAULT_LID_FRONT_HOOK_MM, quantity: n, cutTag: 'cut-to-net',
+        cutWidthMm: g.frontPatchWidth, cutLengthMm: p.frontHookLength ?? DEFAULT_LID_FRONT_HOOK_MM, quantity: n, cutTag: 'cut-to-net',
         notes: 'Underside of the lid tip, one per column; sewn before the pull channel is folded.',
       },
       {
         kind: 'material', id: LID_FRONT_LOOP_ID, name: 'Loop field (pouch front)', type: 'velcro-loop',
-        cutWidthMm: g.patchWidth, cutLengthMm: g.frontLoop, quantity: n, cutTag: 'cut-to-net',
+        cutWidthMm: g.frontPatchWidth, cutLengthMm: g.frontLoop, quantity: n, cutTag: 'cut-to-net',
         notes: 'Loop field on the pouch front, top edge at the mouth, one per column; longer than its hook by the travel it can follow, because the lid tip moves with the root.',
       },
     );
@@ -341,10 +341,10 @@ export function buildRemovableLid(params: RemovableLidParams): RemovableLidResul
 
   const pieces: Piece[] = [
     buildLidPiece(p, g),
-    strip(LID_ROOT_HOOK_ID, 'Lid root hook patch', g.patchWidth, p.rootHook, n, 'velcro-hook',
-      `Hook patch on the underside of the lid root, ${n} × ${fmtIn(g.patchWidth)}" × ${fmtIn(p.rootHook)}", one per column`),
-    strip(LID_ROOT_LOOP_ID, 'Lid root loop field (raised back, above the cells)', g.patchWidth, g.loopField, n, 'velcro-loop',
-      `Loop field on the inside of the raised back, ${n} × ${fmtIn(g.patchWidth)}" × ${fmtIn(g.loopField)}": the hook patch plus ${fmtIn(p.rootTravel)}" of travel`),
+    strip(LID_ROOT_HOOK_ID, 'Lid root hook strip', g.rootWidth, p.rootHook, 1, 'velcro-hook',
+      `One continuous hook strip across the underside of the lid root, ${fmtIn(g.rootWidth)}" × ${fmtIn(p.rootHook)}"`),
+    strip(LID_ROOT_LOOP_ID, 'Lid root loop field (raised back, above the cells)', g.rootWidth, g.loopField, 1, 'velcro-loop',
+      `One continuous loop field across the inside of the raised back, ${fmtIn(g.rootWidth)}" × ${fmtIn(g.loopField)}": the hook strip plus ${fmtIn(p.rootTravel)}" of travel`),
   ];
   if (bungee) {
     pieces.push(
@@ -355,19 +355,19 @@ export function buildRemovableLid(params: RemovableLidParams): RemovableLidResul
     );
   } else {
     pieces.push(
-      strip(LID_FRONT_HOOK_ID, 'Lid front hook (under the lid tip)', g.patchWidth, frontHook, n, 'velcro-hook',
-        `Hook strip under the lid tip, ${n} × ${fmtIn(g.patchWidth)}" × ${fmtIn(frontHook)}", one per column`),
-      strip(LID_FRONT_LOOP_ID, 'Lid front loop field (pouch front)', g.patchWidth, frontLoop, n, 'velcro-loop',
-        `Loop field on the pouch front where the lid tip lands, ${n} × ${fmtIn(g.patchWidth)}" × ${fmtIn(frontLoop)}", one per column`),
+      strip(LID_FRONT_HOOK_ID, 'Lid front hook (under the lid tip)', g.frontPatchWidth, frontHook, n, 'velcro-hook',
+        `Hook strip under the lid tip, ${n} × ${fmtIn(g.frontPatchWidth)}" × ${fmtIn(frontHook)}", one per column`),
+      strip(LID_FRONT_LOOP_ID, 'Lid front loop field (pouch front)', g.frontPatchWidth, frontLoop, n, 'velcro-loop',
+        `Loop field on the pouch front where the lid tip lands, ${n} × ${fmtIn(g.frontPatchWidth)}" × ${fmtIn(frontLoop)}", one per column`),
     );
   }
 
-  if (g.patchWidth < MIN_PATCH_MM) {
-    warnings.push(`The pouch is too small for a removable lid: the hook patch would be only ${inTxt(g.patchWidth)} wide, at least 1/2" needed.`);
+  if (!bungee && g.frontPatchWidth < MIN_PATCH_MM) {
+    warnings.push(`The pouch is too small for a removable lid: the front hook patch would be only ${inTxt(g.frontPatchWidth)} wide, at least 1/2" needed.`);
   }
   const channelTxt = p.pullChannelDepth > 0 ? ` + ${inTxt(p.pullChannelDepth)} pull channel` : '';
   warnings.push(
-    `[mock-derived] Removable lid: one hook patch and loop field per column, their ${inTxt(g.patchWidth)} width, and the lid length ` +
+    `[mock-derived] Removable lid: ${bungee ? '' : `the front patch per column (${inTxt(g.frontPatchWidth)} wide) and `}the lid length ` +
     `(${inTxt(p.rootHook)} root + ${inTxt(p.depth)} across + ${inTxt(p.down)} down + ${inTxt(p.reach)} reach${channelTxt}) ` +
     `are arithmetic, not from a sewn sample. Mock the lid over loaded ${contents}s before cutting.`,
   );
@@ -396,10 +396,10 @@ export function buildRemovableLid(params: RemovableLidParams): RemovableLidResul
   const steps: Step[] = [
     {
       id: LID_STEP_ROOT_LOOP,
-      title: 'Sew the lid loop fields on the raised back',
+      title: 'Sew the lid loop field on the raised back',
       body:
-        `Sew one ${inTxt(g.patchWidth)} × ${inTxt(g.loopField)} loop field per column on the inside of the raised back, ` +
-        `centred on the column, from the cell-top line ${inTxt(g.loopField)} up. ` +
+        `Sew the ${inTxt(g.rootWidth)} × ${inTxt(g.loopField)} loop field across the inside of the raised back, hem fold to hem fold, ` +
+        `from the cell-top line ${inTxt(g.loopField)} up. ` +
         'It sits above the cell tops and dividers; sew it while the back is still flat.',
       dependsOn: [],
       refsPieces: [LID_ROOT_LOOP_ID],
@@ -410,8 +410,8 @@ export function buildRemovableLid(params: RemovableLidParams): RemovableLidResul
       title: 'Cut and make the removable lid',
       body:
         `Cut the lid ${dim(g.cutW)} × ${dim(g.cutH)}: the cut size already has the ${inTxt(p.hem)} hems in. ` +
-        `Hem it on all four sides, then sew one ${inTxt(g.patchWidth)} × ${inTxt(p.rootHook)} hook patch per column on the UNDERSIDE of the root end ` +
-        `at the marks: that face lies against the raised back, not the ${contents}. ` +
+        `Hem it on all four sides, then sew the ${inTxt(g.rootWidth)} × ${inTxt(p.rootHook)} hook strip across the UNDERSIDE of the root end ` +
+        `at the mark: that face lies against the raised back, not the ${contents}. ` +
         (bungee
           ? 'Fold one 1" webbing tab per column in half over the lid tip and bartack it close to the edge, so a stub stands proud of the tip.'
           : `Sew one front hook strip per column under the lid tip at its marks.${channel}`),
@@ -425,7 +425,7 @@ export function buildRemovableLid(params: RemovableLidParams): RemovableLidResul
       body: bungee
         ? `Bartack both ends of one cord per column side by side on the pouch front, on the column centre ${inTxt(p.reach)} below the mouth, so the cord makes a loop. ` +
           'Thread the cord lock onto the loop before the second bartack.'
-        : `Sew one ${inTxt(g.patchWidth)} × ${inTxt(g.frontLoop)} loop field per column on the pouch front, centred on the column, its top edge at the mouth.`,
+        : `Sew one ${inTxt(g.frontPatchWidth)} × ${inTxt(g.frontLoop)} loop field per column on the pouch front, centred on the column, its top edge at the mouth.`,
       dependsOn: [],
       refsPieces: [bungee ? LID_BUNGEE_ID : LID_FRONT_LOOP_ID],
       group: 'Closure',

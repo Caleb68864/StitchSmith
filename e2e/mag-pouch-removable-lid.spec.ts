@@ -115,11 +115,15 @@ test('sewn to removable and back: the lid becomes its own piece', async ({ page 
   await expect(lid).toContainText('279.4');
   await expect(lid).toContainText('314.0');
   await expect(lid.getByRole('cell').nth(3)).toHaveText('1');
-  // Loop field = hook + travel = 6" = 152.4 mm, one per column.
+  // ONE continuous loop field across the raised back: 9" = 228.6 mm wide, hook + travel = 6" = 152.4 mm high.
   const loop = cutRow(page, 'Lid root loop field (raised back, above the cells)');
+  await expect(loop).toContainText('228.6');
   await expect(loop).toContainText('152.4');
-  await expect(loop.getByRole('cell').nth(3)).toHaveText('2');
-  await expect(cutRow(page, 'Lid root hook patch')).toHaveCount(1);
+  await expect(loop.getByRole('cell').nth(3)).toHaveText('1');
+  const rootHook = cutRow(page, 'Lid root hook strip');
+  await expect(rootHook).toHaveCount(1);
+  await expect(rootHook).toContainText('228.6');
+  await expect(rootHook.getByRole('cell').nth(3)).toHaveText('1');
   // The front Velcro belongs to the lid component, not to the generator's own hook and loop strips.
   await expect(cutRow(page, 'Lid front hook (under the lid tip)')).toHaveCount(1);
   // The lid tip moves with the root, so the front loop is hook + travel, capped by the 3.7375" pouch front: 94.9 mm.
@@ -139,7 +143,7 @@ test('sewn to removable and back: the lid becomes its own piece', async ({ page 
   await expect(warnings).toContainText('the magazine is drawn from the front and sides, not from behind');
   const stepsBox = page.locator('details').filter({ hasText: 'Assembly Instructions' });
   await stepsBox.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
-  await expect(stepsBox).toContainText('Sew the lid loop fields on the raised back');
+  await expect(stepsBox).toContainText('Sew the lid loop field on the raised back');
   await expect(stepsBox).toContainText('Sew the lid loop fields on the pouch front');
   await expect(stepsBox).toContainText('Fit the removable lid');
   await expect(stepsBox).toContainText('0.99" up and 2.01" down');

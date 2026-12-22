@@ -45,17 +45,19 @@ describe('removableLidGeometry', () => {
     expect(g.lidLength).toBeCloseTo(mm(10.3625), 6);
     expect(g.cutW).toBeCloseTo(279.4, 6); // 9 + 2 = 11"
     expect(g.cutH).toBeCloseTo(314.0075, 4); // 10.3625 + 2 = 12.3625"
-    expect(g.patchWidth).toBeCloseTo(76.2, 6);
+    expect(g.rootWidth).toBeCloseTo(228.6, 6); // the finished width, 9"
+    expect(g.frontPatchWidth).toBeCloseTo(76.2, 6);
     expect(g.travelUp).toBeCloseTo(mm(0.9875), 6);
     expect(g.travelDown).toBeCloseTo(mm(2.0125), 6);
     expect(g.proud).toBe(false);
   });
-  it('C: a 3.5" magazine over 3" of travel is proud, and the patch stays 1/2" inside the pitch', () => {
+  it('C: a 3.5" magazine over 3" of travel is proud, the root strip spans the lid and the front patch stays 1/2" inside the pitch', () => {
     const g = removableLidGeometry(C);
     expect(g.over).toBeCloseTo(mm(8.65), 6);
     expect(g.cutW).toBeCloseTo(120.65, 6);
     expect(g.cutH).toBeCloseTo(346.71, 4); // 3 + 8.65 + 2 = 13.65"
-    expect(g.patchWidth).toBeCloseTo(57.15, 6); // min(3, 2.75 - 0.5)
+    expect(g.rootWidth).toBeCloseTo(69.85, 6);
+    expect(g.frontPatchWidth).toBeCloseTo(57.15, 6); // min(3, 2.75 - 0.5)
     expect(g.travelUp).toBe(0);
     expect(g.travelDown).toBeCloseTo(76.2, 6); // min(3.5, 3)
     expect(g.proud).toBe(true);
@@ -72,15 +74,17 @@ describe('removableLidGeometry', () => {
     expect(h.backRise).toBeCloseTo(mm(5), 6);
     expect(h.lidLength).toBeCloseTo(mm(10.65), 6);
     expect(h.cutH).toBeCloseTo(321.31, 4); // 12.65"
-    expect(h.patchWidth).toBeCloseTo(50.8, 6);
+    expect(h.rootWidth).toBeCloseTo(69.85, 6);
+    expect(h.frontPatchWidth).toBeCloseTo(57.15, 6); // no longer follows the root hook
   });
-  it('D: two deep, the patch is held to the 3.4" pitch less 1/2"', () => {
+  it('D: two deep, the front patch is held to the 3.4" pitch less 1/2"', () => {
     const g = removableLidGeometry(D);
     expect(g.over).toBeCloseTo(mm(8.3375), 6);
     expect(g.lidLength).toBeCloseTo(mm(11.3375), 6);
     expect(g.cutW).toBeCloseTo(223.52, 6); // 6.8 + 2 = 8.8"
     expect(g.cutH).toBeCloseTo(338.7725, 4);
-    expect(g.patchWidth).toBeCloseTo(73.66, 6); // 2.9"
+    expect(g.rootWidth).toBeCloseTo(172.72, 6); // 6.8"
+    expect(g.frontPatchWidth).toBeCloseTo(73.66, 6); // 2.9"
   });
   it('props: the slide stays inside the travel and the back rise is always hook + travel', () => {
     for (let hookIn = 1; hookIn <= 6; hookIn++) {
@@ -119,15 +123,12 @@ describe('buildRemovableLid pieces', () => {
     expect(size(lid)[0]).toBeCloseTo(279.4, 4);
     expect(size(lid)[1]).toBeCloseTo(314.0075, 4);
   });
-  it('A: a hook mark per column on the underside of the root end, patch width wide, centred on its column', () => {
+  it('A: ONE hook mark on the underside of the root end, hem fold to hem fold', () => {
     const marks = lid.paths.filter((p) => p.id.startsWith('root-hook'));
-    expect(marks.map((m) => m.id)).toEqual(['root-hook-1', 'root-hook-2']);
-    expect(marks[0].label).toBe('Hook patch, underside');
-    expect(marks[1].label).toBeUndefined();
+    expect(marks.map((m) => m.id)).toEqual(['root-hook']);
+    expect(marks[0].label).toBe('Hook strip, underside');
     const b1 = box(marks[0]);
-    expect([b1.x0, b1.x1, b1.y0, b1.y1].map((v) => +v.toFixed(4))).toEqual([44.45, 120.65, 25.4, 101.6]);
-    const b2 = box(marks[1]);
-    expect((b2.x0 + b2.x1) / 2).toBeCloseTo(196.85, 4);
+    expect([b1.x0, b1.x1, b1.y0, b1.y1].map((v) => +v.toFixed(4))).toEqual([25.4, 254, 25.4, 101.6]);
     expect(marks.every((m) => m.edges.every((e) => e.role === 'notch'))).toBe(true);
   });
   it('A: a front hook outline per column under the lid tip, above the pull channel fold', () => {
@@ -151,17 +152,18 @@ describe('buildRemovableLid pieces', () => {
   it('A: root and front Velcro pieces, no cord', () => {
     expect(r.pieces.map((p) => p.id)).toEqual([LID_PIECE_ID, LID_ROOT_HOOK_ID, LID_ROOT_LOOP_ID, LID_FRONT_HOOK_ID, LID_FRONT_LOOP_ID]);
     const expected: [string, string, number, number][] = [
-      [LID_ROOT_HOOK_ID, 'velcro-hook', 76.2, 76.2],
-      [LID_ROOT_LOOP_ID, 'velcro-loop', 76.2, 152.4],
+      [LID_ROOT_HOOK_ID, 'velcro-hook', 228.6, 76.2],
+      [LID_ROOT_LOOP_ID, 'velcro-loop', 228.6, 152.4],
       [LID_FRONT_HOOK_ID, 'velcro-hook', 76.2, 76.2],
       [LID_FRONT_LOOP_ID, 'velcro-loop', 76.2, 152.4], // default front loop = hook + travel
     ];
     for (const [id, material, w, h] of expected) {
       const p = byId(r.pieces, id);
-      expect([p.quantity, p.materialId], id).toEqual([2, material]);
+      expect([p.quantity, p.materialId], id).toEqual([id.startsWith('lid-root') ? 1 : 2, material]);
       expect(size(p)[0], id).toBeCloseTo(w, 6);
       expect(size(p)[1], id).toBeCloseTo(h, 6);
     }
+    expect(byId(r.pieces, LID_ROOT_HOOK_ID).name).toBe('Lid root hook strip');
     expect(byId(r.pieces, LID_ROOT_LOOP_ID).name).toBe('Lid root loop field (raised back, above the cells)');
     expect(byId(r.pieces, LID_FRONT_HOOK_ID).name).toBe('Lid front hook (under the lid tip)');
     expect(byId(r.pieces, LID_FRONT_LOOP_ID).name).toBe('Lid front loop field (pouch front)');
@@ -189,15 +191,15 @@ describe('steps', () => {
   });
   it('root loop step: on the raised back, above the cells, no interior loop sentence', () => {
     expect(body(LID_STEP_ROOT_LOOP)).toBe(
-      'Sew one 3" × 6" loop field per column on the inside of the raised back, centred on the column, from the cell-top line 6" up. ' +
+      'Sew the 9" × 6" loop field across the inside of the raised back, hem fold to hem fold, from the cell-top line 6" up. ' +
       'It sits above the cell tops and dividers; sew it while the back is still flat.',
     );
     expect(body(LID_STEP_ROOT_LOOP)).not.toContain('interior loop strips');
   });
-  it('make step: underside of the root, front hook, pull channel, one per column', () => {
+  it('make step: underside of the root, front hook per column, pull channel', () => {
     const b = body(LID_STEP_MAKE);
     expect(b).toContain('Cut the lid 279.4 mm (11") × 314 mm (12.36")');
-    expect(b).toContain('sew one 3" × 3" hook patch per column on the UNDERSIDE of the root end at the marks');
+    expect(b).toContain('sew the 9" × 3" hook strip across the UNDERSIDE of the root end at the mark: that face lies against the raised back, not the magazine');
     expect(b).toContain('Sew one front hook strip per column under the lid tip at its marks.');
     expect(b).toContain('Fold the tip back 1.5" and stitch across to make the pull channel.');
     expect(b).not.toContain('Make 2');
@@ -222,10 +224,15 @@ describe('warnings', () => {
     const w = buildRemovableLid({ ...A, contents: 'magazine' }).warnings;
     expect(w).toHaveLength(1);
     expect(w[0]).toBe(
-      '[mock-derived] Removable lid: one hook patch and loop field per column, their 3" width, and the lid length ' +
+      '[mock-derived] Removable lid: the front patch per column (3" wide) and the lid length ' +
       '(3" root + 1.35" across + 2.01" down + 2.5" reach + 1.5" pull channel) are arithmetic, not from a sewn sample. Mock the lid over loaded magazines before cutting.',
     );
     expect(w.some((x) => x.includes('cut to'))).toBe(false);
+  });
+  it('a cord front has no front patch clause', () => {
+    const w = buildRemovableLid({ ...A, frontClosure: 'bungee', contents: 'magazine' }).warnings;
+    expect(w.filter((x) => x.startsWith('[mock-derived] Removable lid: the lid length ('))).toHaveLength(1);
+    expect(w.some((x) => x.includes('front patch'))).toBe(false);
   });
   it('C: the proud warning names the rise, the travel and the overhang', () => {
     const w = buildRemovableLid(C).warnings;
@@ -283,19 +290,25 @@ describe('bungee front and BOM', () => {
   it('BOM rows: Velcro front', () => {
     const rows = removableLidBom(A);
     expect(rows.map((x) => x.id)).toEqual(['lid-root-hook', 'lid-root-loop', 'lid-front-hook', 'lid-front-loop']);
-    expect(rows.every((x) => x.quantity === 2 && x.kind === 'material')).toBe(true);
+    expect(rows.map((x) => x.quantity)).toEqual([1, 1, 2, 2]);
+    expect(rows.every((x) => x.kind === 'material')).toBe(true);
+    expect(rows[0].cutWidthMm).toBeCloseTo(228.6, 6);
+    expect(rows[1].cutWidthMm).toBeCloseTo(228.6, 6);
+    expect(rows[2].cutWidthMm).toBeCloseTo(76.2, 6);
     expect(rows[0].cutLengthMm).toBeCloseTo(76.2, 6);
     expect(rows[1].cutLengthMm).toBeCloseTo(152.4, 6);
     expect(rows[2].cutLengthMm).toBeCloseTo(76.2, 6);
     expect(rows[3].cutLengthMm).toBeCloseTo(152.4, 6);
     expect(rows[0].notes).toContain('underside of the lid root');
+    expect(rows[0].notes).toContain('one continuous strip across the lid root');
     expect(rows[1].notes).toContain('raised back');
+    expect(rows[1].notes).toContain('one continuous field across the raised back');
     expect(buildRemovableLid(A).bom).toEqual(rows);
   });
   it('BOM rows: cord, tab and cord lock', () => {
     const rows = removableLidBom(B);
     expect(rows.map((x) => x.id)).toEqual(['lid-root-hook', 'lid-root-loop', 'lid-bungee-cord', 'lid-bungee-tab-webbing', 'lid-cord-lock']);
-    expect(rows.every((x) => x.quantity === 2)).toBe(true);
+    expect(rows.map((x) => x.quantity)).toEqual([1, 1, 2, 2, 2]);
     expect(rows[4].kind).toBe('hardware');
     expect(rows[2].cutTag).toBe('mock-derived');
     expect(rows[3].cutLengthMm).toBeCloseTo(88.9, 6);

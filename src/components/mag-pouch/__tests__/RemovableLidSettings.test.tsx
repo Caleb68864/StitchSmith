@@ -25,7 +25,7 @@ describe('RetentionSection: lid style', () => {
     render(<RetentionSection inputs={inputs(CARD)} errors={{}} onChange={onChange} />);
     const sel = screen.getByLabelText('Lid style') as HTMLSelectElement;
     expect(sel.value).toBe('sewn');
-    expect(screen.queryByLabelText(/Root hook patch/)).toBeNull();
+    expect(screen.queryByLabelText(/Root hook strip/)).toBeNull();
     fireEvent.change(sel, { target: { value: 'removable' } });
     expect(onChange).toHaveBeenCalledWith({ lid_style: 'removable', loop_length: undefined });
   });
@@ -33,12 +33,12 @@ describe('RetentionSection: lid style', () => {
   it('removable shows the three extra fields; the shock cord hides hook and loop length', () => {
     const { rerender } = render(<RetentionSection inputs={inputs({ ...CARD, lid_style: 'removable' })} errors={{}} onChange={vi.fn()} />);
     expect(screen.getByLabelText('Lid front closure')).toBeTruthy();
-    expect((screen.getByLabelText(/Root hook patch/) as HTMLInputElement).value).toBe('3');
+    expect((screen.getByLabelText(/Root hook strip/) as HTMLInputElement).value).toBe('3');
     expect((screen.getByLabelText(/Lid travel/) as HTMLInputElement).value).toBe('3');
     expect(document.getElementById('hook-length')).not.toBeNull();
     expect(document.getElementById('loop-length')).not.toBeNull();
-    expect(screen.getByText("One separate lid across all cells. The back stands taller (hook + travel above the cell tops) and carries a loop field per column; the lid's root hook rides on it, so one lid fits short and long magazines.")).toBeTruthy();
-    expect(screen.getByText('Hook patch on the underside of the lid root. 3" of purchase (vault: rigs/308-compatibility-synthesis.md).')).toBeTruthy();
+    expect(screen.getByText("One separate lid across all cells. The back stands taller (hook + travel above the cell tops) and carries one loop field across its inside; the lid's root hook strip rides on it, so one lid fits short and long magazines.")).toBeTruthy();
+    expect(screen.getByText('Height of the hook strip across the underside of the lid root. 3" of purchase (vault: .308 compatibility synthesis).')).toBeTruthy();
     expect(screen.getByText('Loop field = hook + travel: a 6" field for 3" of travel (vault: LBV Rallyman pouch). The back grows by the same amount.')).toBeTruthy();
     rerender(<RetentionSection inputs={inputs({ ...CARD, lid_style: 'removable', lid_front_closure: 'bungee' })} errors={{}} onChange={vi.fn()} />);
     expect(document.getElementById('hook-length')).toBeNull();

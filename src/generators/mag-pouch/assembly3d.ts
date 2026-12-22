@@ -77,7 +77,7 @@ function lidPlacement(r: ResolvedMagPouch): PiecePlacement {
   };
 }
 
-/** `lid root k`: the hook patch centre on the lid to the same height on the back's loop field, in the centre of column k (1-based). */
+/** `lid root k`: a sample seam along the one continuous root hook strip, at its centre height on the lid to the same height on the back's loop field, in the centre of column k (1-based). Drawing only. */
 function lidRootSeam(r: ResolvedMagPouch, k: number, backId: string): SeamSpec {
   const p = toRemovableLidParams(r);
   const backHem = inToMm(r.backHemIn);
@@ -247,7 +247,7 @@ export function oneDeepFoldSeams(r: ResolvedMagPouch): SeamSpec[] {
     }
     const lidGeo = hasRemovableLid(r) ? lidGeometry(r) : null;
     if (lidGeo) {
-      // The one lid: each column's hook patch to its loop field on the raised back.
+      // The one lid: sample seams along the continuous root hook strip to the loop field on the raised back, one per column.
       for (let k = 1; k <= cells; k++) seams.push(lidRootSeam(r, k, 'back'));
     }
     if (r.hasFlap) {
