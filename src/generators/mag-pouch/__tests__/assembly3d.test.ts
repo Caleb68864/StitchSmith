@@ -36,7 +36,8 @@ describe('magPouchStackedAssembly', () => {
     }
     expect(asm.pins.length).toBe(3);
     expect(asm.pins.every((p) => p.pieceId === 'back')).toBe(true);
-    expect(asm.solids?.length).toBe(1);
+    // One magazine only: no second-magazine collider (see the module comment).
+    expect('solids' in asm).toBe(false);
   });
 
   it('returns null for a one-deep card', () => {

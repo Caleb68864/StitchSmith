@@ -3,10 +3,17 @@
  * the hemmed back round a magazine standing flat side out in column 1, and the
  * column-1 front pouch sewn over it. Shares its seams with the micro rig via
  * `stackedCellAssembly`. One-deep cards are assembled by the page itself.
+ *
+ * The viewer holds one magazine (the rear one). The engine's second-magazine
+ * collider is left out here on purpose: two rigid boxes cannot show the bowing
+ * that lets a real front pouch close, so with it the seam gap reads 3.5 to
+ * 4.3 mm on a .308 card at every legal wrap allowance, which says nothing
+ * about the wrap. The front pouch is drawn empty and the wrap stays
+ * mock-derived (docs/decisions.md, 2026-12-21).
  */
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { PiecePlacement } from '../../lib/fold-engine/index.js';
-import type { SeamSpec, PinSpec, Solid } from '../../lib/cloth-engine/index.js';
+import type { SeamSpec, PinSpec } from '../../lib/cloth-engine/index.js';
 import {
   stackedCellAssembly, stackedBackGeometry, REAR_POUCH_ID, FRONT_POUCH_ID, STACK_BACK_ID,
 } from '../../lib/pouch-engine/index.js';
@@ -18,7 +25,6 @@ export interface MagPouchStackedAssembly {
   object: StackedAssemblyParts['object'];
   placements: Record<string, PiecePlacement>;
   seams: SeamSpec[];
-  solids?: Solid[];
   /** The back is held by its top strip and side hems so it can bow behind the magazines. */
   pins: PinSpec[];
 }
@@ -55,7 +61,6 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
     object: parts.object,
     placements,
     seams: [...parts.rearSideSeams, ...parts.rearBottomSeams, ...parts.frontSeams],
-    ...(parts.solids ? { solids: parts.solids } : {}),
     pins: [
       { pieceId: STACK_BACK_ID, rect: { x0: 0, y0: 0, x1: g.cutW, y1: Math.max(0, g.mouthY - 6) } },
       { pieceId: STACK_BACK_ID, rect: { x0: 0, y0: 0, x1: Math.max(0, g.x0 - 4), y1: g.cutH } },

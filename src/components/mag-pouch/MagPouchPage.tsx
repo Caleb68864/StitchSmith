@@ -263,7 +263,6 @@ export function MagPouchPage({ project, updateInputs, resetProject, importProjec
               placements={stackedAssembly ? stackedAssembly.placements : foldPlacements}
               seams={stackedAssembly ? stackedAssembly.seams : foldSeams}
               pins={stackedAssembly?.pins}
-              solids={stackedAssembly?.solids}
               initialSimulate
               height={560}
             />
