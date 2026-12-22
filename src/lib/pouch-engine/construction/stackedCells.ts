@@ -146,6 +146,12 @@ export interface StackedBackParams {
   heightAbovePouch: number;
   /** Single-fold hem on all four edges. */
   backHem: number;
+  /**
+   * A lid over the stacked pair: the back continued upward (mm). `length` is the whole lid from the
+   * finished top edge to its tip; `climb` is how far it climbs behind the standing magazines, `depth`
+   * the stack depth it crosses. Absent or length 0: no lid.
+   */
+  lid?: { length: number; pullChannelDepth: number; climb: number; depth: number };
 }
 export interface StackedBackGeometry {
   finishedW: number;
@@ -158,19 +164,23 @@ export interface StackedBackGeometry {
   mouthY: number;
   /** y of the cell bottom (the bottom hem fold). = backHem + finishedH */
   bottomY: number;
+  /** y of the lid fold on the back panel, or null without a lid. = backHem + lid length */
+  lidFoldY: number | null;
 }
 
 export function stackedBackGeometry(p: StackedBackParams): StackedBackGeometry {
   const finishedW = p.cellCount * p.rearCellWidth;
   const finishedH = p.heightAbovePouch + p.pouchHeight;
+  const lidLen = p.lid && p.lid.length > 0 ? p.lid.length : 0;
   return {
     finishedW,
     finishedH,
     cutW: finishedW + 2 * p.backHem,
-    cutH: finishedH + 2 * p.backHem,
+    cutH: finishedH + 2 * p.backHem + lidLen,
     x0: p.backHem,
-    mouthY: p.backHem + p.heightAbovePouch,
-    bottomY: p.backHem + finishedH,
+    mouthY: p.backHem + lidLen + p.heightAbovePouch,
+    bottomY: p.backHem + lidLen + finishedH,
+    lidFoldY: lidLen > 0 ? p.backHem + lidLen : null,
   };
 }
 
@@ -178,6 +188,7 @@ export function buildStackedBackPanel(p: StackedBackParams): Piece {
   const g = stackedBackGeometry(p);
   const eid = makeEdgeIdGen(STACK_BACK_ID);
   const { cutW: w, cutH: h } = g;
+  const lid = p.lid && p.lid.length > 0 ? p.lid : null;
   const { path: outline, ids } = rectCut(eid, w, h);
   const hemLabel = `${fmtIn(p.backHem)}" hem — mark at ${fmtIn(2 * p.backHem)}", fold raw edge to the mark`;
   const resolved = resolveHem({ depth: p.backHem });
@@ -189,8 +200,26 @@ export function buildStackedBackPanel(p: StackedBackParams): Piece {
     hemFold(eid, hem, [{ x: p.backHem, y: 0 }, { x: p.backHem, y: h }], { x: -1, y: 0 }, 'hem-left'),
     hemFold(eid, hem, [{ x: w - p.backHem, y: 0 }, { x: w - p.backHem, y: h }], { x: 1, y: 0 }, 'hem-right'),
     line(eid, 'notch', 'pouch-mouth', g.x0, g.mouthY, g.x0 + g.finishedW, g.mouthY,
-      `Rear pouch mouth: ${fmtIn(p.heightAbovePouch)}" below the finished top. Placement line, do not sew across it`),
+      `Rear pouch mouth: ${fmtIn(p.heightAbovePouch)}" below the ${lid ? 'lid fold' : 'finished top'}. Placement line, do not sew across it`),
   ];
+  if (lid && g.lidFoldY !== null) {
+    const foldY = g.lidFoldY;
+    const climb = lid.climb > 0.5 ? lid.climb : 0;
+    // With no climb the back already reaches the magazine tops, so the lid fold is itself the corner.
+    paths.push(line(eid, 'fold', 'lid-fold', 0, foldY, w, foldY,
+      climb > 0 ? 'Lid fold (0°): the lid continues behind the magazines' : 'Lid crease over the top (90°)'));
+    if (lid.pullChannelDepth > 0 && lid.pullChannelDepth < lid.length) {
+      const yChannel = p.backHem + lid.pullChannelDepth;
+      paths.push(line(eid, 'fold', 'pull-channel-fold', 0, yChannel, w, yChannel,
+        `Pull channel: fold the ${fmtIn(lid.pullChannelDepth)}" tip back on itself (180°), sew the sides, leave the channel open for a finger`));
+    }
+    if (lid.climb + lid.depth < lid.length) {
+      const yTop = foldY - climb;
+      const yFront = yTop - lid.depth;
+      if (climb > 0) paths.push(line(eid, 'fold', 'lid-crease-top', 0, yTop, w, yTop, 'Lid crease over the top (90°)'));
+      paths.push(line(eid, 'fold', 'lid-crease-front', 0, yFront, w, yFront, 'Lid crease down the face (90°)'));
+    }
+  }
   for (let k = 1; k < p.cellCount; k++) {
     const x = g.x0 + k * p.rearCellWidth;
     paths.push(line(eid, 'stitch', `division-${k}`, x, g.mouthY, x, g.bottomY,
@@ -201,7 +230,7 @@ export function buildStackedBackPanel(p: StackedBackParams): Piece {
   for (const id of ids) seamAllowances[id] = 0;
   return {
     id: STACK_BACK_ID,
-    name: 'Back panel (stacked cells)',
+    name: lid ? 'Back panel + lid (stacked cells)' : 'Back panel (stacked cells)',
     mirror: false,
     quantity: 1,
     paths,
@@ -210,7 +239,7 @@ export function buildStackedBackPanel(p: StackedBackParams): Piece {
       { kind: 'grain', label: 'grain', point: { x: w / 2, y: h / 2 }, angle: 90 },
       {
         kind: 'label',
-        label: `Back: cut ${dim(w)} × ${dim(h)}; finished ${dim(g.finishedW)} × ${dim(g.finishedH)} (hems included); rear pouch mouth ${fmtIn(p.heightAbovePouch)}" below the top`,
+        label: `Back: cut ${dim(w)} × ${dim(h)}; finished ${dim(g.finishedW)} × ${dim(g.finishedH)} (hems included); rear pouch mouth ${fmtIn(p.heightAbovePouch)}" below the ${lid ? 'lid fold' : 'top'}${lid ? `; lid ${fmtIn(lid.length)}"` : ''}`,
         point: { x: w / 2, y: h / 2 },
       },
     ],

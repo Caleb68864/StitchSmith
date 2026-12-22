@@ -113,6 +113,52 @@ describe('stacked back panel', () => {
   });
 });
 
+describe('stacked back panel with a lid', () => {
+  // .308: back above pouch 1", stack depth 2.325", exposed 2.0125", climb 1.0125", channel 1.5", lid 9.35".
+  const lid = { length: 9.35 * IN, pullChannelDepth: 1.5 * IN, climb: 1.0125 * IN, depth: 2.325 * IN };
+  const bp = { cellCount: 2, rearCellWidth: 3.4 * IN, pouchHeight: 3.7375 * IN, heightAbovePouch: 1 * IN, backHem: 1 * IN, lid };
+  const lines = (piece: ReturnType<typeof buildStackedBackPanel>) => Object.fromEntries(piece.paths.filter((p) => /^(lid|pull)/.test(p.id)).map((p) => [p.id, p]));
+  it('geometry moves down by the lid', () => {
+    const g = stackedBackGeometry(bp);
+    expect(g.cutH).toBeCloseTo(408.6225, 3);
+    expect(g.mouthY).toBeCloseTo(288.29, 3);
+    expect(g.bottomY).toBeCloseTo(383.2225, 3);
+    expect(g.lidFoldY).toBeCloseTo(262.89, 3);
+  });
+  it('fold lines', () => {
+    const piece = buildStackedBackPanel(bp);
+    expect(piece.name).toBe('Back panel + lid (stacked cells)');
+    const l = lines(piece);
+    expect(l['pull-channel-fold'].edges[0].start.y).toBeCloseTo(63.5, 3);
+    expect(l['lid-crease-front'].edges[0].start.y).toBeCloseTo(178.1175, 3);
+    expect(l['lid-crease-top'].edges[0].start.y).toBeCloseTo(237.1725, 3);
+    expect(l['lid-fold'].edges[0].start.y).toBeCloseTo(262.89, 3);
+    expect(l['lid-fold'].label).toContain('(0°)');
+    expect(l['lid-fold'].edges[0].end.x).toBeCloseTo(223.52, 3);
+    expect(piece.paths.find((p) => p.id === 'pouch-mouth')!.edges[0].start.y).toBeCloseTo(288.29, 3);
+    const div = piece.paths.find((p) => p.id === 'division-1')!.edges[0];
+    expect(div.start.y).toBeCloseTo(288.29, 3);
+    expect(div.end.y).toBeCloseTo(383.2225, 3);
+    expect(div.start.x).toBeCloseTo(111.76, 3);
+  });
+  it('no climb: the lid fold is the corner and there is no top crease', () => {
+    const piece = buildStackedBackPanel({ ...bp, lid: { length: 8.3375 * IN, pullChannelDepth: 1.5 * IN, climb: 0, depth: 2.325 * IN } });
+    const l = lines(piece);
+    expect(l['lid-crease-top']).toBeUndefined();
+    expect(l['lid-fold'].label).toContain('(90°)');
+    expect(l['lid-crease-front'].edges[0].start.y).toBeCloseTo(178.1175, 3);
+  });
+  it('no lid, or a zero-length lid, is the plain back', () => {
+    const plain = { ...bp, lid: undefined };
+    expect(stackedBackGeometry(plain).cutH / IN).toBeCloseTo(6.7375, 4);
+    expect(stackedBackGeometry(plain).lidFoldY).toBeNull();
+    const zero = buildStackedBackPanel({ ...bp, lid: { ...lid, length: 0 } });
+    expect(zero.name).toBe('Back panel (stacked cells)');
+    expect(zero.paths.some((p) => p.id.startsWith('lid-'))).toBe(false);
+    expect(buildStackedBackPanel(plain).paths.some((p) => p.id.startsWith('lid-') || p.id === 'pull-channel-fold')).toBe(false);
+  });
+});
+
 describe('stackedCardStacks', () => {
   it('totals', () => {
     const s = stackedCardStacks({ cellCount: 2, backHem: IN });

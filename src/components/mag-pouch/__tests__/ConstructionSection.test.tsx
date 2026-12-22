@@ -80,11 +80,21 @@ describe('ConstructionSection', () => {
     expect(b).toHaveProperty('face_pals', undefined);
   });
 
-  it('switching to two deep clears the span, forces cradles and moves a lid to bungee', () => {
+  it('switching to two deep clears the span, forces cradles and keeps a lid', () => {
     const onChange = vi.fn();
     render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', retention: 'flap_velcro', cell_span: 3 })} errors={{}} onChange={onChange} />);
     fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '2' } });
-    expect(onChange).toHaveBeenCalledWith({ cells_deep: 2, cell_span: undefined, bottom_style: 'cradle', retention: 'open_top_bungee' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const a = onChange.mock.calls[0][0];
+    expect('retention' in a).toBe(false);
+    expect(a).toMatchObject({ cells_deep: 2, cell_span: undefined, bottom_style: 'cradle' });
+  });
+
+  it('switching to two deep moves a Kydex wedge to bungee', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', retention: 'kydex_wedge' })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '2' } });
+    expect(onChange.mock.calls[0][0]).toHaveProperty('retention', 'open_top_bungee');
   });
 
   it('switching to two deep keeps an allowed retention', () => {
@@ -146,14 +156,18 @@ describe('ConstructionSection', () => {
 });
 
 describe('RetentionSection — two deep', () => {
-  it('disables the lid options two deep and leaves them enabled one deep', () => {
+  it('enables the lid options and disables only the Kydex wedge two deep', () => {
     const { rerender } = render(
       <RetentionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })} errors={{}} onChange={vi.fn()} />,
     );
-    expect((screen.getByRole('option', { name: 'Lid + Velcro' }) as HTMLOptionElement).disabled).toBe(true);
-    expect((screen.getByRole('option', { name: 'Open top + bungee' }) as HTMLOptionElement).disabled).toBe(false);
+    const opt = (name: string) => (screen.getByRole('option', { name }) as HTMLOptionElement).disabled;
+    expect(opt('Lid + Velcro')).toBe(false);
+    expect(opt('Lid + snap')).toBe(false);
+    expect(opt('Lid + side-release buckle')).toBe(false);
+    expect(opt('Open top + bungee')).toBe(false);
+    expect(opt('Open top + Kydex wedge')).toBe(true);
     rerender(<RetentionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 1, retention: 'velcro_dot' })} errors={{}} onChange={vi.fn()} />);
-    expect((screen.getByRole('option', { name: 'Lid + Velcro' }) as HTMLOptionElement).disabled).toBe(false);
+    expect(opt('Open top + Kydex wedge')).toBe(false);
   });
 });
 

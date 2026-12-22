@@ -235,7 +235,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       puckerPerSideIn: undefined,
       pouchHeightIn: r.pouchHeightIn,
       exposedHeightIn: r.exposedHeightIn,
-      flapLengthIn: 0,
+      flapLengthIn: r.flapLengthIn,
       palsRows: built.palsRows,
       maxLayers: Math.max(8, layerBudget(stackedStacks(r)).max),
       caliberLocked: r.retention === 'open_top_bungee',

@@ -62,7 +62,10 @@ const VALID_CONSTRUCTION: ReadonlySet<MagPouchConstruction> = new Set(['folded_t
 const VALID_RETENTION: ReadonlySet<RetentionStyle> = new Set([
   'flap_velcro', 'flap_snap', 'flap_fastex', 'open_top_bungee', 'velcro_dot', 'kydex_wedge', 'none',
 ]);
-const TWO_DEEP_RETENTION: ReadonlySet<RetentionStyle> = new Set(['open_top_bungee', 'velcro_dot', 'none']);
+/** Retention styles a two-deep card accepts: a lid over the stacked pair, bungee, Velcro dot or none. */
+export const TWO_DEEP_RETENTION: ReadonlySet<RetentionStyle> = new Set([
+  'flap_velcro', 'flap_snap', 'flap_fastex', 'open_top_bungee', 'velcro_dot', 'none',
+]);
 const VALID_BOTTOM: ReadonlySet<BottomStyle> = new Set(['cradle', 'pleat', 'open']);
 
 /** Maximum cells on one card — beyond this the card is a placard, not a pouch. */
@@ -169,7 +172,7 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
       errors['bottom_style'] = 'Two-deep cells need cradle bottoms: the cradle is the depth stop and the bungee anchor.';
     }
     if (VALID_RETENTION.has(inputs.retention) && !TWO_DEEP_RETENTION.has(inputs.retention)) {
-      errors['retention'] = 'Two-deep cells are sourced with bungee or Velcro-dot retention only; a lid or a Kydex wedge over a stacked pair is not in the source build. Pick bungee, Velcro dot or none.';
+      errors['retention'] = 'A Kydex wedge over a stacked pair is not in the source build. Pick a lid, bungee, Velcro dot or none.';
     }
   }
 

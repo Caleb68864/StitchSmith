@@ -46,6 +46,7 @@ export const SC_STEP_PREP = 'sc-pouch-prep';
 export const SC_STEP_REAR = 'sc-rear-pouch';
 export const SC_STEP_FRONT = 'sc-front-pouches';
 export const SC_STEP_CRADLES = 'sc-cradles';
+export const SC_STEP_LID = 'sc-lid';
 
 const IN = 25.4;
 
@@ -97,6 +98,13 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
       `The back stands ${inTxt(above)} above the mouth but only ${inTxt(s.exposedHeight)} of magazine stands proud: the back covers the rear magazine's grab. Lower the back or lower the coverage.`,
     );
   }
+  if (r.hasFlap && r.flapLengthIn > 0) {
+    const channel = r.pullChannelDepthIn > 0 ? `, ${inTxt(r.pullChannelDepthIn)} pull channel` : '';
+    w.push(
+      `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${inTxt(r.lidClimbIn)} up, ${inTxt(s.stackDepth)} across both magazines, ${inTxt(s.exposedHeight)} down, ${inTxt(r.closureOverlapIn)} lap${channel}); ` +
+        'a sewn stack measures fatter than the sum and no vault note gives a lid over a stacked pair. Mock it over two loaded magazines before cutting.',
+    );
+  }
   return w;
 }
 
@@ -144,6 +152,17 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     dotStep = retention.steps.find((st) => st.id === 'retention-velcro-dot');
   }
 
+  let lidVelcroPieces: Piece[] = [];
+  if (r.retention === 'flap_velcro') {
+    const retention = buildRetention({ style: 'flap_velcro', hookLength_mm: inToMm(r.hookLengthIn), loopLength_mm: inToMm(r.loopLengthIn), cellCount: n, cellHeight_mm: pouchHeightMm });
+    warnings.push(...retention.warnings);
+    // One hook under the lid and one loop field on each front pouch face, per column.
+    lidVelcroPieces = retention.pieces
+      .filter((p) => p.id === 'velcro-hook' || p.id === 'velcro-loop')
+      .map((p) => ({ ...p, quantity: n }));
+    pieces.push(...lidVelcroPieces);
+  }
+
   const attach = buildAttachment({
     style: inputs.attachment,
     finishedHeight_mm: inToMm(r.backHeightIn),
@@ -164,6 +183,8 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
   const rear = inTxt(s.rearCellWidth);
   const hem = inTxt(r.backHemIn);
   const above = inTxt(r.backHeightAbovePouchIn);
+  const lidFold = r.hasFlap && r.flapLengthIn > 0;
+  const topEdge = lidFold ? 'lid fold line' : 'finished top edge';
   const steps: Step[] = [];
 
   steps.push({
@@ -186,8 +207,8 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     title: `Hem the back panel ${hem} on all four sides`,
     body:
       `Mark at ${inTxt(2 * r.backHemIn)} (twice the hem) and fold the raw edge to the mark on every side. ` +
-      `The finished back is ${mmTxt(g.finishedW)} × ${mmTxt(g.finishedH)}. ` +
-      `Mark the rear pouch mouth line ${above} below the finished top edge` +
+      `The finished back is ${mmTxt(g.finishedW)} × ${mmTxt(g.finishedH)}${lidFold ? ` below a ${inTxt(r.flapLengthIn)} lid` : ''}. ` +
+      `Mark the rear pouch mouth line ${above} below the ${topEdge}` +
       (n > 1 ? `, and mark the cell divisions every ${rear} from the inside of the side hem.` : '.'),
     dependsOn: [SC_STEP_CUT],
     refsPieces: [STACK_BACK_ID],
@@ -226,7 +247,7 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     id: SC_STEP_REAR,
     title: 'Sew the rear pouch to the back',
     body:
-      `Set the rear pouch mouth on the mouth line, ${above} below the finished top. ` +
+      `Set the rear pouch mouth on the mouth line, ${above} below the ${lidFold ? 'lid fold' : 'finished top'}. ` +
       `Sew the divisions at ${rear} pitch (magazine depth plus 1/2" of ease, not a PALS multiple) and the outer sides on the side hem folds. ` +
       'Sew the bottom first, then the divisions, then the sides.',
     dependsOn: rearDeps,
@@ -264,6 +285,29 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     refsPieces: [STACK_CRADLE_ID, ...(bungee ? [STACK_BUNGEE_ID] : [])],
     group: 'Assembly',
   });
+
+  if (r.hasFlap && r.flapLengthIn > 0) {
+    const channel = r.pullChannelDepthIn;
+    const closure =
+      r.retention === 'flap_velcro'
+        ? `Hook (${inTxt(r.hookLengthIn)}) goes under the lid and one loop field (${inTxt(r.loopLengthIn)}) on each front pouch face; make the loop longer than the hook by the adjustment you want.`
+        : r.retention === 'flap_snap'
+          ? 'Set a snap stud on the lid and a socket on each front pouch face.'
+          : 'Sew a female buckle on a lid tab and a male buckle on an adjustable tail, one pair per column.';
+    steps.push({
+      id: SC_STEP_LID,
+      title: 'Fold the lid over both magazines and fit its closure',
+      body:
+        `The lid is the top ${inTxt(r.flapLengthIn)} of the back panel. It folds forward at the lid fold, crosses the top of both magazines (${inTxt(s.stackDepth)} stack depth) and laps the front pouch faces. ` +
+        closure +
+        (channel > 0
+          ? ` Fold the ${inTxt(channel)} tip back on itself and sew its sides to form the pull channel: a gloved finger hooks the channel to rip the lid.`
+          : ''),
+      dependsOn: [SC_STEP_CRADLES],
+      refsPieces: [STACK_BACK_ID, ...lidVelcroPieces.map((p) => p.id)],
+      group: 'Closure',
+    });
+  }
 
   if (dotStep) {
     dotStep.dependsOn = [SC_STEP_CRADLES];

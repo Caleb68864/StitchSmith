@@ -6,7 +6,7 @@ import {
   DEFAULT_FACE_END_HEM_IN,
   DEFAULT_BOTTOM_STYLE,
 } from '../../../generators/mag-pouch/defaults.js';
-import { MAX_CELL_COUNT } from '../../../generators/mag-pouch/inputs.js';
+import { MAX_CELL_COUNT, TWO_DEEP_RETENTION } from '../../../generators/mag-pouch/inputs.js';
 import { NumericField, displayNumber } from '../../shared/fields/NumericField.js';
 
 interface Props {
@@ -35,8 +35,6 @@ const BOTTOM_OPTIONS: { value: BottomStyle; label: string; description: string }
   { value: 'pleat', label: 'Pinched pleat', description: 'Sealed bottom. Costs 1"–1.5" of ride height and 12–14 layers at the pleat.' },
   { value: 'open', label: 'Open', description: 'No bottom. Needs a wedge or Velcro dot; primers exposed.' },
 ];
-
-const TWO_DEEP_RETENTION: ReadonlySet<string> = new Set(['open_top_bungee', 'velcro_dot', 'none']);
 
 function numberOrUndefined(raw: string): number | undefined {
   if (raw === '') return undefined;

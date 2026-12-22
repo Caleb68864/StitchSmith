@@ -80,6 +80,8 @@ export interface ResolvedMagPouch {
   easeDepthIn: number;
   cellDepthIn: number;
   flapLengthIn: number;
+  /** Two-deep lid: how far the lid climbs behind the standing magazines above the back, inches (0 otherwise). */
+  lidClimbIn: number;
   /** Lid tip folded back to form the finger channel, inches (0 = none). Included in flapLengthIn. */
   pullChannelDepthIn: number;
   /** Extra side-seam inset per side for the hourglass look, inches (0 = off). */
@@ -260,8 +262,13 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const pullChannelDepthIn = hasFlap
     ? (inputs.pull_channel_depth ?? (inputs.retention === 'flap_velcro' ? DEFAULT_PULL_CHANNEL_DEPTH_IN : 0))
     : 0;
+  // Two deep: the lid climbs the rest of the magazine above the back, crosses the stack, comes down the front magazine.
+  const lidClimbIn = stacked && hasFlap ? Math.max(0, stacked.exposedHeight - backHeightAbovePouchIn) : 0;
   const flapLengthIn = hasFlap
-    ? (inputs.flap_length ?? 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn)
+    ? (inputs.flap_length ??
+      (stacked
+        ? lidClimbIn + stacked.stackDepth + stacked.exposedHeight + closureOverlapIn + pullChannelDepthIn
+        : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn))
     : 0;
   const hourglassInsetIn = inputs.hourglass_aesthetic ? HOURGLASS_INSET_IN : 0;
 
@@ -308,6 +315,7 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     easeDepthIn,
     cellDepthIn,
     flapLengthIn,
+    lidClimbIn,
     pullChannelDepthIn,
     hourglassInsetIn,
     hookLengthIn,
@@ -362,6 +370,9 @@ export function toStackedParams(r: ResolvedMagPouch): { cells: StackedCellPieceP
       pouchHeight,
       heightAbovePouch: inToMm(r.backHeightAbovePouchIn),
       backHem: inToMm(r.backHemIn),
+      ...(r.hasFlap && r.flapLengthIn > 0
+        ? { lid: { length: inToMm(r.flapLengthIn), pullChannelDepth: inToMm(r.pullChannelDepthIn), climb: inToMm(r.lidClimbIn), depth: stackDepth } }
+        : {}),
     },
   };
 }

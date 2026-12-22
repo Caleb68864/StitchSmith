@@ -480,6 +480,28 @@ describe('mag pouch, stacked .308 card', () => {
   });
 });
 
+describe('mag pouch, stacked .308 card with a lid', () => {
+  it('the lid closure seam joins the lid tip to the front pouch face without tearing or poking through', () => {
+    const inputs: MagPouchInputs = {
+      magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' },
+      construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65,
+      retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375,
+    };
+    const result = buildMagPouch(inputs);
+    const r = resolveMagPouch(inputs);
+    const asm = magPouchStackedAssembly(result.pattern.pieces, r)!;
+    expect(asm).not.toBeNull();
+    expect(asm.seams.some((sm) => sm.label === 'closure 1')).toBe(true);
+    const body = asm.pieces.filter((p) => p.id in asm.placements || p.id === asm.object.base.pieceId);
+    const { world } = assemble(body, asm.placements, asm.seams, asm.object, 8, asm.pins);
+    relax(world, 300);
+    const res = seamResidual(world);
+    const pen = maxPenetration(world);
+    expect(res.mean).toBeLessThan(3);
+    expect(pen).toBeLessThan(1.2);
+  });
+});
+
 describe('tactical organizer', () => {
   it('the body folds round the notebook and the front panel seams on with its bellows standing off', () => {
     const built = buildOrganizer({ units: 'in' });

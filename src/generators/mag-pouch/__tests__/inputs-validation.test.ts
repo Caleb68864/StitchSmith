@@ -273,11 +273,9 @@ describe('validateInputs — cells_deep / wrap_allowance', () => {
     expect(validateInputs(card({ cells_deep: 2, bottom_style: 'cradle' }))).toEqual({ ok: true });
   });
 
-  it('takes only bungee, Velcro-dot or no retention two deep', () => {
-    for (const retention of ['flap_velcro', 'flap_snap', 'flap_fastex', 'kydex_wedge'] as const) {
-      expect(errorsOf(card({ cells_deep: 2, retention }))).toHaveProperty('retention');
-    }
-    for (const retention of ['open_top_bungee', 'velcro_dot', 'none'] as const) {
+  it('takes a lid, bungee, Velcro-dot or no retention two deep, never a Kydex wedge', () => {
+    expect(errorsOf(card({ cells_deep: 2, retention: 'kydex_wedge' }))).toHaveProperty('retention');
+    for (const retention of ['flap_velcro', 'flap_snap', 'flap_fastex', 'open_top_bungee', 'velcro_dot', 'none'] as const) {
       expect(validateInputs(card({ cells_deep: 2, retention }))).toEqual({ ok: true });
     }
   });

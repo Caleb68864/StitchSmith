@@ -17,6 +17,7 @@ import type { SeamSpec, PinSpec } from '../../lib/cloth-engine/index.js';
 import {
   stackedCellAssembly, stackedBackGeometry, REAR_POUCH_ID, FRONT_POUCH_ID, STACK_BACK_ID,
 } from '../../lib/pouch-engine/index.js';
+import { POUCH_END_HEM_MM, FRONT_POUCH_BOTTOM_HEM_MM } from '../../lib/pouch-engine/construction/stackedCells.js';
 import type { StackedAssemblyParts } from '../../lib/pouch-engine/index.js';
 import { inToMm, toStackedParams, type ResolvedMagPouch } from './resolve.js';
 
@@ -50,6 +51,23 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
   });
   const placements: Record<string, PiecePlacement> = { [REAR_POUCH_ID]: parts.rearPlacement };
   if (front && parts.frontPlacement) placements[FRONT_POUCH_ID] = parts.frontPlacement;
+  // Lid closure: the lid tip (hook) to the outer layer of the column-1 front pouch (loop), as on the one-deep card.
+  const seams: SeamSpec[] = [...parts.rearSideSeams, ...parts.rearBottomSeams, ...parts.frontSeams];
+  if (g.lidFoldY !== null && front && parts.frontPlacement) {
+    const hook = r.retention === 'flap_velcro' ? inToMm(r.hookLengthIn) : 25;
+    const overlap = inToMm(r.closureOverlapIn);
+    const xb = g.x0 + cells.rearCellWidth / 2;
+    const xf = cells.frontCellMark / 2 + POUCH_END_HEM_MM;
+    const yBack = backParams.backHem + hook / 2;
+    // The front pouch's mouth fold sits pouchHeight + half its bottom hem from the top; the outer layer is above it.
+    const yFront = cells.pouchHeight + FRONT_POUCH_BOTTOM_HEM_MM / 2 - (overlap - hook / 2);
+    seams.push({
+      label: 'closure 1', samples: 3,
+      a: { pieceId: STACK_BACK_ID, from: { x: xb - 15, y: yBack }, to: { x: xb + 15, y: yBack } },
+      b: { pieceId: FRONT_POUCH_ID, from: { x: xf - 15, y: yFront }, to: { x: xf + 15, y: yFront } },
+    });
+  }
+  const y0 = g.lidFoldY ?? 0;
   const body = [STACK_BACK_ID, REAR_POUCH_ID, FRONT_POUCH_ID];
   return {
     pieces: [
@@ -60,11 +78,11 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
     ],
     object: parts.object,
     placements,
-    seams: [...parts.rearSideSeams, ...parts.rearBottomSeams, ...parts.frontSeams],
+    seams,
     pins: [
-      { pieceId: STACK_BACK_ID, rect: { x0: 0, y0: 0, x1: g.cutW, y1: Math.max(0, g.mouthY - 6) } },
-      { pieceId: STACK_BACK_ID, rect: { x0: 0, y0: 0, x1: Math.max(0, g.x0 - 4), y1: g.cutH } },
-      { pieceId: STACK_BACK_ID, rect: { x0: g.x0 + g.finishedW + 4, y0: 0, x1: g.cutW, y1: g.cutH } },
+      { pieceId: STACK_BACK_ID, rect: { x0: 0, y0, x1: g.cutW, y1: Math.max(y0, g.mouthY - 6) } },
+      { pieceId: STACK_BACK_ID, rect: { x0: 0, y0, x1: Math.max(0, g.x0 - 4), y1: g.cutH } },
+      { pieceId: STACK_BACK_ID, rect: { x0: g.x0 + g.finishedW + 4, y0, x1: g.cutW, y1: g.cutH } },
     ],
   };
 }

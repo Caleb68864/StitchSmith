@@ -40,6 +40,29 @@ describe('magPouchStackedAssembly', () => {
     expect('solids' in asm).toBe(false);
   });
 
+  it('without a lid the pins start at 0 and there is no closure seam', () => {
+    const asm = magPouchStackedAssembly(buildPattern(S308).pattern.pieces, resolveMagPouch(S308))!;
+    expect(asm.pins.every((p) => 'rect' in p && p.rect.y0 === 0)).toBe(true);
+    expect(asm.seams.some((s) => s.label === 'closure 1')).toBe(false);
+  });
+
+  it('with a lid the pins start at the lid fold and one closure seam joins the lid tip to the front pouch', () => {
+    const lidInputs: MagPouchInputs = { ...S308, retention: 'flap_velcro' };
+    const asm = magPouchStackedAssembly(buildPattern(lidInputs).pattern.pieces, resolveMagPouch(lidInputs))!;
+    expect(asm.pins.length).toBe(3);
+    for (const p of asm.pins) expect('rect' in p ? p.rect.y0 : NaN).toBeCloseTo(262.89, 3);
+    const closures = asm.seams.filter((s) => s.label === 'closure 1');
+    expect(closures.length).toBe(1);
+    expect(asm.seams.length).toBe(12);
+    const c = closures[0];
+    expect(c.samples).toBe(3);
+    expect(c.a.pieceId).toBe('back');
+    expect(c.b.pieceId).toBe('stack-front-pouch');
+    // Hook centre 1" + 3"/2 below the lid tip; front: pouch mouth fold less (2.5" - 1.5").
+    expect(c.a.from.y).toBeCloseTo(25.4 + 38.1, 3);
+    expect(c.b.from.y).toBeCloseTo(3.7375 * 25.4 + 12.7 - (63.5 - 38.1), 3);
+  });
+
   it('returns null for a one-deep card', () => {
     const one: MagPouchInputs = { ...S308, cells_deep: 1 };
     expect(magPouchStackedAssembly(buildPattern(one).pattern.pieces, resolveMagPouch(one))).toBeNull();
