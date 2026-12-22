@@ -5,6 +5,7 @@ import { resolveMagPouch } from '../resolve.js';
 import { magPouchStackedAssembly, oneDeepFoldSeams, oneDeepCardPlacements, backLidLengthIn } from '../assembly3d.js';
 import type { MagPouchInputs } from '../types.js';
 import type { SeamSpec } from '../../../lib/cloth-engine/index.js';
+import { FRONT_POUCH_BOTTOM_HEM_MM } from '../../../lib/pouch-engine/construction/stackedCells.js';
 
 // .308 card, 2 cells (hand-computed): back rise 6" (hook 3" + travel 3"), back hem 1", pouch 3.7375", exposed 2.0125",
 // cell pitch 4.5", lid 11" x 12.3625" (cut), pull channel 1.5", front hook 3".
@@ -107,6 +108,20 @@ describe('removable lid in the 3D view: one deep', () => {
     expect(midY(c1.a)).toBeCloseTo(275.9075 - 25.4 - 12, 9); // 238.5075
   });
 
+  it('a shock cord closure meets the face at the cord anchor below the mouth, not at the hidden hook length', () => {
+    // Face layout (oneDeepFoldSeams): the outer half runs y = akHem (the pouch bottom) to akHem + cardH (its mouth fold).
+    // .308 has no AK face hem, so akHem = 0; cardH = 3.7375" = 94.9325 mm.
+    // Cord anchor below the mouth = min(reach 2.5" + 1.5", pouch front 3.7375" - 1/2") = 3.2375" = 82.2325 mm.
+    // Face y = 0 + 94.9325 - 82.2325 = 12.7 mm (the hook-derived value would have been 94.9325 - 63.5 + 38.1 = 69.5325).
+    const seams = oneDeepFoldSeams(resolveMagPouch({ ...A, lid_front_closure: 'bungee' }));
+    const c1 = seam(seams, 'closure 1');
+    expect(c1.b.pieceId).toBe('face');
+    expect(midY(c1.b)).toBeCloseTo(12.7, 9);
+    expect(midX(c1.b)).toBeCloseTo(seam(oneDeepFoldSeams(resolveMagPouch(A)), 'closure 1').b.from.x + 15, 9);
+    // A Velcro lid keeps the hook-derived face point: 3.7375" - 2.5" + 3"/2 = 2.7375" = 69.5325 mm.
+    expect(midY(seam(oneDeepFoldSeams(resolveMagPouch(A)), 'closure 1').b)).toBeCloseTo(69.5325, 9);
+  });
+
   it('a sewn lid keeps the closure on the back and has no lid root seams', () => {
     const seams = oneDeepFoldSeams(resolveMagPouch(SEWN));
     const c1 = seam(seams, 'closure 1');
@@ -142,6 +157,18 @@ describe('removable lid in the 3D view: two deep', () => {
     expect(lid.length).toBe(1);
     expect(lid[0].quantity).toBe(1);
     expect(asm.pins.every((p) => 'rect' in p && p.rect.y0 === 0)).toBe(true);
+  });
+});
+
+describe('removable lid in the 3D view: two deep, shock cord', () => {
+  it('the front pouch end of the closure is the cord anchor below the front pouch mouth fold', () => {
+    const S: MagPouchInputs = { ...A, cells_deep: 2, lid_front_closure: 'bungee' };
+    const asm = magPouchStackedAssembly(buildPattern(S).pattern.pieces, resolveMagPouch(S))!;
+    const closure = seam(asm.seams, 'closure 1');
+    expect(closure.b.pieceId).toBe('stack-front-pouch');
+    // Mouth fold at pouchHeight + half the bottom hem; the anchor is min(4", 3.7375" - 1/2") = 82.2325 mm below it.
+    expect(midY(closure.b)).toBeCloseTo(94.9325 + FRONT_POUCH_BOTTOM_HEM_MM / 2 - 82.2325, 9);
+    expect(closure.a.pieceId).toBe('lid');
   });
 });
 

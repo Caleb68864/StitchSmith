@@ -5,7 +5,8 @@
  * JSON.stringify(buildPattern(inputs)) (timestamped pattern id fixed), captured
  * at origin/main 06c9cc8 before any removable-lid code existed. The one-deep
  * fixtures of oneDeepPin.test.ts are pinned there; these add the lids and the
- * two-deep cards. If one changes, an existing output changed.
+ * two-deep cards. If one changes, an existing output changed. The hashes were
+ * re-verified unchanged on main 4d20643 after PR 25.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';

@@ -130,7 +130,8 @@ describe('A: one deep .308 card, removable lid, Velcro front', () => {
     expect(ids.indexOf('lid-front')).toBeLessThan(join);
     expect(r.steps.find((s) => s.id === 'pc-join-bottom')!.dependsOn).toEqual(expect.arrayContaining(['lid-root-loop', 'lid-front']));
     expect(r.steps.find((s) => s.id === 'lid-root-loop')!.dependsOn).toEqual(['pc-hem-back']);
-    expect(r.steps.find((s) => s.id === 'lid-front')!.dependsOn).toEqual(['pc-interior-ready']);
+    // The front loop field goes over the face PALS bars (on by default one deep), so the bars come first.
+    expect(r.steps.find((s) => s.id === 'lid-front')!.dependsOn).toEqual(['pc-interior-ready', 'face-pals-sew']);
     expect(r.steps.find((s) => s.id === 'lid-make')!.dependsOn).toEqual(['pc-cut']);
     // The fit comes after the pouch is closed, last of the four.
     expect(ids.indexOf('lid-make')).toBeLessThan(ids.indexOf('lid-fit'));
@@ -171,7 +172,7 @@ describe('A: one deep .308 card, removable lid, Velcro front', () => {
     expect(r.steps.find((s) => s.id === 'lid-fit')!.body).toContain('0.74"');
     expect(r.steps.find((s) => s.id === 'lid-fit')!.body).not.toContain('separate');
     expect(r.steps.find((s) => s.id === 'lid-front')!.body).toBe(
-      'Sew one 3" × 3.74" loop field per column on the pouch front, centred on the column, its top edge at the mouth.',
+      'Sew one 3" × 3.74" loop field per column on the outside of the outer half of the face, centred on the column, its top edge at the mouth.',
     );
     expect(r.bom.materials.find((m) => m.id === 'lid-front-loop')!.cutLengthMm).toBeCloseTo(94.9325, 4);
     // An entered loop_length is capped by the pouch front too.
@@ -240,7 +241,9 @@ describe('B: removable lid with a shock cord front', () => {
     expect(r.bom.hardware.find((h) => h.id === 'lid-cord-lock')!.quantity).toBe(2);
     expect(r.bom.materials.some((m) => m.id === 'lid-bungee-cord' && m.type === 'cord')).toBe(true);
     expect(r.bom.materials.some((m) => m.id === 'lid-bungee-tab-webbing' && m.type === 'webbing')).toBe(true);
-    expect(r.warnings.some((w) => w.startsWith('[mock-derived] Lid shock cord closure (one 8" cord loop per column on the pouch front, hooked over a 3.5" webbing stub on the lid tip)'))).toBe(true);
+    expect(r.warnings.some((w) => w.startsWith('[mock-derived] Lid shock cord closure (one 8" cord loop per column on the pouch front, hooked over a 3.5" webbing stub on the lid tip, anchored 1.5" below the lid tip)'))).toBe(true);
+    // 3.7375" pouch front: anchor min(2.5 + 1.5, 3.7375 - 0.5) = 3.2375" below the mouth, 0.7375" below the lid tip: no "only" warning.
+    expect(r.warnings.some((w) => w.includes('cord anchor is only'))).toBe(false);
     // A cord front has no front Velcro, so the pouch-front follow warning stays quiet.
     expect(r.warnings.some((w) => w.includes('follows only'))).toBe(false);
     // Warnings about the front Velcro stay quiet: a 2" hook would otherwise trip them.
@@ -250,11 +253,46 @@ describe('B: removable lid with a shock cord front', () => {
     expect(ids).not.toContain('lid-closure');
     expect(ids.indexOf('lid-front')).toBeLessThan(ids.indexOf('pc-join-bottom'));
     expect(r.steps.find((s) => s.id === 'lid-front')!.body).toBe(
-      'Bartack both ends of one cord per column side by side on the pouch front, on the column centre 2.5" below the mouth, so the cord makes a loop. ' +
+      'Bartack both ends of one cord per column side by side on the outside of the outer half of the face, on the column centre 3.24" below the mouth, 0.74" below where the lid tip lands, so the cord makes a loop. ' +
       'Thread the cord lock onto the loop before the second bartack.',
     );
     expect(r.steps.find((s) => s.id === 'lid-fit')!.body).toContain('to open, pull the loop off the stub.');
     expect(r.derived.lidFrontClosure).toBe('bungee');
+  });
+});
+
+describe('B: the cord anchor sits below the lid tip', () => {
+  it('a 3" reach leaves only 0.24" below the tip and warns', () => {
+    const r = buildPattern({ ...B, closure_overlap: 3 });
+    const w = r.warnings.find((x) => x.includes('cord anchor is only'));
+    expect(w).toContain('only 0.24" below the lid tip');
+    expect(w).toContain('(3.24" below the mouth on a 3.74" pouch front)');
+  });
+});
+
+describe('A: one deep front closure and the face PALS bars', () => {
+  it('warns that the loop field and the face bars share the face, and sews the bars first', () => {
+    const r = buildPattern(A);
+    expect(r.warnings).toContain(
+      'The lid\'s front loop fields (3" × 3.74" per cell) and the face PALS bars share the face: sew the bars first and the loop field over them, or turn the face bars off.',
+    );
+    expect(r.steps.find((s) => s.id === 'lid-front')!.dependsOn).toContain('face-pals-sew');
+  });
+  it('no face bars, no warning, no extra dependency', () => {
+    const r = buildPattern({ ...A, face_pals: false });
+    expect(r.warnings.some((w) => w.includes('share the face'))).toBe(false);
+    expect(r.steps.find((s) => s.id === 'lid-front')!.dependsOn).toEqual(['pc-interior-ready']);
+  });
+  it('a cord front has no loop field to share the face', () => {
+    expect(buildPattern(B).warnings.some((w) => w.includes('share the face'))).toBe(false);
+  });
+  it('a 4" hook does not read the sewn 4" loop default', () => {
+    expect(buildPattern({ ...A, hook_length: 4 }).warnings.some((w) => w.includes('has no adjustment'))).toBe(false);
+  });
+  it('a root hook under 3" warns about purchase', () => {
+    expect(buildPattern({ ...A, lid_root_hook: 2 }).warnings).toContain(
+      'Root hook strip 2" is under the 3" of purchase SOE keeps at every lid position (rigs/308-compatibility-synthesis.md).',
+    );
   });
 });
 
@@ -434,6 +472,13 @@ describe('E: validation', () => {
     expect(validateInputs({ ...D, flap_length: 2.5 })).toEqual({ ok: true });
     // A sewn lid still checks it.
     expect(errs({ ...A, lid_style: undefined, flap_length: 2.5 }).hook_length).toBeDefined();
+  });
+  it('a removable Velcro lid checks the reach against the hook only, not the sewn 4" loop default', () => {
+    expect(validateInputs({ ...C, hook_length: 5, closure_overlap: 4.5 })).toEqual({ ok: true });
+    // An entered loop shorter than the reach still errors.
+    expect(errs({ ...C, hook_length: 5, closure_overlap: 4.5, loop_length: 4 }).closure_overlap).toBeDefined();
+    // The hook still bounds it.
+    expect(errs({ ...C, hook_length: 4, closure_overlap: 4.5 }).closure_overlap).toBeDefined();
   });
   it('a sewn lid ignores all four inputs', () => {
     expect(validateInputs({ ...A, lid_style: 'sewn', lid_root_hook: 99 })).toEqual({ ok: true });

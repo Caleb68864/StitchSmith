@@ -315,7 +315,9 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
     Number.isFinite(loopLen) &&
     Number.isFinite(overlap)
   ) {
-    const minHL = Math.min(hookLen, loopLen);
+    // A removable Velcro lid sizes its own front loop (hook + travel): only an entered loop_length counts, not the sewn 4" default.
+    const removableVelcro = inputs.lid_style === 'removable' && inputs.retention === 'flap_velcro';
+    const minHL = removableVelcro && inputs.loop_length === undefined ? hookLen : Math.min(hookLen, loopLen);
     if (overlap > minHL) {
       errors['closure_overlap'] =
         `closure_overlap (${overlap}") must not exceed min(hook_length, loop_length) = ${minHL}".`;

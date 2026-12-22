@@ -168,8 +168,8 @@ export interface MagPouchInputs {
   /**
    * Lid style (pleated_card with a Velcro lid). 'sewn' (default) is the back panel
    * continued upward. 'removable' is one separate lid across all the cells; the back
-   * stands taller (hook + travel above the cell tops) and carries a loop field per
-   * column that the lid's root hook rides on. The inputs below, and flap_length, are
+   * stands taller (hook + travel above the cell tops) and carries one continuous loop
+   * field across its inside that the lid's root hook rides on. The inputs below, and flap_length, are
    * ignored by the build unless this is 'removable'; for a sewn build validation only checks their
    * type and a loose range (a number from 0 to 200", an enum), not the removable-lid rules.
    */

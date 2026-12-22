@@ -418,6 +418,9 @@ export function toRemovableLidParams(r: ResolvedMagPouch): RemovableLidParams {
     ...(r.loopLengthDefaulted ? {} : { frontLoopLength: inToMm(r.loopLengthIn) }),
     frontFaceHeight: inToMm(st ? st.pouchHeight : r.pouchHeightIn),
     contents: 'magazine',
+    // Where the front closure sits and what the root loop field starts from, in this card's own words.
+    frontName: st ? 'the outer layer of each front pouch' : 'the outside of the outer half of the face',
+    topLineName: st ? 'rear pouch mouth line' : 'cell-top line',
   };
 }
 

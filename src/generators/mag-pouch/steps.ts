@@ -141,8 +141,6 @@ export function buildFoldedTSteps(ctx: FoldedTStepContext): Step[] {
 /** Lid-closure step for the pleated card (the folded-T folds this into MAG_STEP_ATTACH). */
 export function buildCardLidClosureStep(r: ResolvedMagPouch, dependsOn: string[]): Step | null {
   if (!r.hasFlap) return null;
-  // A removable lid brings its own closure steps (the lid component), so it has no lid-closure step here.
-  if (r.lidStyle === 'removable') return null;
   let body: string;
   switch (r.retention) {
     case 'flap_velcro':

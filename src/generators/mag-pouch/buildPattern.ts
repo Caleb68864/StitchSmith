@@ -156,7 +156,9 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
   if (frontVelcroLid(r) && r.hookLengthIn < MIN_LID_PURCHASE_IN) {
     w.push(`Hook strip ${inTxt(r.hookLengthIn)} is under the ${inTxt(MIN_LID_PURCHASE_IN)} of purchase SOE keeps at every lid position; a taller magazine leaves less of it in contact. Lengthen hook_length, and the loop field with it.`);
   }
-  if (frontVelcroLid(r) && r.loopLengthIn <= r.hookLengthIn) {
+  // A removable lid sizes its own front loop (hook + travel, cut to the pouch front) and warns about it in the component,
+  // so the sewn 4" loop default is not read here.
+  if (frontVelcroLid(r) && !hasRemovableLid(r) && r.loopLengthIn <= r.hookLengthIn) {
     w.push(`The loop field ${inTxt(r.loopLengthIn)} is no longer than the ${inTxt(r.hookLengthIn)} hook, so the lid has no adjustment. The loop is the parametric piece: make it longer than the hook by the travel you want.`);
   }
   if (r.hourglassInsetIn > 0) {
@@ -312,6 +314,14 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
   });
   warnings.push(...retention.warnings);
   if (lid) warnings.push(...lid.warnings);
+  // One deep: the lid's front loop fields sit on the outside of the face, where the face PALS bars also run.
+  if (lid && r.facePals && r.lidFrontClosure === 'velcro') {
+    const g = lid.geometry;
+    warnings.push(
+      `The lid's front loop fields (${inTxt(g.frontPatchWidth / 25.4)} × ${inTxt(g.frontLoop / 25.4)} per cell) and the face PALS bars share the face: ` +
+      'sew the bars first and the loop field over them, or turn the face bars off.',
+    );
+  }
 
   if (isCard) {
     // Engine steps come out in build order: cut → hems → mark → interior-ready → joins → bottom → lid.
@@ -337,6 +347,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       interiorStepIds.push(...cradle.steps.map((s) => s.id));
     }
 
+    let facePalsSewId: string | undefined;
     if (r.facePals) {
       const fp = buildFacePals({
         cellCount: cells,
@@ -349,6 +360,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       pieces.push(...fp.pieces);
       interior.push(...fp.steps);
       interiorStepIds.push(...fp.steps.map((s) => s.id));
+      facePalsSewId = fp.steps.find((s) => s.id === 'face-pals-sew')?.id;
     }
 
     // The lid's loop fields go on the inside of the raised back, above the cells (clear of the interior loop strips),
@@ -363,7 +375,8 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     }
     const lidFrontStep = lidStep(LID_STEP_FRONT);
     if (lidFrontStep) {
-      lidFrontStep.dependsOn = [PC_STEP_INTERIOR];
+      // The loop field goes over the face PALS bars where both are on the face, so the bars are sewn first.
+      lidFrontStep.dependsOn = [PC_STEP_INTERIOR, ...(facePalsSewId ? [facePalsSewId] : [])];
       interior.push(lidFrontStep);
       interiorStepIds.push(lidFrontStep.id);
     }

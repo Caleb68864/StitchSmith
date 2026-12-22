@@ -95,8 +95,8 @@ numbers. Rules already encoded, with the note that justifies each:
   and carries ONE continuous loop field across its inside; the one continuous
   hook strip on the underside of the lid root rides on it (owner decision,
   round 3, 2026-12-22; the owner also accepted the short-card front travel with
-  its warning and the cord loop over a tab). Unsourced: front patch width per
-  column, lid length arithmetic, cord closure. Front closed by Velcro or a shock cord. Sewn is
+  its warning and the cord loop over a tab). Unsourced: the
+  column-pitch clamp on the front patch width (the 3" patch itself is sourced), lid length arithmetic, cord closure (anchored 1.5" below the lid tip). Front closed by Velcro or a shock cord. Sewn is
   the default and `sewnLidPin.test.ts` pins it; do not draw a removable lid
   in a generator.
 - One-piece lids fold their tip back into a 1.5" pull channel (the 1" sample

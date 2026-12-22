@@ -147,7 +147,9 @@ test('sewn to removable and back: the lid becomes its own piece', async ({ page 
   await expect(stepsBox).toContainText('Sew the lid loop fields on the pouch front');
   await expect(stepsBox).toContainText('Fit the removable lid');
   await expect(stepsBox).toContainText('0.99" up and 2.01" down');
-  await expect(stepsBox).toContainText('Sew one 3" × 3.74" loop field per column on the pouch front');
+  await expect(stepsBox).toContainText('Sew one 3" × 3.74" loop field per column on the outside of the outer half of the face');
+  // One deep with the face PALS bars on (the default): the loop field and the bars share the face.
+  await expect(warnings).toContainText('front loop fields (3" × 3.74" per cell) and the face PALS bars share the face');
   await shot(page, 'removable-lid-card.png');
 
   // Travel 0: the back stands 3" above the cells (3.7375 + 3 + 2 = 8.7375" = 221.9 mm); the lid is unchanged.
@@ -166,6 +168,8 @@ test('sewn to removable and back: the lid becomes its own piece', async ({ page 
   await expect(cutRow(page, 'Lid front hook (under the lid tip)')).toHaveCount(0);
   await expect(cutRow(page, 'Lid front loop field (pouch front)')).toHaveCount(0);
   await expect(await expandWarnings(page)).toContainText('[mock-derived] Lid shock cord closure (one 8" cord loop per column');
+  // The cord anchor sits below the lid tip: 3.24" below the mouth, 0.74" below where the tip lands.
+  await expect(stepsBox).toContainText('on the column centre 3.24" below the mouth, 0.74" below where the lid tip lands');
   await shot(page, 'removable-lid-shock-cord.png');
 
   await style.selectOption('sewn');

@@ -18,15 +18,13 @@ import {
 } from '../../lib/pouch-engine/index.js';
 import { POUCH_END_HEM_MM, FRONT_POUCH_BOTTOM_HEM_MM } from '../../lib/pouch-engine/construction/stackedCells.js';
 import type { StackedAssemblyParts } from '../../lib/pouch-engine/index.js';
-import { LID_PIECE_ID, removableLidGeometry, type RemovableLidGeometry } from '../../lib/pouch-engine/components/removableLid.js';
+import { LID_PIECE_ID, removableLidGeometry, removableLidAnchors, type RemovableLidGeometry } from '../../lib/pouch-engine/components/removableLid.js';
 import { inToMm, toStackedParams, hasRemovableLid, toRemovableLidParams, type ResolvedMagPouch } from './resolve.js';
 
 /** Half the length of a closure or lid-root seam line, mm. */
 const SEAM_HALF = 15;
 /** Distance the lid root stands in front of the back wall in the 3D view (between the wall and the magazine), mm. */
 const LID_ROOT_DZ = 1;
-/** Height of the cord tab above the lid's hem line where the shock cord runs through it, mm. */
-const CORD_TAB_Y = 12;
 
 /**
  * How far the back really stands above the cell tops (the mouth), inches, for a removable lid: the
@@ -49,14 +47,14 @@ function lidGeometry(r: ResolvedMagPouch): RemovableLidGeometry {
   return removableLidGeometry(toRemovableLidParams(r));
 }
 
-/** Cell width of the card: one deep the cell span, two deep the rear cell, inches. */
-function pitchIn(r: ResolvedMagPouch): number {
-  return r.stacked ? r.stacked.rearCellWidth : r.cellSpanIn;
+/** The component's anchor heights on the lid piece for a resolved card (mm). */
+function lidAnchors(r: ResolvedMagPouch) {
+  return removableLidAnchors(toRemovableLidParams(r));
 }
 
 /** x of the centre of column k (1-based) on the lid and on the back: both pieces have the same hem, so the same x. */
 function columnX(r: ResolvedMagPouch, k: number): number {
-  return inToMm(r.backHemIn) + (k - 0.5) * inToMm(pitchIn(r));
+  return lidAnchors(r).columnCentresX[k - 1];
 }
 
 /**
@@ -66,25 +64,24 @@ function columnX(r: ResolvedMagPouch, k: number): number {
  * pouch (the loop field starts at the cell-top line). Same hem and width: no x offset.
  */
 function lidPlacement(r: ResolvedMagPouch): PiecePlacement {
-  const p = toRemovableLidParams(r);
+  const a = lidAnchors(r);
   const rise = inToMm(backAboveIn(r));
   return {
     // Inside the root section (between the top hem fold and the bend).
-    rootPoint: { x: lidGeometry(r).cutW / 2, y: p.hem + p.rootHook / 2 },
+    rootPoint: { x: lidGeometry(r).cutW / 2, y: a.rootHookCentreY },
     dx: 0,
-    dy: rise - p.nominalRise - p.rootHook,
+    // The bend (lid y = bendY) lands on the back `bendBelowCellTop` below the cell-top line, which is `rise` above the back's hem fold.
+    dy: rise - a.bendBelowCellTop - (a.bendY - inToMm(r.backHemIn)),
     dz: LID_ROOT_DZ,
   };
 }
 
 /** `lid root k`: a sample seam along the one continuous root hook strip, at its centre height on the lid to the same height on the back's loop field, in the centre of column k (1-based). Drawing only. */
 function lidRootSeam(r: ResolvedMagPouch, k: number, backId: string): SeamSpec {
-  const p = toRemovableLidParams(r);
-  const backHem = inToMm(r.backHemIn);
-  const rise = inToMm(backAboveIn(r));
   const x = columnX(r, k);
-  const yLid = p.hem + p.rootHook / 2;
-  const yBack = backHem + rise - p.nominalRise - p.rootHook / 2;
+  const yLid = lidAnchors(r).rootHookCentreY;
+  // The same height on the back: the lid y plus the placement dy.
+  const yBack = yLid + (lidPlacement(r).dy ?? 0);
   return {
     label: `lid root ${k}`, samples: 3,
     a: { pieceId: LID_PIECE_ID, from: { x: x - SEAM_HALF, y: yLid }, to: { x: x + SEAM_HALF, y: yLid } },
@@ -94,11 +91,10 @@ function lidRootSeam(r: ResolvedMagPouch, k: number, backId: string): SeamSpec {
 
 /** Height on the lid piece where the front closure meets the face: the middle of the front hook strip (above the pull channel) for Velcro, the cord tab for a shock cord. */
 function lidClosureY(r: ResolvedMagPouch): number {
-  const p = toRemovableLidParams(r);
-  const { cutH } = lidGeometry(r);
-  if (r.lidFrontClosure === 'bungee') return cutH - p.hem - CORD_TAB_Y;
-  return cutH - p.hem - p.pullChannelDepth - inToMm(r.hookLengthIn) / 2;
+  const a = lidAnchors(r);
+  return a.tipY ?? a.frontHookCentreY ?? 0;
 }
+
 
 /**
  * Placements for the one-deep pleated card: the face folded over the back one magazine deep in
@@ -173,7 +169,9 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
     const yBack = backParams.backHem + inToMm(r.pullChannelDepthIn) + hook / 2;
     const yLid = lidGeo ? lidClosureY(r) : yBack;
     // The front pouch's mouth fold sits pouchHeight + half its bottom hem from the top; the outer layer is above it.
-    const yFront = cells.pouchHeight + FRONT_POUCH_BOTTOM_HEM_MM / 2 - Math.max(6, overlap - hook / 2);
+    // A shock cord is anchored at the cord anchor below the mouth (not derived from the hidden hook length).
+    const belowMouth = lidGeo && r.lidFrontClosure === 'bungee' ? lidGeo.cordAnchor : Math.max(6, overlap - hook / 2);
+    const yFront = cells.pouchHeight + FRONT_POUCH_BOTTOM_HEM_MM / 2 - belowMouth;
     // A removable lid is its own piece, so its closure runs from the centre of column 1 on the lid.
     const xa = lidGeo ? columnX(r, 1) : xb;
     seams.push({
@@ -257,10 +255,14 @@ export function oneDeepFoldSeams(r: ResolvedMagPouch): SeamSpec[] {
         const xb = lidGeo ? columnX(r, k + 1) : backHem + (k + 0.5) * span;
         // Hook centre: past the tip hem and the pull channel fold-back (the hook sits below the channel).
         const yTip = lidGeo ? lidClosureY(r) : backHem + channel + hook / 2;
+        // Face side: a shock cord is anchored the cord anchor below the mouth fold of the outer half (not derived from the hidden hook length).
+        const yFace = lidGeo && r.lidFrontClosure === 'bungee'
+          ? akHem + cardH - lidGeo.cordAnchor
+          : akHem + cardH - overlap + hook / 2;
         seams.push({
           label: `closure ${k + 1}`, samples: 3,
           a: { pieceId: lidGeo ? LID_PIECE_ID : 'back', from: { x: xb - 15, y: yTip }, to: { x: xb + 15, y: yTip } },
-          b: { pieceId: 'face', from: { x: xf - 15, y: akHem + cardH - overlap + hook / 2 }, to: { x: xf + 15, y: akHem + cardH - overlap + hook / 2 } },
+          b: { pieceId: 'face', from: { x: xf - 15, y: yFace }, to: { x: xf + 15, y: yFace } },
         });
       }
     }

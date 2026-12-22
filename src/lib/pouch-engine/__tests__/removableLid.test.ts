@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildRemovableLid, removableLidGeometry, removableLidBom, LID_PIECE_ID, LID_ROOT_HOOK_ID, LID_ROOT_LOOP_ID,
+  buildRemovableLid, removableLidGeometry, removableLidBom, removableLidAnchors, LID_PIECE_ID, LID_ROOT_HOOK_ID, LID_ROOT_LOOP_ID,
   LID_FRONT_HOOK_ID, LID_FRONT_LOOP_ID, LID_BUNGEE_ID, LID_BUNGEE_TAB_ID, LID_STEP_ROOT_LOOP, LID_STEP_MAKE, LID_STEP_FRONT,
   LID_STEP_FIT, DEFAULT_LID_FRONT_HOOK_MM, DEFAULT_LID_FRONT_LOOP_MM, DEFAULT_LID_PULL_TAB_MM,
 } from '../components/removableLid.js';
@@ -191,9 +191,13 @@ describe('steps', () => {
   });
   it('root loop step: on the raised back, above the cells, no interior loop sentence', () => {
     expect(body(LID_STEP_ROOT_LOOP)).toBe(
-      'Sew the 9" × 6" loop field across the inside of the raised back, hem fold to hem fold, from the cell-top line 6" up. ' +
-      'It sits above the cell tops and dividers; sew it while the back is still flat.',
+      'Sew the 9" × 6" loop field across the inside of the raised back, hem fold to hem fold, from the top line of the pockets 6" up. ' +
+      'It sits above the magazine pockets; sew it while the back is still flat.',
     );
+    // The caller names the line and the contents in its own words.
+    const named = buildRemovableLid({ ...A, contents: 'magazine', topLineName: 'rear pouch mouth line' });
+    expect(named.steps.find((s) => s.id === LID_STEP_ROOT_LOOP)!.body).toContain('from the rear pouch mouth line 6" up.');
+    expect(named.bom.find((b) => b.id === LID_ROOT_LOOP_ID)!.notes).toContain('from the rear pouch mouth line up');
     expect(body(LID_STEP_ROOT_LOOP)).not.toContain('interior loop strips');
   });
   it('make step: underside of the root, front hook per column, pull channel', () => {
@@ -201,7 +205,7 @@ describe('steps', () => {
     expect(b).toContain('Cut the lid 279.4 mm (11") × 314 mm (12.36")');
     expect(b).toContain('sew the 9" × 3" hook strip across the UNDERSIDE of the root end at the mark: that face lies against the raised back, not the magazine');
     expect(b).toContain('Sew one front hook strip per column under the lid tip at its marks.');
-    expect(b).toContain('Fold the tip back 1.5" and stitch across to make the pull channel.');
+    expect(b).toContain('Fold the tip back 1.5" onto the TOP face and stitch across to make the pull channel (folded under, it would cover the front hook).');
     expect(b).not.toContain('Make 2');
     expect(r.steps.find((s) => s.id === LID_STEP_MAKE)!.refsPieces).toEqual([LID_PIECE_ID, LID_ROOT_HOOK_ID, LID_FRONT_HOOK_ID]);
     expect(r.steps.find((s) => s.id === LID_STEP_FRONT)!.refsPieces).toEqual([LID_FRONT_LOOP_ID]);
@@ -224,10 +228,15 @@ describe('warnings', () => {
     const w = buildRemovableLid({ ...A, contents: 'magazine' }).warnings;
     expect(w).toHaveLength(1);
     expect(w[0]).toBe(
-      '[mock-derived] Removable lid: the front patch per column (3" wide) and the lid length ' +
-      '(3" root + 1.35" across + 2.01" down + 2.5" reach + 1.5" pull channel) are arithmetic, not from a sewn sample. Mock the lid over loaded magazines before cutting.',
+      '[mock-derived] Removable lid: the lid length ' +
+      '(3" root + 1.35" across + 2.01" down + 2.5" reach + 1.5" pull channel) is arithmetic, not from a sewn sample. Mock the lid over loaded magazines before cutting.',
     );
     expect(w.some((x) => x.includes('cut to'))).toBe(false);
+  });
+  it('the front patch clause appears only when the patch is narrowed below the hook', () => {
+    const w = buildRemovableLid({ ...A, columnPitch: mm(3), contents: 'magazine' }).warnings[0];
+    expect(w).toContain('is arithmetic, not from a sewn sample, and the front patch is narrowed to 2.5" to clear the column. Mock the lid');
+    expect(w).not.toContain('are arithmetic');
   });
   it('a cord front has no front patch clause', () => {
     const w = buildRemovableLid({ ...A, frontClosure: 'bungee', contents: 'magazine' }).warnings;
@@ -270,7 +279,7 @@ describe('bungee front and BOM', () => {
   });
   it('mock-derived warning names the cord, the tab and the front anchor', () => {
     expect(r.warnings).toContain(
-      '[mock-derived] Lid shock cord closure (one 8" cord loop per column on the pouch front, hooked over a 3.5" webbing stub on the lid tip) is not in any source: lace a mock and cut to fit.',
+      '[mock-derived] Lid shock cord closure (one 8" cord loop per column on the pouch front, hooked over a 3.5" webbing stub on the lid tip, anchored 1.5" below the lid tip) is not in any source: lace a mock and cut to fit.',
     );
     expect(r.warnings[0]).not.toContain('pull channel');
   });
@@ -279,7 +288,7 @@ describe('bungee front and BOM', () => {
     expect(body(LID_STEP_MAKE)).toContain('Fold one 1" webbing tab per column in half over the lid tip and bartack it close to the edge, so a stub stands proud of the tip.');
     expect(body(LID_STEP_MAKE)).not.toContain('front hook');
     expect(body(LID_STEP_FRONT)).toBe(
-      'Bartack both ends of one cord per column side by side on the pouch front, on the column centre 2.5" below the mouth, so the cord makes a loop. ' +
+      'Bartack both ends of one cord per column side by side on the pouch front, on the column centre 4" below the mouth, 1.5" below where the lid tip lands, so the cord makes a loop. ' +
       'Thread the cord lock onto the loop before the second bartack.',
     );
     expect(body(LID_STEP_FIT)).toContain('To close, stretch each cord loop up over its tab stub and snug the lock; to open, pull the loop off the stub.');
@@ -347,6 +356,70 @@ describe('the front closure follows the lid travel', () => {
   });
   it('a cord front has no front loop warning', () => {
     expect(buildRemovableLid({ ...A, frontClosure: 'bungee', frontFaceHeight: face }).warnings.some((w) => w.includes('follows only'))).toBe(false);
+  });
+});
+
+describe('cord anchor below the lid tip, engine level', () => {
+  const B: RemovableLidParams = { ...A, frontClosure: 'bungee', pullChannelDepth: 0 };
+  it('anchor is 1.5" below the tip, kept 1/2" above the bottom of the front', () => {
+    const tall = removableLidGeometry({ ...B, reach: 50.8, frontFaceHeight: 200 });
+    expect(tall.cordAnchor).toBeCloseTo(88.9, 9);
+    expect(tall.cordDrop).toBeCloseTo(38.1, 9);
+    const none = removableLidGeometry({ ...B, reach: 50.8 });
+    expect(none.cordAnchor).toBeCloseTo(88.9, 9);
+    const short = removableLidGeometry({ ...B, reach: 63.5, frontFaceHeight: 94.9325 });
+    expect(short.cordAnchor).toBeCloseTo(82.2325, 9);
+    expect(short.cordDrop).toBeCloseTo(18.7325, 9);
+  });
+  it('step text names the anchor and the drop; the caller names the front', () => {
+    const r = buildRemovableLid({ ...B, reach: 50.8, frontFaceHeight: 200, frontName: 'the outer layer of each front pouch' });
+    expect(r.steps.find((s) => s.id === LID_STEP_FRONT)!.body).toContain(
+      'side by side on the outer layer of each front pouch, on the column centre 3.5" below the mouth, 1.5" below where the lid tip lands, so the cord makes a loop.',
+    );
+    expect(r.bom.find((b) => b.id === 'lid-bungee-cord')!.notes).toContain('on the outer layer of each front pouch');
+    expect(r.warnings.some((w) => w.includes('cord anchor is only'))).toBe(false);
+  });
+  it('warns when the anchor is under 1/2" below the tip', () => {
+    const r = buildRemovableLid({ ...B, reach: 76.2, frontFaceHeight: 94.9325 });
+    expect(r.warnings).toContain(
+      'The cord anchor is only 0.24" below the lid tip (3.24" below the mouth on a 3.74" pouch front): shorten the closure reach so the loop can pull the lid down.',
+    );
+  });
+});
+
+describe('root hook and top-of-travel warnings, engine level', () => {
+  it('a root hook under 3" warns about purchase', () => {
+    expect(buildRemovableLid({ ...A, rootHook: mm(2) }).warnings).toContain(
+      'Root hook strip 2" is under the 3" of purchase SOE keeps at every lid position (rigs/308-compatibility-synthesis.md).',
+    );
+    expect(buildRemovableLid(A).warnings.some((w) => w.includes('Root hook strip'))).toBe(false);
+  });
+  it('the tip must still reach below the mouth at the top of the travel', () => {
+    const warn = buildRemovableLid({ ...A, reach: 25.4, rootTravel: 76.2, nominalRise: 25.4 }).warnings;
+    expect(warn).toContain(
+      'At the top of its travel the lid tip reaches only 0" below the mouth, so the front hook barely lands on its loop: lengthen the closure reach or shorten the travel.',
+    );
+    expect(buildRemovableLid(A).warnings.some((w) => w.includes('At the top of its travel'))).toBe(false);
+    expect(buildRemovableLid({ ...A, frontClosure: 'bungee', reach: 25.4, rootTravel: 76.2, nominalRise: 25.4 }).warnings.some((w) => w.includes('At the top of its travel'))).toBe(false);
+  });
+});
+
+describe('removableLidAnchors', () => {
+  it('A: bend, root hook centre, front hook centre and column centres on the lid', () => {
+    const a = removableLidAnchors(A);
+    expect(a.bendY).toBeCloseTo(101.6, 9);
+    expect(a.rootHookCentreY).toBeCloseTo(63.5, 9);
+    expect(a.frontHookCentreY).toBeCloseTo(314.0075 - 25.4 - 38.1 - 38.1, 4);
+    expect(a.tipY).toBeUndefined();
+    expect(a.columnCentresX).toHaveLength(2);
+    expect(a.columnCentresX[0]).toBeCloseTo(25.4 + 57.15, 9);
+    expect(a.columnCentresX[1]).toBeCloseTo(25.4 + 171.45, 9);
+    expect(a.bendBelowCellTop).toBeCloseTo(mm(2.0125), 9);
+  });
+  it('a cord front has a tip anchor 12 mm above the tip hem line and no front hook centre', () => {
+    const a = removableLidAnchors({ ...A, frontClosure: 'bungee' });
+    expect(a.tipY).toBeCloseTo(removableLidGeometry({ ...A, frontClosure: 'bungee' }).cutH - 25.4 - 12, 9);
+    expect(a.frontHookCentreY).toBeUndefined();
   });
 });
 

@@ -255,7 +255,7 @@ function buildSteps(c: PleatedCardParams, g: PleatedCardGeometry): Step[] {
         'Single fold, raw edge inside. Sew long runs as two single folds. Tack the hem ends so they cannot roll out later. ' +
         `Finished back: ${dim(g.backFinishedW)} × ${dim(c.cardHeight + (c.backRise ?? 0))}${c.flapLength > 0 ? ` plus a ${dim(c.flapLength)} lid` : ''}.` +
         (g.cellTopY !== null
-          ? ` The back stands ${dim(c.backRise ?? 0)} above the cell tops: mark the cell-top line ${fmtIn(c.backRise ?? 0)}" below the top fold; the lid's loop fields go above it.`
+          ? ` The back stands ${dim(c.backRise ?? 0)} above the cell tops: mark the cell-top line ${fmtIn(c.backRise ?? 0)}" below the top fold; the lid's loop field goes above it.`
           : ''),
       dependsOn: [PC_STEP_CUT],
       refsPieces: ['back'],
