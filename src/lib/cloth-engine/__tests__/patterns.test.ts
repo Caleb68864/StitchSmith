@@ -15,6 +15,10 @@ import { buildPattern as buildCircleSkirt, resolveInputs as resolveCircleSkirt }
 import { circleSkirtAssembly } from '../../../generators/circle-skirt/assembly3d.js';
 import { makeDefaultCircleSkirtProject } from '../../../state/useCircleSkirtProject.js';
 import { buildPattern as buildMicroRig, microRigAssembly, REAR_POUCH_ID, FRONT_POUCH_ID } from '../../../generators/micro-rig/index.js';
+import { buildPattern as buildMagPouch } from '../../../generators/mag-pouch/buildPattern.js';
+import type { MagPouchInputs } from '../../../generators/mag-pouch/types.js';
+import { resolveMagPouch } from '../../../generators/mag-pouch/resolve.js';
+import { magPouchStackedAssembly } from '../../../generators/mag-pouch/assembly3d.js';
 import { PAD_PIECE_ID, CROSS_STRAP_PIECE_ID } from '../../../generators/padded-strap/buildPattern.js';
 import type { Point } from '../../pattern-engine/graph/Point.js';
 import { buildPattern as buildTriZip } from '../../../generators/tri-zip-backpack/index.js';
@@ -448,6 +452,53 @@ describe('micro rig, stacked .308 cells', () => {
     const panelBow = bounds('panel-front').hi[2];
     expect(panelBow).toBeGreaterThan(5);
     expect(panelBow).toBeLessThan(r.mag.thickness);
+  });
+});
+
+describe('mag pouch, stacked .308 card', () => {
+  it('the rear pouch seams to the hemmed back round a flat-side-out magazine and the front pouch stands a stack layer out', () => {
+    const inputs: MagPouchInputs = {
+      magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' },
+      construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65,
+      retention: 'open_top_bungee', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375,
+    };
+    const result = buildMagPouch(inputs);
+    const r = resolveMagPouch(inputs);
+    const asm = magPouchStackedAssembly(result.pattern.pieces, r)!;
+    expect(asm).not.toBeNull();
+    const body = asm.pieces.filter((p) => p.id in asm.placements || p.id === asm.object.base.pieceId);
+    const { world, bounds } = assemble(body, asm.placements, asm.seams, asm.object, 8, asm.pins);
+    relax(world, 400);
+    const res = seamResidual(world);
+    const pen = maxPenetration(world);
+    const rear = bounds('stack-rear-pouch'), front = bounds('stack-front-pouch');
+    expect(res.mean).toBeLessThan(3);
+    expect(pen).toBeLessThan(world.params.thickness);
+    expect(rear.hi[2]).toBeGreaterThan(27.94);
+    expect(front.hi[2]).toBeGreaterThan(rear.hi[2] - 6);
+    expect(front.hi[2]).toBeLessThan(59.055 + 40);
+  });
+});
+
+describe('mag pouch, stacked .308 card with a lid', () => {
+  it('the lid closure seam joins the lid tip to the front pouch face without tearing or poking through', () => {
+    const inputs: MagPouchInputs = {
+      magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' },
+      construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65,
+      retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375,
+    };
+    const result = buildMagPouch(inputs);
+    const r = resolveMagPouch(inputs);
+    const asm = magPouchStackedAssembly(result.pattern.pieces, r)!;
+    expect(asm).not.toBeNull();
+    expect(asm.seams.some((sm) => sm.label === 'closure 1')).toBe(true);
+    const body = asm.pieces.filter((p) => p.id in asm.placements || p.id === asm.object.base.pieceId);
+    const { world } = assemble(body, asm.placements, asm.seams, asm.object, 8, asm.pins);
+    relax(world, 300);
+    const res = seamResidual(world);
+    const pen = maxPenetration(world);
+    expect(res.mean).toBeLessThan(3);
+    expect(pen).toBeLessThan(1.2);
   });
 });
 

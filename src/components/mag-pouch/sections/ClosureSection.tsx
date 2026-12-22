@@ -82,8 +82,11 @@ export function ClosureSection({ inputs, errors, onChange }: Props) {
 
       {inputs.retention === 'open_top_bungee' && (
         <div className="rounded border border-muted p-2 text-xs text-muted-foreground">
-          1/8&quot; shock cord anchored through the top face bar, front-routed so it stays adjustable,
-          with a 1&quot; webbing pull tab over the mag. SOE cuts 16&quot; per cell; fat cord needs ~18&quot;.
+          {inputs.construction === 'pleated_card' && inputs.cells_deep === 2
+            ? <>1/8&quot; shock cord, one per magazine, anchored on the bridge at the divider (the front cord through the top face bar when the face PALS bars are on),
+          with a 1&quot; webbing pull tab over each mag.</>
+            : <>1/8&quot; shock cord anchored through the top face bar, front-routed so it stays adjustable,
+          with a 1&quot; webbing pull tab over the mag.</>} SOE cuts 16&quot; per cell; fat cord needs ~18&quot;.
           Bungee commits the pouch to one magazine platform.
         </div>
       )}

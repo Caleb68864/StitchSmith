@@ -18,7 +18,13 @@
 import type { MagPouchInputs, MagPouchConstruction, BottomStyle, RetentionStyle } from './types.js';
 import type { MagazinePlatform } from './magazines.js';
 import { getMagazine } from './magazines.js';
+import { stackedCellGeometry, WRAP_ALLOWANCE_MM, CRADLE_END_MM } from '../../lib/pouch-engine/fit/stacked.js';
+import type { StackedCellPieceParams, StackedBackParams } from '../../lib/pouch-engine/construction/stackedCells.js';
 import {
+  DEFAULT_CELLS_DEEP,
+  DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN,
+  STACK_CRADLE_WIDTH_IN,
+  DEFAULT_PULL_TAB_LENGTH_IN,
   DEFAULT_EASE_WIDTH_IN,
   DEFAULT_EASE_DEPTH_IN,
   DEFAULT_EXPOSED_PERCENTAGE,
@@ -74,6 +80,12 @@ export interface ResolvedMagPouch {
   easeDepthIn: number;
   cellDepthIn: number;
   flapLengthIn: number;
+  /** Two-deep lid: how far the lid climbs behind the standing magazines above the back, inches (0 otherwise). */
+  lidClimbIn: number;
+  /** Two-deep lid: how far it comes down the front to the front pouch mouth, inches (0 otherwise). */
+  lidDownIn: number;
+  /** Two-deep lid: the length the card works out (climb + stack depth + down + closure reach + pull channel), inches; `flapLengthIn` differs only when `flap_length` is entered. */
+  lidComputedIn: number;
   /** Lid tip folded back to form the finger channel, inches (0 = none). Included in flapLengthIn. */
   pullChannelDepthIn: number;
   /** Extra side-seam inset per side for the hourglass look, inches (0 = off). */
@@ -88,6 +100,65 @@ export interface ResolvedMagPouch {
   facePals: boolean;
   interiorLoop: boolean;
   seamAllowanceIn: number;
+  /** Magazines deep per cell (1 or 2). */
+  cellsDeep: number;
+  /** Stacked-cell geometry when cellsDeep is 2 (rigs/stacked-mag-cell-geometry.md), else null. */
+  stacked: StackedCellIn | null;
+  /** Wrap allowance used for the front cell mark (inches). */
+  wrapAllowanceIn: number;
+  /** Back height above the rear pouch mouth, inches (two-deep; 0 otherwise). */
+  backHeightAbovePouchIn: number;
+  /** True when back_height_above_pouch was not entered (the default is in use). */
+  backHeightAbovePouchDefaulted: boolean;
+  /** True when wrap_allowance was not entered. */
+  wrapAllowanceDefaulted: boolean;
+  /** Finished back height, inches: pouch height, plus the height above the pouch on a two-deep card. */
+  backHeightIn: number;
+  /** Magazines the card carries: cells × cells deep. */
+  magazineCount: number;
+}
+
+/** The engine's stacked-cell block (`pouch-engine/fit/stacked.ts`, mm) in this generator's inches. */
+export interface StackedCellIn {
+  stackEase: number;
+  wrapAllowance: number;
+  rearCellWidth: number;
+  frontCellMark: number;
+  stackDepth: number;
+  pouchHeight: number;
+  exposedHeight: number;
+}
+
+/** Vault default wrap allowance, inches (unsettled on camera: mock-derived). */
+export const DEFAULT_WRAP_ALLOWANCE_IN = WRAP_ALLOWANCE_MM / IN_TO_MM;
+
+/**
+ * Two-deep cell numbers from the shared engine block. The note's mag_depth is
+ * this generator's magazine width (across the back), mag_thick its thickness
+ * and mag_length its height.
+ */
+export function stackedCellInches(
+  magIn: MagDimsIn,
+  opts: { cellsDeep: number; wrapAllowanceIn: number; coverage: number },
+): StackedCellIn {
+  const g = stackedCellGeometry({
+    depth: magIn.width * IN_TO_MM,
+    thickness: magIn.thickness * IN_TO_MM,
+    length: magIn.height * IN_TO_MM,
+    cellsDeep: opts.cellsDeep,
+    wrapAllowance: opts.wrapAllowanceIn * IN_TO_MM,
+    coverage: opts.coverage,
+  });
+  const inch = (mm: number) => mm / IN_TO_MM;
+  return {
+    stackEase: inch(g.stackEase),
+    wrapAllowance: inch(g.wrapAllowance),
+    rearCellWidth: inch(g.rearCellWidth),
+    frontCellMark: inch(g.frontCellMark),
+    stackDepth: inch(g.stackDepth),
+    pouchHeight: inch(g.pouchHeight),
+    exposedHeight: inch(g.exposedHeight),
+  };
 }
 
 /**
@@ -141,11 +212,22 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const coverage = inputs.exposed_percentage ?? DEFAULT_EXPOSED_PERCENTAGE;
   const isPalsMount = inputs.attachment === 'pals' || inputs.attachment === 'molle';
 
+  // ── Stacked (two-deep) cells: the magazine stands flat side out ────────────
+  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
+  const wrapAllowanceIn = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
+  const stacked =
+    cellsDeep > 1 && construction === 'pleated_card'
+      ? stackedCellInches(magIn, { cellsDeep, wrapAllowanceIn, coverage })
+      : null;
+
   // ── Cell span: the grid, not the magazine, sizes a PALS-mounted cell ──────
-  const nominalSpanIn = platform === 'rifle_308' ? R308_CELL_SPAN_IN : magIn.width + easeWidthIn;
+  // A two-deep rear cell is the magazine depth plus its ease, never snapped.
+  const nominalSpanIn = stacked ? stacked.rearCellWidth : platform === 'rifle_308' ? R308_CELL_SPAN_IN : magIn.width + easeWidthIn;
   let cellSpanIn: number;
   let spanSnappedToGrid = false;
-  if (inputs.cell_span !== undefined) {
+  if (stacked) {
+    cellSpanIn = stacked.rearCellWidth;
+  } else if (inputs.cell_span !== undefined) {
     cellSpanIn = inputs.cell_span;
   } else if (isPalsMount) {
     cellSpanIn = snapUpToGrid(nominalSpanIn, PALS_PITCH_IN);
@@ -154,7 +236,10 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     cellSpanIn = nominalSpanIn;
   }
   const gridErrorIn = gridError(cellSpanIn, PALS_PITCH_IN);
-  const palsColumns = Math.max(1, Math.round((cellSpanIn * cellCount) / PALS_PITCH_IN));
+  // A two-deep back is never on the grid, so count only the whole columns it covers:
+  // rounding up would ask for more straps than the back is wide (.308 × 2: 6.8" is 4 columns, not 5).
+  const columnsExact = (cellSpanIn * cellCount) / PALS_PITCH_IN;
+  const palsColumns = Math.max(1, stacked ? Math.floor(columnsExact + 1e-9) : Math.round(columnsExact));
 
   // ── Face fabric per cell (pleated card) ──────────────────────────────────
   const facePerCellIn = inputs.face_per_cell ?? magIn.width + 2 * magIn.thickness + DEFAULT_FACE_EASE_IN;
@@ -163,6 +248,9 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   // ── Heights ───────────────────────────────────────────────────────────────
   const pouchHeightIn = magIn.height * coverage;
   const exposedHeightIn = magIn.height - pouchHeightIn;
+  // Default: the back hem, so the top hem folds down into the strip above the mouth
+  // and the rear pouch's top never lands on the doubled hem (1" at the default hem).
+  const backHeightAbovePouchIn = stacked ? (inputs.back_height_above_pouch ?? inputs.back_hem ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN) : 0;
   const cellDepthIn = magIn.thickness + easeDepthIn;
 
   // ── Lid ───────────────────────────────────────────────────────────────────
@@ -178,8 +266,14 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const pullChannelDepthIn = hasFlap
     ? (inputs.pull_channel_depth ?? (inputs.retention === 'flap_velcro' ? DEFAULT_PULL_CHANNEL_DEPTH_IN : 0))
     : 0;
+  // Two deep: the lid climbs the rest of the magazine above the back, crosses the stack, comes down the front magazine.
+  const lidClimbIn = stacked && hasFlap ? Math.max(0, stacked.exposedHeight - backHeightAbovePouchIn) : 0;
+  // Down the front: the exposed magazine, or the whole back height above the mouth when the back is taller than it.
+  const lidDownIn = stacked && hasFlap ? Math.max(stacked.exposedHeight, backHeightAbovePouchIn) : 0;
+  const lidComputedIn = stacked && hasFlap ? lidClimbIn + stacked.stackDepth + lidDownIn + closureOverlapIn + pullChannelDepthIn : 0;
   const flapLengthIn = hasFlap
-    ? (inputs.flap_length ?? 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn)
+    ? (inputs.flap_length ??
+      (stacked ? lidComputedIn : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn))
     : 0;
   const hourglassInsetIn = inputs.hourglass_aesthetic ? HOURGLASS_INSET_IN : 0;
 
@@ -188,13 +282,23 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const faceEndHemIn = inputs.face_end_hem ?? DEFAULT_FACE_END_HEM_IN;
   const akFaceHem = inputs.ak_face_hem ?? platform === 'ak';
   const bottomStyle = inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE;
-  const facePals = construction === 'pleated_card' && ((inputs.face_pals ?? true) || inputs.retention === 'open_top_bungee');
+  const facePals =
+    construction === 'pleated_card' &&
+    (stacked ? inputs.face_pals === true : (inputs.face_pals ?? true) || inputs.retention === 'open_top_bungee');
   const interiorLoop =
     construction === 'pleated_card'
       ? (inputs.interior_loop ?? true) || inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge'
       : inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge';
 
   return {
+    cellsDeep,
+    stacked,
+    wrapAllowanceIn,
+    backHeightAbovePouchIn,
+    backHeightAbovePouchDefaulted: inputs.back_height_above_pouch === undefined,
+    wrapAllowanceDefaulted: inputs.wrap_allowance === undefined,
+    backHeightIn: pouchHeightIn + backHeightAbovePouchIn,
+    magazineCount: cellCount * (stacked ? cellsDeep : 1),
     construction,
     platform,
     magIn,
@@ -216,6 +320,9 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     easeDepthIn,
     cellDepthIn,
     flapLengthIn,
+    lidClimbIn,
+    lidDownIn,
+    lidComputedIn,
     pullChannelDepthIn,
     hourglassInsetIn,
     hookLengthIn,
@@ -234,4 +341,45 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
 /** AK face hem in inches, or 0. */
 export function akFaceHemIn(r: ResolvedMagPouch): number {
   return r.akFaceHem ? AK_FACE_HEM_IN : 0;
+}
+
+/** mm parameter blocks for the engine's stacked-cell drawing, from a resolved two-deep card. Throws if `r.stacked` is null. */
+export function toStackedParams(r: ResolvedMagPouch): { cells: StackedCellPieceParams; back: StackedBackParams } {
+  if (!r.stacked) throw new Error('toStackedParams needs a two-deep pleated card (r.stacked is null).');
+  const st = r.stacked;
+  const stackDepth = inToMm(st.stackDepth);
+  const rearCellWidth = inToMm(st.rearCellWidth);
+  const pouchHeight = inToMm(st.pouchHeight);
+  return {
+    cells: {
+      cellCount: r.cellCount,
+      cellsDeep: 2,
+      rearCellWidth,
+      frontCellMark: inToMm(st.frontCellMark),
+      wrapAllowance: inToMm(st.wrapAllowance),
+      pouchHeight,
+      stackDepth,
+      cradleWidth: inToMm(STACK_CRADLE_WIDTH_IN),
+      cradleLength: stackDepth + 2 * CRADLE_END_MM,
+      cradleDrop: 0,
+      splitPull: r.platform === 'ak',
+      pullTabLength: inToMm(DEFAULT_PULL_TAB_LENGTH_IN),
+      pullTabCount: r.magazineCount,
+      cordCount: r.magazineCount,
+      sets: 1,
+      bungee: r.retention === 'open_top_bungee',
+      cellVelcro: r.interiorLoop,
+      frontCordAnchor: r.facePals ? 'face-pals' : 'bridge',
+    },
+    back: {
+      cellCount: r.cellCount,
+      rearCellWidth,
+      pouchHeight,
+      heightAbovePouch: inToMm(r.backHeightAbovePouchIn),
+      backHem: inToMm(r.backHemIn),
+      ...(r.hasFlap && r.flapLengthIn > 0
+        ? { lid: { length: inToMm(r.flapLengthIn), pullChannelDepth: inToMm(r.pullChannelDepthIn), climb: inToMm(r.lidClimbIn), depth: stackDepth } }
+        : {}),
+    },
+  };
 }

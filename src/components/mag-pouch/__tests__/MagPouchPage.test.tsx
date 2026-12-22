@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MagPouchPage } from '../MagPouchPage.js';
 import { makeDefaultMagPouchProject } from '../../../state/useMagPouchProject.js';
 
@@ -94,5 +94,39 @@ describe('MagPouchPage', () => {
     // The engine returns an error for height: 0 — look for "height" in any error text
     const allText = document.body.innerText ?? document.body.textContent ?? '';
     expect(allText.toLowerCase()).toContain('height');
+  });
+  it('shows the stacked card summary for a two-deep project', () => {
+    const base = makeProps();
+    const project = {
+      ...base.project,
+      inputs: {
+        ...base.project.inputs,
+        magazine: { mode: 'predefined' as const, presetId: 'pmag_308_20', units: 'in' as const },
+        construction: 'pleated_card' as const,
+        cell_count: 2,
+        cells_deep: 2,
+        exposed_percentage: 0.65,
+        retention: 'open_top_bungee' as const,
+        attachment: 'pals' as const,
+        drainage: 'open_corner' as const,
+      },
+    };
+    const { container } = render(<MagPouchPage {...base} project={project} />);
+    const summary = screen.getByTestId('derived-summary').textContent ?? '';
+    expect(summary).toContain('Stacked card, 2 columns × 2 deep');
+    expect(summary).toContain('Rear cell');
+    expect(summary).toContain('3.4"');
+    // The warnings panel collapses past a few; expand it to read the mock-derived back height note.
+    const showAll = screen.queryByRole('button', { name: /Show all/i });
+    if (showAll) fireEvent.click(showAll);
+    expect(container.textContent).toContain('Back height above the pouch');
+    expect(container.textContent).not.toContain('still DRAWN');
+  });
+
+  it('keeps the Cell span row for a one-deep card', () => {
+    render(<MagPouchPage {...makeProps()} />);
+    const summary = screen.getByTestId('derived-summary').textContent ?? '';
+    expect(summary).toContain('Cell span');
+    expect(summary).not.toContain('Rear cell');
   });
 });

@@ -47,15 +47,13 @@ export const DEFAULT_MAGAZINE = 'ar15_30_round';
 export {
   STACK_EASE_MM, STACK_EASE_MIN_MM, WRAP_ALLOWANCE_MM, WRAP_ALLOWANCE_MIN_MM, STACK_COVERAGE, DIVIDER_LAYERS_MM, CRADLE_END_MM,
 } from '../../lib/pouch-engine/fit/stacked.js';
+export { CELL_VELCRO_MM, FRONT_POUCH_BOTTOM_HEM_MM, POUCH_END_HEM_MM } from '../../lib/pouch-engine/index.js';
 export const CRADLE_WIDTH_MM = 2 * IN;
 export const MED_ZONE_MM = 3 * IN;
 /** Tear-off med pouch body: no vault numbers (mock-derived, editable inputs). */
 export const MED_POUCH_HEIGHT_MM = 6 * IN;
 export const MED_POUCH_DEPTH_MM = 2 * IN;
 export const PULL_TAB_MM = 3.5 * IN;
-export const CELL_VELCRO_MM = 2 * IN;
-export const FRONT_POUCH_BOTTOM_HEM_MM = 1 * IN;
-export const POUCH_END_HEM_MM = 0.5 * IN;
 /** Loaded magazine weight, lb, by platform (vault stacked-rig-308-adaptation.md). */
 export const MAG_WEIGHT_LB: Record<string, number> = { rifle_556: 1.6, rifle_308: 2.4, ak: 1.8, custom: 1.8 };
 export const WEIGHT_WARN_LB = 15;

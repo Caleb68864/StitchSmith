@@ -52,6 +52,7 @@ import {
 } from './unsupportedMagazines.js';
 import { PALS_PITCH_IN, R308_CELL_SPAN_IN, DEFAULT_PULL_CHANNEL_DEPTH_IN, MIN_LID_PURCHASE_IN } from './defaults.js';
 import { PLATFORM_LABELS } from './magazines.js';
+import { buildStackedCard, stackedStacks, stackedWarnings } from './stackedCard.js';
 
 // ─── AK profile detection ─────────────────────────────────────────────────────
 
@@ -110,7 +111,13 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
     );
   }
 
-  if (r.isPalsMount && r.gridErrorIn > 0.01) {
+  if (r.isPalsMount && r.stacked && r.gridErrorIn > 0.01) {
+    w.push(
+      `Rear cell ${inTxt(r.cellSpanIn)} is off the ${inTxt(PALS_PITCH_IN)} PALS grid, as a two-deep cell always is (magazine depth plus ease, never snapped): ` +
+        `the ${inTxt(r.cellSpanIn * r.cellCount)} back takes ${r.palsColumns} mount strap${r.palsColumns === 1 ? '' : 's'} and will not sit in spec spacing. ` +
+        'Mount it on a Velcro panel or sew it to a placard if that matters.',
+    );
+  } else if (r.isPalsMount && r.gridErrorIn > 0.01) {
     w.push(
       `Cell span ${inTxt(r.cellSpanIn)} is not a multiple of the ${inTxt(PALS_PITCH_IN)} PALS pitch — the pouch will not mount up in spec spacing (a tested failure, not a style choice). ` +
         'Round the span to the grid or change the attachment to a Velcro panel.',
@@ -149,11 +156,11 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
     w.push('Coverage is 100% — the lid has nothing to wrap; lower the coverage so some magazine stands proud for the grab.');
   }
 
-  if (r.construction === 'pleated_card' && r.platform === 'ak' && !r.akFaceHem) {
+  if (r.construction === 'pleated_card' && !r.stacked && r.platform === 'ak' && !r.akFaceHem) {
     w.push('AK magazines drag their locking lug along the face interior; enable the AK face hem (+0.75") so the lug glides over clean fabric.');
   }
 
-  if (r.construction === 'pleated_card' && r.platform === 'rifle_308' && r.bottomStyle === 'pleat') {
+  if (r.construction === 'pleated_card' && !r.stacked && r.platform === 'rifle_308' && r.bottomStyle === 'pleat') {
     w.push('.308 magazines are heavy: SOE ships cradles, not pleats, on .308 rigs. A pleat also costs 1"–1.5" of ride height.');
   }
 
@@ -177,6 +184,7 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
  * face PALS bars across the divisions.
  */
 export function cardStacks(r: ResolvedMagPouch) {
+  if (r.stacked) return stackedStacks(r);
   const atDivision: StackLayer[] = [];
   const atBottom: StackLayer[] = [];
   if (r.interiorLoop) { atDivision.push({ what: 'interior loop (both walls)', count: 2 }); atBottom.push({ what: 'interior loop ends', count: 2 }); }
@@ -211,6 +219,35 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     if (akWarning) warnings.push(akWarning);
   }
   warnings.push(...resolvedWarnings(r));
+  if (r.stacked) {
+    warnings.push(...stackedWarnings(r));
+    const built = buildStackedCard(inputs, r);
+    warnings.push(...built.warnings);
+    const bom = buildBom(inputs, r, built.pattern, built.palsRows);
+    assignAssemblies(built.pattern.pieces, [[/^pals-/, 'PALS'], [/.*/, 'Pouch']]);
+    const derived: MagPouchDerived = {
+      construction: r.construction,
+      platform: r.platform,
+      cellCount: cells,
+      cellSpanIn: r.cellSpanIn,
+      palsColumns: r.palsColumns,
+      facePerCellIn: undefined,
+      puckerPerSideIn: undefined,
+      pouchHeightIn: r.pouchHeightIn,
+      exposedHeightIn: r.exposedHeightIn,
+      flapLengthIn: r.flapLengthIn,
+      palsRows: built.palsRows,
+      maxLayers: Math.max(8, layerBudget(stackedStacks(r)).max),
+      caliberLocked: r.retention === 'open_top_bungee',
+      cellsDeep: 2,
+      rearCellWidthIn: r.stacked.rearCellWidth,
+      frontCellMarkIn: r.stacked.frontCellMark,
+      stackDepthIn: r.stacked.stackDepth,
+      backHeightAbovePouchIn: r.backHeightAbovePouchIn,
+      backHeightIn: r.backHeightIn,
+    };
+    return { pattern: built.pattern, warnings, bom, steps: built.steps, cutPieces: cutPiecesFromPattern(built.pattern, 0), derived };
+  }
 
   // ── Build the construction ─────────────────────────────────────────────────
   const spec = toPouchSpec(inputs);
@@ -383,6 +420,10 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     // The card's worst stack from the seam-stack model (was a fixed 14 / 8).
     maxLayers: isCard ? Math.max(8, layerBudget(cardStacks(r)).max) : 8,
     caliberLocked: r.retention === 'open_top_bungee',
+    // Two-deep cards return from the stacked branch above (and set cellsDeep: 2).
+    rearCellWidthIn: undefined,
+    frontCellMarkIn: undefined,
+    stackDepthIn: undefined,
   };
 
   return { pattern, warnings, bom, steps, cutPieces, derived };

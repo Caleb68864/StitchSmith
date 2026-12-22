@@ -4,6 +4,7 @@ import {
   DEFAULT_LOOP_LENGTH_IN,
   DEFAULT_CLOSURE_OVERLAP_IN,
 } from '../../../generators/mag-pouch/defaults.js';
+import { TWO_DEEP_RETENTION } from '../../../generators/mag-pouch/inputs.js';
 
 interface Props {
   inputs: MagPouchInputs;
@@ -25,6 +26,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
   const hasFlapClosure = inputs.retention.startsWith('flap_');
   const hasVelcro = inputs.retention === 'flap_velcro';
   const current = RETENTION_OPTIONS.find((o) => o.value === inputs.retention);
+  const twoDeep = inputs.construction === 'pleated_card' && (inputs.cells_deep ?? 1) === 2;
 
   return (
     <div className="space-y-3">
@@ -39,12 +41,17 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
           onChange={e => onChange({ retention: e.target.value as RetentionStyle })}
         >
           {RETENTION_OPTIONS.map(opt => (
-            <option key={opt.value} value={opt.value}>
+            <option
+              key={opt.value}
+              value={opt.value}
+              disabled={twoDeep && !TWO_DEEP_RETENTION.has(opt.value)}
+            >
               {opt.label}
             </option>
           ))}
         </select>
         {current && <p className="text-xs text-muted-foreground">{current.description}</p>}
+        {twoDeep && <p className="text-xs text-muted-foreground">Two-deep cells take a lid, bungee, Velcro-dot or no retention.</p>}
         {errors['retention'] && <p className="text-xs text-destructive">{errors['retention']}</p>}
       </div>
 
@@ -66,7 +73,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
               aria-describedby={`${errors['closure_overlap'] ? 'closure-overlap-error ' : ''}closure-overlap-help`}
             />
             <p id="closure-overlap-help" className="text-xs text-muted-foreground">
-              How far the lid comes down the face after wrapping the mag top. Lid length = exposed mag + cell depth + this.
+              How far the lid comes down the face after wrapping the mag top. {twoDeep ? 'Lid length = rest of the exposed magazine + stack depth + exposed magazine + this + the pull channel.' : 'Lid length = exposed mag + cell depth + this.'}
             </p>
             {errors['closure_overlap'] && (
               <p id="closure-overlap-error" className="text-xs text-destructive">{errors['closure_overlap']}</p>

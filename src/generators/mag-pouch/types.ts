@@ -86,6 +86,27 @@ export interface MagPouchInputs {
   /** Cells side by side (pleated_card). Default 1. folded_t requires 1. */
   cell_count?: number;
   /**
+   * Magazines deep in each cell (pleated_card): 1 or 2. Two-deep cells carry a
+   * centre divider and a front cell marked at rear cell + wrap allowance
+   * (rigs/stacked-mag-cell-geometry.md). Default 1. Two deep draws a back
+   * panel, a self-lined rear pouch, a divider and front pouches, and needs
+   * cradle bottoms; retention is a lid, bungee, Velcro dot or none.
+   */
+  cells_deep?: number;
+  /**
+   * Wrap allowance for the front cell mark, inches (two-deep only). Vault bounds
+   * 1/4" to the magazine thickness; the vault never settled it. MOCK-DERIVED:
+   * pin scrap around two real magazines before cutting. Default 0.5.
+   */
+  wrap_allowance?: number;
+  /**
+   * How far the back panel stands above the rear pouch mouth, inches (two-deep
+   * only). The standalone card has no host panel and no vault note gives this
+   * number (roadmap 2b): MOCK-DERIVED until a sewn sample sources it. 0 to 12.
+   * Default 1.0 (the back hem depth, so the top hem lands clear of the mouth).
+   */
+  back_height_above_pouch?: number;
+  /**
    * Finished span of one cell across the back, inches. Derived when omitted:
    * PALS mounts snap to a multiple of 1.5" (3.0" rifle, 4.5" for .308); other
    * mounts use magazine width + ease.
@@ -104,7 +125,7 @@ export interface MagPouchInputs {
   face_end_hem?: number;
   /** Hem the face raw-edge meeting (+0.75" face). Default true for AK, false otherwise. */
   ak_face_hem?: boolean;
-  /** Three 1" PALS bars per cell on the face (pleated_card). Default true; forced on by bungee retention. */
+  /** Three 1" PALS bars per cell on the face (pleated_card). One deep: default true, forced on by bungee retention. Two deep: bars on the front pouches, default false. */
   face_pals?: boolean;
   /** Line both interior walls of every cell with loop (pleated_card). Default true. */
   interior_loop?: boolean;
@@ -230,6 +251,18 @@ export interface MagPouchDerived {
   flapLengthIn: number;
   /** Back PALS rows that fit. */
   palsRows: number;
+  /** Magazines deep per cell (1 or 2). */
+  cellsDeep?: number;
+  /** Two-deep only: rear cell width (mag depth + stack ease, not PALS-snapped), inches. */
+  rearCellWidthIn?: number;
+  /** Two-deep only: front cell mark on the face, inches. */
+  frontCellMarkIn?: number;
+  /** Two-deep only: stack depth (divider included), inches. */
+  stackDepthIn?: number;
+  /** Two-deep only: back height above the rear pouch mouth, inches. */
+  backHeightAbovePouchIn?: number;
+  /** Two-deep only: finished back height (above + pouch), inches. */
+  backHeightIn?: number;
   /** Worst-case layer count the machine must sew through. */
   maxLayers: number;
   /** True when bungee retention commits the pouch to one platform. */

@@ -9,6 +9,7 @@
 
 import type { MagPouchInputs, ValidationResult, RetentionStyle, BottomStyle, MagPouchConstruction } from './types.js';
 import { getMagazine } from './magazines.js';
+import { resolveMagazine, DEFAULT_WRAP_ALLOWANCE_IN } from './resolve.js';
 import {
   DEFAULT_EASE_WIDTH_IN,
   DEFAULT_EASE_DEPTH_IN,
@@ -19,6 +20,9 @@ import {
   DEFAULT_SEAM_ALLOWANCE_IN,
   DEFAULT_CONSTRUCTION,
   DEFAULT_CELL_COUNT,
+  DEFAULT_CELLS_DEEP,
+  DEFAULT_BOTTOM_STYLE,
+  MAX_BACK_HEIGHT_ABOVE_POUCH_IN,
 } from './defaults.js';
 import { sweepInputs, stripNulls, unitsOf, type GuardSpec } from '../../utils/inputGuards.js';
 
@@ -30,6 +34,9 @@ const GUARD_SPEC: GuardSpec = {
   drainage: { kind: 'enum', allowed: ['open_corner', 'sewn_closed', 'grommet'] },
   construction: { kind: 'enum', allowed: ['folded_t', 'pleated_card'] },
   cell_count: { kind: 'count', max: 8 },
+  cells_deep: { kind: 'count', max: 2 },
+  wrap_allowance: { kind: 'length', max: 200 },
+  back_height_above_pouch: { kind: 'length', max: 200 },
   cell_span: { kind: 'length', max: 200 },
   face_per_cell: { kind: 'length', max: 200 },
   bottom_style: { kind: 'enum', allowed: ['cradle', 'pleat', 'open'] },
@@ -55,10 +62,24 @@ const VALID_CONSTRUCTION: ReadonlySet<MagPouchConstruction> = new Set(['folded_t
 const VALID_RETENTION: ReadonlySet<RetentionStyle> = new Set([
   'flap_velcro', 'flap_snap', 'flap_fastex', 'open_top_bungee', 'velcro_dot', 'kydex_wedge', 'none',
 ]);
+/** Retention styles a two-deep card accepts: a lid over the stacked pair, bungee, Velcro dot or none. */
+export const TWO_DEEP_RETENTION: ReadonlySet<RetentionStyle> = new Set([
+  'flap_velcro', 'flap_snap', 'flap_fastex', 'open_top_bungee', 'velcro_dot', 'none',
+]);
 const VALID_BOTTOM: ReadonlySet<BottomStyle> = new Set(['cradle', 'pleat', 'open']);
 
 /** Maximum cells on one card — beyond this the card is a placard, not a pouch. */
 export const MAX_CELL_COUNT = 8;
+
+/** Magazine thickness in inches, or undefined when the magazine does not resolve yet. */
+function resolvedThicknessIn(inputs: MagPouchInputs): number | undefined {
+  try {
+    const t = resolveMagazine(inputs).dims.thickness;
+    return Number.isFinite(t) && t > 0 ? t : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function finitePositive(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -123,7 +144,39 @@ export function validateInputs(inputs: MagPouchInputs): ValidationResult {
     errors['cell_count'] = 'The folded-T body is a single cell — switch construction to pleated_card for a multi-cell card.';
   }
 
-  if (inputs.cell_span !== undefined && (!Number.isFinite(inputs.cell_span) || inputs.cell_span <= 0 || inputs.cell_span > 12)) {
+  const cellsDeep = inputs.cells_deep ?? DEFAULT_CELLS_DEEP;
+  let twoDeepCellSpanError = false;
+  if (!Number.isInteger(cellsDeep) || cellsDeep < 1 || cellsDeep > 2) {
+    errors['cells_deep'] = `cells_deep must be 1 or 2 (got ${cellsDeep}).`;
+  } else if (cellsDeep === 2 && construction === 'folded_t') {
+    errors['cells_deep'] = 'Two-deep cells need the pleated card; the folded-T body is one magazine deep.';
+  } else if (cellsDeep === 2) {
+    // The vault bounds the wrap at 1/4" to the magazine thickness. The default is
+    // checked too: 1/2" is already out of bounds on a magazine thinner than 1/2".
+    const w = inputs.wrap_allowance ?? DEFAULT_WRAP_ALLOWANCE_IN;
+    const thicknessIn = resolvedThicknessIn(inputs);
+    if (!Number.isFinite(w) || w < 0.25 || (thicknessIn !== undefined && w > thicknessIn + 1e-9)) {
+      errors['wrap_allowance'] =
+        `wrap_allowance must be between 1/4" and the magazine thickness` +
+        `${thicknessIn !== undefined ? ` (${thicknessIn}")` : ''} (got ${w}").`;
+    }
+    const above = inputs.back_height_above_pouch;
+    if (above !== undefined && (!Number.isFinite(above) || above < 0 || above > MAX_BACK_HEIGHT_ABOVE_POUCH_IN)) {
+      errors['back_height_above_pouch'] = `back_height_above_pouch must be between 0 and ${MAX_BACK_HEIGHT_ABOVE_POUCH_IN}" (got ${above}).`;
+    }
+    if (inputs.cell_span !== undefined) {
+      twoDeepCellSpanError = true;
+      errors['cell_span'] = 'cell_span does not apply to two-deep cells: the rear cell is the magazine depth plus 1/2" of ease, not snapped to the PALS grid. Clear it.';
+    }
+    if (VALID_BOTTOM.has((inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE) as BottomStyle) && (inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE) !== 'cradle') {
+      errors['bottom_style'] = 'Two-deep cells need cradle bottoms: the cradle is the depth stop and the bungee anchor.';
+    }
+    if (VALID_RETENTION.has(inputs.retention) && !TWO_DEEP_RETENTION.has(inputs.retention)) {
+      errors['retention'] = 'A Kydex wedge over a stacked pair is not in the source build. Pick a lid, bungee, Velcro dot or none.';
+    }
+  }
+
+  if (!twoDeepCellSpanError && inputs.cell_span !== undefined && (!Number.isFinite(inputs.cell_span) || inputs.cell_span <= 0 || inputs.cell_span > 12)) {
     errors['cell_span'] = `cell_span must be a positive number of inches up to 12 (got ${inputs.cell_span}).`;
   }
   if (inputs.face_per_cell !== undefined && (!Number.isFinite(inputs.face_per_cell) || inputs.face_per_cell <= 0 || inputs.face_per_cell > 24)) {
