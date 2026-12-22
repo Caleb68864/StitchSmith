@@ -35,6 +35,8 @@ const BOTTOM_OPTIONS: { value: BottomStyle; label: string; description: string }
   { value: 'open', label: 'Open', description: 'No bottom. Needs a wedge or Velcro dot; primers exposed.' },
 ];
 
+const TWO_DEEP_RETENTION: ReadonlySet<string> = new Set(['open_top_bungee', 'velcro_dot', 'none']);
+
 function numberOrUndefined(raw: string): number | undefined {
   if (raw === '') return undefined;
   const n = parseFloat(raw);
@@ -44,6 +46,7 @@ function numberOrUndefined(raw: string): number | undefined {
 export function ConstructionSection({ inputs, errors, onChange, derived }: Props) {
   const construction = inputs.construction ?? 'folded_t';
   const isCard = construction === 'pleated_card';
+  const twoDeep = isCard && (inputs.cells_deep ?? 1) === 2;
   const isPals = inputs.attachment === 'pals' || inputs.attachment === 'molle';
   const currentConstruction = CONSTRUCTION_OPTIONS.find(o => o.value === construction);
   const bottom = inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE;
@@ -61,6 +64,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
             const next = e.target.value as MagPouchConstruction;
             const changes: Partial<MagPouchInputs> = { construction: next };
             if (next === 'folded_t') changes.cell_count = 1;
+            if (next === 'folded_t' && (inputs.cells_deep ?? 1) !== 1) changes.cells_deep = 1;
             onChange(changes);
           }}
         >
@@ -91,6 +95,15 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
           {!isCard && <p id="cell-count-help" className="text-xs text-muted-foreground">Folded-T is a single cell.</p>}
           {errors['cell_count'] && <p id="cell-count-error" className="text-xs text-destructive">{errors['cell_count']}</p>}
         </div>
+        {twoDeep ? (
+          <div className="space-y-1">
+            <p className="text-xs font-medium">Rear cell</p>
+            <p id="rear-cell-help" className="text-xs text-muted-foreground">
+              {derived?.rearCellWidthIn !== undefined ? `${derived.rearCellWidthIn.toFixed(2)}" ` : ''}
+              Magazine depth + 1/2" ease, not snapped to the PALS grid. The span override does not apply two deep.
+            </p>
+          </div>
+        ) : (
         <div className="space-y-1">
           <label htmlFor="cell-span" className="text-xs font-medium">Cell span (in) — override</label>
           <input
@@ -112,10 +125,88 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
           </p>
           {errors['cell_span'] && <p id="cell-span-error" className="text-xs text-destructive">{errors['cell_span']}</p>}
         </div>
+        )}
       </div>
 
       {isCard && (
         <>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="cells-deep" className="text-xs font-medium">Cells deep</label>
+              <select
+                id="cells-deep"
+                className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={twoDeep ? '2' : '1'}
+                onChange={e => {
+                  if (e.target.value === '2') {
+                    const changes: Partial<MagPouchInputs> = { cells_deep: 2, cell_span: undefined, bottom_style: 'cradle' };
+                    if (!TWO_DEEP_RETENTION.has(inputs.retention)) changes.retention = 'open_top_bungee';
+                    onChange(changes);
+                  } else {
+                    onChange({ cells_deep: 1 });
+                  }
+                }}
+                aria-invalid={errors['cells_deep'] ? true : undefined}
+                aria-describedby={`${errors['cells_deep'] ? 'cells-deep-error ' : ''}cells-deep-help`}
+              >
+                <option value="1">1: one magazine per cell</option>
+                <option value="2">2: stacked pair, front over rear</option>
+              </select>
+              <p id="cells-deep-help" className="text-xs text-muted-foreground">
+                {twoDeep
+                  ? 'A rear pouch on a hemmed back, a divider and a front pouch per column. Needs cradle bottoms and bungee, Velcro-dot or no retention.'
+                  : 'Two deep doubles the magazines per inch of width.'}
+              </p>
+              {errors['cells_deep'] && <p id="cells-deep-error" className="text-xs text-destructive">{errors['cells_deep']}</p>}
+            </div>
+            {twoDeep && (
+              <div className="space-y-1">
+                <label htmlFor="wrap-allowance" className="text-xs font-medium">Wrap allowance (in)</label>
+                <input
+                  id="wrap-allowance"
+                  type="number"
+                  step="0.125"
+                  min="0.25"
+                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  value={inputs.wrap_allowance ?? ''}
+                  placeholder="0.5 default"
+                  onChange={e => onChange({ wrap_allowance: numberOrUndefined(e.target.value) })}
+                  aria-invalid={errors['wrap_allowance'] ? true : undefined}
+                  aria-describedby={`${errors['wrap_allowance'] ? 'wrap-allowance-error ' : ''}wrap-allowance-help`}
+                />
+                <p id="wrap-allowance-help" className="text-xs text-muted-foreground">
+                  Front cell mark = rear cell + wrap. 1/4" up to the magazine thickness. Mock-derived: pin scrap round two real magazines.
+                  {derived?.frontCellMarkIn !== undefined && ` Front mark now ${derived.frontCellMarkIn.toFixed(2)}".`}
+                </p>
+                {errors['wrap_allowance'] && <p id="wrap-allowance-error" className="text-xs text-destructive">{errors['wrap_allowance']}</p>}
+              </div>
+            )}
+          </div>
+
+          {twoDeep && (
+            <div className="space-y-1">
+              <label htmlFor="back-height-above-pouch" className="text-xs font-medium">Back height above pouch (in)</label>
+              <input
+                id="back-height-above-pouch"
+                type="number"
+                step="0.25"
+                min="0"
+                max="12"
+                className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                value={inputs.back_height_above_pouch ?? ''}
+                placeholder="1 default"
+                onChange={e => onChange({ back_height_above_pouch: numberOrUndefined(e.target.value) })}
+                aria-invalid={errors['back_height_above_pouch'] ? true : undefined}
+                aria-describedby={`${errors['back_height_above_pouch'] ? 'back-height-above-pouch-error ' : ''}back-height-above-pouch-help`}
+              />
+              <p id="back-height-above-pouch-help" className="text-xs text-muted-foreground">
+                How far the back panel stands above the rear pouch mouth. Mock-derived: no sewn sample has set this yet, so sew one and enter what works.
+              </p>
+              {errors['back_height_above_pouch'] && <p id="back-height-above-pouch-error" className="text-xs text-destructive">{errors['back_height_above_pouch']}</p>}
+            </div>
+          )}
+
+          {!twoDeep && (
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label htmlFor="face-per-cell" className="text-xs font-medium">Face per cell (in) — override</label>
@@ -153,6 +244,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               {errors['bottom_style'] && <p className="text-xs text-destructive">{errors['bottom_style']}</p>}
             </div>
           </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -172,6 +264,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               <p id="back-hem-help" className="text-xs text-muted-foreground">1" is the production floor spec; ½" saves fabric on a one-off.</p>
               {errors['back_hem'] && <p id="back-hem-error" className="text-xs text-destructive">{errors['back_hem']}</p>}
             </div>
+            {!twoDeep && (
             <div className="space-y-1">
               <label htmlFor="face-end-hem" className="text-xs font-medium">Face end hem (in)</label>
               <input
@@ -188,6 +281,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               />
               {errors['face_end_hem'] && <p id="face-end-hem-error" className="text-xs text-destructive">{errors['face_end_hem']}</p>}
             </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -198,7 +292,9 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
                 disabled={inputs.retention === 'open_top_bungee'}
                 onChange={e => onChange({ face_pals: e.target.checked })}
               />
-              <span>Face PALS bars (3 per cell) — required for bungee retention</span>
+              <span>{twoDeep
+                ? 'Face PALS bars (3 per front pouch); required for bungee retention'
+                : 'Face PALS bars (3 per cell) — required for bungee retention'}</span>
             </label>
             <label className="flex items-center gap-2 text-xs">
               <input
@@ -207,8 +303,11 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
                 disabled={inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge'}
                 onChange={e => onChange({ interior_loop: e.target.checked })}
               />
-              <span>Loop on both interior walls of every cell (accepts any retention later)</span>
+              <span>{twoDeep
+                ? 'Loop on both interior walls of every rear cell'
+                : 'Loop on both interior walls of every cell (accepts any retention later)'}</span>
             </label>
+            {!twoDeep && (
             <label className="flex items-center gap-2 text-xs">
               <input
                 type="checkbox"
@@ -217,6 +316,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               />
               <span>Hem the face raw-edge meeting (+¾") — AK lug glide; cheap insurance on any platform</span>
             </label>
+            )}
           </div>
         </>
       )}

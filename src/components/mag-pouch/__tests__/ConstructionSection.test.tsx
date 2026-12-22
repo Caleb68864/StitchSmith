@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { ConstructionSection } from '../sections/ConstructionSection.js';
+import { RetentionSection } from '../sections/RetentionSection.js';
 import { MagPouchPage } from '../MagPouchPage.js';
 import { makeDefaultMagPouchProject } from '../../../state/useMagPouchProject.js';
 import type { MagPouchInputs } from '../../../generators/mag-pouch/types.js';
@@ -13,9 +14,9 @@ describe('ConstructionSection', () => {
   it('disables the cell count for the folded-T and enables it for the card', () => {
     const onChange = vi.fn();
     const { rerender } = render(<ConstructionSection inputs={inputs()} errors={{}} onChange={onChange} />);
-    expect((screen.getByLabelText(/Cells/i) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Cells$/i) as HTMLInputElement).disabled).toBe(true);
     rerender(<ConstructionSection inputs={inputs({ construction: 'pleated_card' })} errors={{}} onChange={onChange} />);
-    expect((screen.getByLabelText(/Cells/i) as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText(/^Cells$/i) as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByLabelText(/Cell bottom/i)).toBeTruthy();
     expect(screen.getByLabelText(/Back hem/i)).toBeTruthy();
   });
@@ -42,6 +43,91 @@ describe('ConstructionSection', () => {
     );
     expect((screen.getByLabelText(/Cell span/i) as HTMLInputElement).placeholder).toContain('3.00');
     expect(screen.getByText(/cell_count must be a whole number/)).toBeTruthy();
+  });
+
+  it('shows the cells-deep control only on the card', () => {
+    const { rerender } = render(<ConstructionSection inputs={inputs()} errors={{}} onChange={vi.fn()} />);
+    expect(screen.queryByLabelText(/Cells deep/i)).toBeNull();
+    rerender(<ConstructionSection inputs={inputs({ construction: 'pleated_card' })} errors={{}} onChange={vi.fn()} />);
+    expect((screen.getByLabelText(/Cells deep/i) as HTMLSelectElement).value).toBe('1');
+    expect(screen.queryByLabelText(/Back height above pouch/i)).toBeNull();
+    expect(screen.queryByLabelText(/Wrap allowance/i)).toBeNull();
+  });
+
+  it('switching to two deep clears the span, forces cradles and moves a lid to bungee', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', retention: 'flap_velcro', cell_span: 3 })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '2' } });
+    expect(onChange).toHaveBeenCalledWith({ cells_deep: 2, cell_span: undefined, bottom_style: 'cradle', retention: 'open_top_bungee' });
+  });
+
+  it('switching to two deep keeps an allowed retention', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', retention: 'velcro_dot' })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '2' } });
+    expect(onChange).toHaveBeenCalledWith({ cells_deep: 2, cell_span: undefined, bottom_style: 'cradle' });
+  });
+
+  it('two deep shows wrap and back height and hides the one-deep face controls', () => {
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })} errors={{}} onChange={vi.fn()} />);
+    expect((screen.getByLabelText(/Wrap allowance/i) as HTMLInputElement).placeholder).toBe('0.5 default');
+    expect((screen.getByLabelText(/Back height above pouch/i) as HTMLInputElement).placeholder).toBe('1 default');
+    expect(screen.queryByLabelText(/Face per cell/i)).toBeNull();
+    expect(screen.queryByLabelText(/Cell bottom/i)).toBeNull();
+    expect(screen.queryByLabelText(/Cell span/i)).toBeNull();
+    expect(screen.queryByLabelText(/Face end hem/i)).toBeNull();
+    expect(screen.getByLabelText(/Back hem/i)).toBeTruthy();
+  });
+
+  it('back height and wrap edits go out as numbers, and clearing sends undefined', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Back height above pouch/i), { target: { value: '2.5' } });
+    expect(onChange).toHaveBeenLastCalledWith({ back_height_above_pouch: 2.5 });
+    cleanup();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot', back_height_above_pouch: 2.5 })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Back height above pouch/i), { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith({ back_height_above_pouch: undefined });
+    fireEvent.change(screen.getByLabelText(/Wrap allowance/i), { target: { value: '0.75' } });
+    expect(onChange).toHaveBeenLastCalledWith({ wrap_allowance: 0.75 });
+  });
+
+  it('back to one deep', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '1' } });
+    expect(onChange).toHaveBeenCalledWith({ cells_deep: 1 });
+  });
+
+  it('leaving the card for the folded-T drops two deep', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, cell_count: 2, retention: 'velcro_dot' })} errors={{}} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText(/^Construction$/i), { target: { value: 'folded_t' } });
+    expect(onChange).toHaveBeenCalledWith({ construction: 'folded_t', cell_count: 1, cells_deep: 1 });
+  });
+
+  it('field errors show under the two-deep inputs', () => {
+    render(
+      <ConstructionSection
+        inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })}
+        errors={{ back_height_above_pouch: 'too tall', wrap_allowance: 'too wide' }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('too tall')).toBeTruthy();
+    expect(screen.getByText('too wide')).toBeTruthy();
+  });
+});
+
+describe('RetentionSection — two deep', () => {
+  it('disables the lid options two deep and leaves them enabled one deep', () => {
+    const { rerender } = render(
+      <RetentionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'velcro_dot' })} errors={{}} onChange={vi.fn()} />,
+    );
+    expect((screen.getByRole('option', { name: 'Lid + Velcro' }) as HTMLOptionElement).disabled).toBe(true);
+    expect((screen.getByRole('option', { name: 'Open top + bungee' }) as HTMLOptionElement).disabled).toBe(false);
+    rerender(<RetentionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 1, retention: 'velcro_dot' })} errors={{}} onChange={vi.fn()} />);
+    expect((screen.getByRole('option', { name: 'Lid + Velcro' }) as HTMLOptionElement).disabled).toBe(false);
   });
 });
 

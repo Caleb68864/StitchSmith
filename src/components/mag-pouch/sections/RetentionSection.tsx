@@ -25,6 +25,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
   const hasFlapClosure = inputs.retention.startsWith('flap_');
   const hasVelcro = inputs.retention === 'flap_velcro';
   const current = RETENTION_OPTIONS.find((o) => o.value === inputs.retention);
+  const twoDeep = inputs.construction === 'pleated_card' && (inputs.cells_deep ?? 1) === 2;
 
   return (
     <div className="space-y-3">
@@ -39,12 +40,17 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
           onChange={e => onChange({ retention: e.target.value as RetentionStyle })}
         >
           {RETENTION_OPTIONS.map(opt => (
-            <option key={opt.value} value={opt.value}>
+            <option
+              key={opt.value}
+              value={opt.value}
+              disabled={twoDeep && !['open_top_bungee', 'velcro_dot', 'none'].includes(opt.value)}
+            >
               {opt.label}
             </option>
           ))}
         </select>
         {current && <p className="text-xs text-muted-foreground">{current.description}</p>}
+        {twoDeep && <p className="text-xs text-muted-foreground">Two-deep cells take bungee, Velcro-dot or no retention. Lids and the Kydex wedge are not in the source build for a stacked pair.</p>}
         {errors['retention'] && <p className="text-xs text-destructive">{errors['retention']}</p>}
       </div>
 
