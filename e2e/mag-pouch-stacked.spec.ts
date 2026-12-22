@@ -7,9 +7,10 @@ import fs from 'node:fs';
  * "Cells deep" select goes to 2, and the page is checked for the stacked
  * settings, derived numbers, cut list, warnings and assembly steps. Then the
  * two new inputs (back height, wrap allowance) are driven live, survive a
- * reload, and vanish again at one deep. Last, a project that is already two
- * deep runs through the 3D assembly cloth with the same sanity numbers as
- * 3d-assembly.spec.ts.
+ * reload, and vanish again at one deep. A project that is already two deep
+ * runs through the 3D assembly cloth with the same sanity numbers as
+ * 3d-assembly.spec.ts. Last, the face PALS toggle (off by default two deep)
+ * and a lid over the stacked pair.
  *
  * Set MAGPOUCH_SCREENSHOTS=1 to refresh docs/plans/magpouch-2a-screens/.
  */
@@ -22,10 +23,11 @@ const stamp = { createdAt: '2026-09-11T00:00:00.000Z', updatedAt: '2026-09-11T00
 const baseInputs = {
   magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' },
   construction: 'pleated_card', cell_count: 2, exposed_percentage: 0.65,
-  retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375,
+  retention: 'kydex_wedge', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375,
 };
 const oneDeep = { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E stacked', ...stamp, inputs: baseInputs };
 const twoDeep = { ...oneDeep, inputs: { ...baseInputs, cells_deep: 2, retention: 'open_top_bungee' } };
+const twoDeepLid = { ...oneDeep, inputs: { ...baseInputs, cells_deep: 2, retention: 'flap_velcro' } };
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -102,6 +104,7 @@ test('one deep to two deep: the settings appear and the card is redrawn at the s
   await expect(summary).toContainText('4.5"');
 
   await deep.selectOption('2');
+  // A Kydex wedge is not allowed two deep, so the switch moves retention to bungee.
   // The Retention accordion item is closed by default (only Magazine and Construction start open).
   await page.getByRole('button', { name: 'Retention', exact: true }).click();
   await expect(page.getByLabel('Retention style')).toHaveValue('open_top_bungee');
@@ -208,5 +211,77 @@ test('3D assembly of the stacked card', async ({ page }) => {
   await preview.getByLabel(/simulate/i).uncheck();
   await expect(page.getByTestId('fit-report')).toBeVisible();
   await expect(page.getByTestId('fit-report')).toContainText('clearance');
+  expect(errors, 'no page errors').toEqual([]);
+});
+
+test('face PALS bars are an option two deep, off by default', async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedAndOpen(page, twoDeep);
+  const bars = page.getByLabel(/Face PALS bars on the front pouches/);
+  await expect(bars).not.toBeChecked();
+  await expect(bars).toBeEnabled();
+  const barRow = cutRow(page, 'Face PALS bar (1" webbing)');
+  await expect(barRow).toHaveCount(0);
+  const stepsBox = page.locator('details').filter({ hasText: 'Assembly Instructions' });
+  await stepsBox.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
+  await expect(stepsBox).toContainText('both cords on the bridge at the divider');
+
+  await bars.check();
+  await expect(barRow).toHaveCount(1);
+  // Three bars on each of the two front pouches.
+  await expect(barRow.getByRole('cell').nth(3)).toHaveText('6');
+  await expect(stepsBox).toContainText('the front cord through the face PALS');
+  if (SHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS, 'stacked-face-pals.png') });
+  }
+  await bars.uncheck();
+  await expect(barRow).toHaveCount(0);
+  expect(errors, 'no page errors').toEqual([]);
+});
+
+test('a lid over the stacked pair', async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedAndOpen(page, twoDeepLid);
+  await expect(page.getByText('Validation errors')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retention', exact: true }).click();
+  await expect(page.getByLabel('Retention style')).toHaveValue('flap_velcro');
+  await expect(page.getByLabel('Retention style').locator('option[value="kydex_wedge"]')).toBeDisabled();
+
+  // Lid = 1.0125 up + 2.325 across both magazines + 2.0125 down + 2.5 lap + 1.5 pull channel = 9.35".
+  const summary = page.getByTestId('derived-summary');
+  await expect(summary).toContainText('Lid length');
+  await expect(summary).toContainText('9.35"');
+  const back = cutRow(page, 'Back panel + lid (stacked cells)');
+  await expect(back).toHaveCount(1);
+  await expect(back).toContainText('223.5');
+  await expect(back).toContainText('408.6');
+  await expect(cutRow(page, 'Lid hook strip')).toHaveCount(1);
+  await expect(cutRow(page, 'Bungee cord')).toHaveCount(0);
+  const warnings = await expandWarnings(page);
+  await expect(warnings).toContainText('[mock-derived] Lid length 9.35"');
+  const stepsBox = page.locator('details').filter({ hasText: 'Assembly Instructions' });
+  await stepsBox.evaluate((d) => { (d as HTMLDetailsElement).open = true; });
+  await expect(stepsBox).toContainText('Fold the lid over both magazines and fit its closure');
+  if (SHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS, 'stacked-lid-card.png') });
+  }
+
+  await page.getByRole('tab', { name: '3D assembly' }).click();
+  const preview = page.getByTestId('fold-preview-3d');
+  await expect(preview.locator('canvas')).toHaveCount(1, { timeout: 30_000 });
+  await expect(preview).toContainText('sewn and relaxed');
+  const stats = await finishCloth(page);
+  if (SHOTS) {
+    await page.waitForTimeout(600);
+    await preview.screenshot({ path: path.join(SHOTS, 'stacked-lid-3d.png') });
+  }
+  expect(stats.steps, stats.text).toBeGreaterThanOrEqual(140);
+  expect(stats.pen, stats.text).toBeLessThan(1.2);
+  expect(stats.seam, stats.text).toBeLessThan(3);
+  expect(stats.stretch, stats.text).toBeLessThan(70);
   expect(errors, 'no page errors').toEqual([]);
 });

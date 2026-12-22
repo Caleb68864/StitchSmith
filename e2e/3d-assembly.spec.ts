@@ -31,6 +31,10 @@ const TARGETS: Record<string, Target> = {
     open: /Open Mag Pouch/i, seams: true, fitReport: true, maxStretch: 70,
     seed: { key: 'stitchsmith.mag-pouch.project', project: { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E', ...stamp, inputs: { magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' }, construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65, retention: 'open_top_bungee', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375 } } },
   },
+  'mag pouch (stacked .308 card, lid)': {
+    open: /Open Mag Pouch/i, seams: true, fitReport: true, maxStretch: 70,
+    seed: { key: 'stitchsmith.mag-pouch.project', project: { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E', ...stamp, inputs: { magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' }, construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65, retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375 } } },
+  },
   'zip pouch (boxed)': { open: /Open Zip Pouch/i, seams: true, fitReport: true },
   'zip pouch (cross-bottom)': {
     open: /Open Zip Pouch/i, seams: true, fitReport: false,

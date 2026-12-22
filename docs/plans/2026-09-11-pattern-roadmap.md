@@ -104,8 +104,9 @@ Engines: `pattern-engine` (graph, geometry, exporters), `pouch-engine`
      cell width (.308: 3.4", not the one-deep 4.5"), divider, front pouches,
      cradles and the bungee or Velcro-dot parts, with its own steps, BOM,
      layer budget, settings controls, 3D assembly and e2e
-     (`e2e/mag-pouch-stacked.spec.ts`). Two deep needs cradle bottoms and
-     bungee, Velcro-dot or no retention, and takes no span override. One-deep
+     (`e2e/mag-pouch-stacked.spec.ts`). Two deep needs cradle bottoms, takes
+     a lid, bungee, Velcro dot or no retention (lid and optional face PALS
+     bars added 2026-12-22), and takes no span override. One-deep
      output is hash-pinned unchanged. Details in `docs/decisions.md`
      (2026-12-21, "Mag Pouch two-deep card").
    - 2b. Decided, built 2026-12-21 (`back_height_above_pouch`, default 1",
