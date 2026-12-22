@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildPattern } from '../buildPattern.js';
 import { resolveMagPouch } from '../resolve.js';
-import { magPouchStackedAssembly } from '../assembly3d.js';
+import { magPouchStackedAssembly, oneDeepFoldSeams } from '../assembly3d.js';
 import type { MagPouchInputs } from '../types.js';
 
 const S308: MagPouchInputs = {
@@ -68,3 +68,37 @@ describe('magPouchStackedAssembly', () => {
     expect(magPouchStackedAssembly(buildPattern(one).pattern.pieces, resolveMagPouch(one))).toBeNull();
   });
 });
+
+describe('oneDeepFoldSeams: the lid closure sits at the hook centre, past the pull channel', () => {
+  // One-deep .308 card, two cells on PALS: span 4.5", back hem 1", hook 3", closure reach 2.5", pouch 3.7375".
+  const card: MagPouchInputs = { ...S308, cells_deep: 1, retention: 'flap_velcro' };
+  const closures = (i: MagPouchInputs) => oneDeepFoldSeams(resolveMagPouch(i)).filter((s) => s.label?.startsWith('closure'));
+
+  it('Velcro lid: 1" tip hem + 1.5" pull channel + half the 3" hook = 4" from the lid tip', () => {
+    const c = closures(card);
+    expect(c.length).toBe(2);
+    expect(c[0].a.pieceId).toBe('back');
+    expect(c[0].a.from.y).toBeCloseTo(101.6, 3);
+    expect(c[0].a.to.y).toBeCloseTo(101.6, 3);
+    // Cell 1 centre: 1" hem + 4.5"/2 = 3.25" = 82.55 mm, 15 mm either side.
+    expect(c[0].a.from.x).toBeCloseTo(67.55, 3);
+    expect(c[0].a.to.x).toBeCloseTo(97.55, 3);
+    // Cell 2 centre: 1" + 6.75" = 196.85 mm.
+    expect(c[1].a.from.x).toBeCloseTo(181.85, 3);
+    // The face side is untouched by the pull channel: 3.7375" - 2.5" + 1.5" = 2.7375" = 69.5325 mm.
+    expect(c[0].b.pieceId).toBe('face');
+    expect(c[0].b.from.y).toBeCloseTo(69.5325, 3);
+  });
+
+  it('no pull channel: 1" + 1.5" = 2.5" from the tip, as before', () => {
+    expect(closures({ ...card, pull_channel_depth: 0 })[0].a.from.y).toBeCloseTo(63.5, 3);
+    expect(closures({ ...card, retention: 'flap_snap' })[0].a.from.y).toBeCloseTo(63.5, 3);
+  });
+
+  it('no lid, no closure seam; the folded-T keeps its single lid closure', () => {
+    expect(closures({ ...card, retention: 'open_top_bungee' }).length).toBe(0);
+    const t: MagPouchInputs = { ...card, construction: 'folded_t', cell_count: 1 };
+    expect(oneDeepFoldSeams(resolveMagPouch(t)).filter((s) => s.label === 'lid closure').length).toBe(1);
+  });
+});
+

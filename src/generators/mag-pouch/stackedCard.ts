@@ -108,6 +108,12 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
         : `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${sum}); `) +
         'a sewn stack measures fatter than the sum and no vault note gives a lid over a stacked pair. Mock it over two loaded magazines before cutting.',
     );
+    if (r.retention === 'flap_velcro' && r.facePals) {
+      w.push(
+        `The lid's ${inTxt(r.loopLengthIn)} loop field and the face PALS bars share each front pouch face (${inTxt(s.pouchHeight)} tall): ` +
+          'sew the loop over the bars or drop a bar where they cross, and check on a mock that the hook still finds loop.',
+      );
+    }
     if (r.flapLengthIn < r.lidComputedIn - 1e-9) {
       w.push(
         `The ${inTxt(r.flapLengthIn)} lid is ${inTxt(r.lidComputedIn - r.flapLengthIn)} shorter than the stack needs: it will not reach its closure on the front pouch faces. Clear the lid length to use ${inTxt(r.lidComputedIn)}.`,

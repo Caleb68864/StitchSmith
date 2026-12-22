@@ -87,3 +87,87 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
     ],
   };
 }
+
+/**
+ * Seams for the one-deep 3D check, in flat pattern coordinates: the pleated
+ * card's face to its back (divisions, sides, gathered bottoms) or the folded-T
+ * wings, plus the lid closure. Drawing only: no cut piece reads this.
+ */
+export function oneDeepFoldSeams(r: ResolvedMagPouch): SeamSpec[] {
+  const seams: SeamSpec[] = [];
+  const hook = inToMm(r.hookLengthIn);
+  const overlap = inToMm(r.closureOverlapIn);
+  const channel = inToMm(r.pullChannelDepthIn);
+  if (r.construction === 'pleated_card') {
+    const cells = r.cellCount;
+    const backHem = inToMm(r.backHemIn);
+    const faceEndHem = inToMm(r.faceEndHemIn);
+    const span = inToMm(r.cellSpanIn);
+    const fpc = inToMm(r.facePerCellIn);
+    const cardH = inToMm(r.pouchHeightIn);
+    const flap = inToMm(r.flapLengthIn);
+    const akHem = r.akFaceHem ? 0.75 * 25.4 : 0;
+    const faceCutH = 2 * cardH + akHem;
+    const cardBottomY = backHem + flap + cardH;
+    // Divisions and outer sides: face root half to the card, running the card height.
+    for (let k = 0; k <= cells; k++) {
+      const xf = faceEndHem + k * fpc;
+      const xb = backHem + k * span;
+      const name = k === 0 || k === cells ? 'outer side' : `division ${k}`;
+      // The division stitching runs through BOTH face layers and the back: seam the inner
+      // (root) half and the outer half of the folded face to the same back line.
+      seams.push(
+        { label: name, a: { pieceId: 'face', from: { x: xf, y: faceCutH }, to: { x: xf, y: faceCutH - cardH } }, b: { pieceId: 'back', from: { x: xb, y: cardBottomY }, to: { x: xb, y: cardBottomY - cardH } } },
+        { label: `${name} (outer layer)`, a: { pieceId: 'face', from: { x: xf, y: akHem }, to: { x: xf, y: akHem + cardH } }, b: { pieceId: 'back', from: { x: xb, y: cardBottomY }, to: { x: xb, y: cardBottomY - cardH } }, gap: 2.4 },
+      );
+    }
+    // Face bottom, per cell, both layers: 4 7/8" of face onto 3" of card. The seam samples by
+    // the shorter side, so the face's extra length gathers into the lips under the magazine.
+    for (let k = 0; k < cells; k++) {
+      const xf0 = faceEndHem + k * fpc, xf1 = xf0 + fpc;
+      const xb0 = backHem + k * span, xb1 = xb0 + span;
+      seams.push(
+        { label: `bottom gather ${k + 1}`, a: { pieceId: 'face', from: { x: xf0, y: faceCutH }, to: { x: xf1, y: faceCutH } }, b: { pieceId: 'back', from: { x: xb0, y: cardBottomY }, to: { x: xb1, y: cardBottomY } } },
+        { label: `bottom gather ${k + 1} (outer layer)`, a: { pieceId: 'face', from: { x: xf0, y: akHem }, to: { x: xf1, y: akHem } }, b: { pieceId: 'back', from: { x: xb0, y: cardBottomY }, to: { x: xb1, y: cardBottomY } }, gap: 2.4 },
+      );
+    }
+    if (r.hasFlap) {
+      // Lid tip (hook) to the face's outer half (loop), one closure per cell.
+      for (let k = 0; k < cells; k++) {
+        const xf = faceEndHem + (k + 0.5) * fpc;
+        const xb = backHem + (k + 0.5) * span;
+        seams.push({
+          label: `closure ${k + 1}`, samples: 3,
+          // Hook centre: past the tip hem and the pull channel fold-back (the hook sits below the channel).
+          a: { pieceId: 'back', from: { x: xb - 15, y: backHem + channel + hook / 2 }, to: { x: xb + 15, y: backHem + channel + hook / 2 } },
+          b: { pieceId: 'face', from: { x: xf - 15, y: akHem + cardH - overlap + hook / 2 }, to: { x: xf + 15, y: akHem + cardH - overlap + hook / 2 } },
+        });
+      }
+    }
+    return seams;
+  }
+  // Folded-T: each front wing's outer edge sews to the back wing's seam line, mouth to mouth.
+  const sa = inToMm(r.seamAllowanceIn);
+  const ph = inToMm(r.pouchHeightIn);
+  const cd = inToMm(r.cellDepthIn);
+  const w = inToMm(r.cellSpanIn) + 2 * cd + 2 * sa;
+  const mouthBack = sa + 2 * ph + cd;
+  // Each wing wraps the side and its outer edge lands on the opposite panel one SA inside
+  // that panel's wing fold, mouth to mouth (the wings overlap into a double-layer side).
+  const xIn = sa + cd + sa;
+  seams.push(
+    { label: 'front wing, left', a: { pieceId: 'body', from: { x: 0, y: sa }, to: { x: 0, y: sa + ph } }, b: { pieceId: 'body', from: { x: xIn, y: mouthBack }, to: { x: xIn, y: mouthBack - ph } } },
+    { label: 'front wing, right', a: { pieceId: 'body', from: { x: w, y: sa }, to: { x: w, y: sa + ph } }, b: { pieceId: 'body', from: { x: w - xIn, y: mouthBack }, to: { x: w - xIn, y: mouthBack - ph } } },
+    { label: 'back wing, left', a: { pieceId: 'body', from: { x: 0, y: mouthBack }, to: { x: 0, y: mouthBack - ph } }, b: { pieceId: 'body', from: { x: xIn, y: sa }, to: { x: xIn, y: sa + ph } } },
+    { label: 'back wing, right', a: { pieceId: 'body', from: { x: w, y: mouthBack }, to: { x: w, y: mouthBack - ph } }, b: { pieceId: 'body', from: { x: w - xIn, y: sa }, to: { x: w - xIn, y: sa + ph } } },
+  );
+  if (r.hasFlap) {
+    const h = mouthBack + inToMm(r.flapLengthIn) + sa;
+    seams.push({
+      label: 'lid closure', samples: 3,
+      a: { pieceId: 'body', from: { x: w / 2 - 15, y: h - sa - hook / 2 }, to: { x: w / 2 + 15, y: h - sa - hook / 2 } },
+      b: { pieceId: 'body', from: { x: w / 2 - 15, y: sa + overlap - hook / 2 }, to: { x: w / 2 + 15, y: sa + overlap - hook / 2 } },
+    });
+  }
+  return seams;
+}

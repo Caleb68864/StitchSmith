@@ -137,6 +137,20 @@ describe('two-deep lid variants', () => {
     expect(buildPattern(S308L).warnings.some((w) => w.includes('shorter than the stack needs'))).toBe(false);
   });
 
+  it('a Velcro lid with face PALS bars on is allowed, with a shared-face warning', () => {
+    const inputs: MagPouchInputs = { ...S308L, face_pals: true };
+    expect(validateInputs(inputs)).toEqual({ ok: true });
+    const result = buildPattern(inputs);
+    // Loop field 4" (default), front pouch face 3.7375" tall, shown as 3.74".
+    expect(result.warnings.filter((w) => w.startsWith('The lid\'s 4" loop field and the face PALS bars share each front pouch face (3.74" tall)'))).toHaveLength(1);
+    // Both sets of parts are still cut: 3 bars on each of 2 front pouches, one loop per column.
+    expect(result.pattern.pieces.find((p) => p.id === 'face-pals-bar')!.quantity).toBe(6);
+    expect(result.pattern.pieces.find((p) => p.id === 'velcro-loop')!.quantity).toBe(2);
+    // Not raised without the bars, nor for a snap lid with them.
+    expect(buildPattern(S308L).warnings.some((w) => w.includes('share each front pouch face'))).toBe(false);
+    expect(buildPattern({ ...inputs, retention: 'flap_snap' }).warnings.some((w) => w.includes('share each front pouch face'))).toBe(false);
+  });
+
   it('labels the hook and loop strips with the column count', () => {
     const pieces = buildPattern(S308L).pattern.pieces;
     const label = (id: string) => pieces.find((p) => p.id === id)!.annotations!.find((a) => a.kind === 'label')!.label;
