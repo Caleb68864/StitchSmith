@@ -255,7 +255,9 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
       `Sew one ${inTxt(2)} cradle ${mmTxt(cells.cradleLength)} long under each column: the front end hemmed over at the pouch face, the back end sewn into the back's bottom hem. ` +
       'Sew it in several passes and never leave a raw end in the channel. ' +
       (bungee
-        ? 'Burn and press 2 grommets per cradle, one cord per magazine: the front cord through the face PALS, the back cord on the bridge, knotted below the grommet. '
+        ? 'Burn and press 2 grommets per cradle, one cord per magazine: ' +
+        (r.facePals ? 'the front cord through the face PALS, the back cord on the bridge' : 'both cords on the bridge at the divider') +
+        ', knotted below the grommet. '
         : '') +
       `The magazine rides ${inTxt(s.exposedHeight)} proud of the mouth.`,
     dependsOn: [SC_STEP_FRONT],

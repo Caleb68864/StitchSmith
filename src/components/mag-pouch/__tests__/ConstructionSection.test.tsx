@@ -54,6 +54,32 @@ describe('ConstructionSection', () => {
     expect(screen.queryByLabelText(/Wrap allowance/i)).toBeNull();
   });
 
+  it('two deep: face PALS checkbox is off by default, enabled with bungee, and toggles', () => {
+    const onChange = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'open_top_bungee' })} errors={{}} onChange={onChange} />);
+    const box = screen.getByLabelText(/Face PALS bars on the front pouches/) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(box.disabled).toBe(false);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith({ face_pals: true });
+  });
+
+  it('changing Cells deep either way resets face_pals to undefined', () => {
+    const up = vi.fn();
+    const { unmount } = render(<ConstructionSection inputs={inputs({ construction: 'pleated_card' })} errors={{}} onChange={up} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '2' } });
+    const a = up.mock.calls[0][0];
+    expect('face_pals' in a).toBe(true);
+    expect(a).toHaveProperty('face_pals', undefined);
+    unmount();
+    const down = vi.fn();
+    render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', cells_deep: 2, retention: 'open_top_bungee' })} errors={{}} onChange={down} />);
+    fireEvent.change(screen.getByLabelText(/Cells deep/i), { target: { value: '1' } });
+    const b = down.mock.calls[0][0];
+    expect('face_pals' in b).toBe(true);
+    expect(b).toHaveProperty('face_pals', undefined);
+  });
+
   it('switching to two deep clears the span, forces cradles and moves a lid to bungee', () => {
     const onChange = vi.fn();
     render(<ConstructionSection inputs={inputs({ construction: 'pleated_card', retention: 'flap_velcro', cell_span: 3 })} errors={{}} onChange={onChange} />);

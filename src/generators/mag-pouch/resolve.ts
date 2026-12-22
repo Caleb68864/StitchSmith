@@ -270,7 +270,9 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   const faceEndHemIn = inputs.face_end_hem ?? DEFAULT_FACE_END_HEM_IN;
   const akFaceHem = inputs.ak_face_hem ?? platform === 'ak';
   const bottomStyle = inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE;
-  const facePals = construction === 'pleated_card' && ((inputs.face_pals ?? true) || inputs.retention === 'open_top_bungee');
+  const facePals =
+    construction === 'pleated_card' &&
+    (stacked ? inputs.face_pals === true : (inputs.face_pals ?? true) || inputs.retention === 'open_top_bungee');
   const interiorLoop =
     construction === 'pleated_card'
       ? (inputs.interior_loop ?? true) || inputs.retention === 'velcro_dot' || inputs.retention === 'kydex_wedge'
@@ -352,6 +354,7 @@ export function toStackedParams(r: ResolvedMagPouch): { cells: StackedCellPieceP
       sets: 1,
       bungee: r.retention === 'open_top_bungee',
       cellVelcro: r.interiorLoop,
+      frontCordAnchor: r.facePals ? 'face-pals' : 'bridge',
     },
     back: {
       cellCount: r.cellCount,

@@ -71,6 +71,8 @@ export interface StackedCellPieceParams {
   bungee?: boolean;
   /** Draw the cell loop Velcro strip and its placement lines on the rear pouch. Default true. */
   cellVelcro?: boolean;
+  /** Where the front bungee cord anchors: through the face PALS bars (default) or on the bridge at the divider. */
+  frontCordAnchor?: 'face-pals' | 'bridge';
 }
 
 /** Stacked cells: rear double pouch, front single pouches, divider, cradles, bridge, cords, pull tabs, cell Velcro. */
@@ -126,7 +128,7 @@ export function buildStackedCellPieces(p: StackedCellPieceParams): Piece[] {
   out.push(strip(STACK_CRADLE_ID, `Cradle webbing ${fmtIn(p.cradleWidth)}"`, p.cradleLength, p.cradleWidth, n * q, `webbing-${Math.round(p.cradleWidth)}`, `Cradle — ${fmtIn(p.cradleLength)}" per column: ${fmtIn(CRADLE_END_MM)}" hemmed over at the face, ${fmtIn(p.stackDepth)}" across the stack${p.cradleDrop > 0 ? ` + ${fmtIn(p.cradleDrop)}" drop` : ''}, ${fmtIn(CRADLE_END_MM)}" under the back Velcro; grommets set in it`));
   if (withBungee) {
     out.push(strip(STACK_PULL_TAB_ID, 'Bungee pull tab', p.pullTabLength, 1 * IN, p.pullTabCount * q, 'webbing-25', `${p.splitPull ? 'Split pull (curved AK mag)' : 'Plain pull'} — ${fmtIn(p.pullTabLength)}", one per magazine, dead centre of its cell`));
-    out.push(strip(STACK_BUNGEE_ID, 'Bungee cord', 2 * (p.pouchHeight + p.stackDepth) + 6 * IN, 4, p.cordCount * q, 'elastic-4', 'One cord per magazine (a bungee cut in half): front cord through the face PALS, back cord on the bridge, knotted below the cradle grommet'));
+    out.push(strip(STACK_BUNGEE_ID, 'Bungee cord', 2 * (p.pouchHeight + p.stackDepth) + 6 * IN, 4, p.cordCount * q, 'elastic-4', `One cord per magazine (a bungee cut in half): ${p.frontCordAnchor === 'bridge' ? 'both cords anchor on the bridge at the divider' : 'front cord through the face PALS, back cord on the bridge'}, knotted below the cradle grommet`));
   }
   if (withVelcro) {
     out.push(strip(STACK_CELL_VELCRO_ID, 'Cell loop Velcro', CELL_VELCRO_MM, p.pouchHeight * 1.7, 2 * n * q, 'velcro-loop', 'Both interior walls of every rear cell; leading edge captured under the next seam, never raw toward the opening'));

@@ -166,7 +166,9 @@ export function buildBom(
             cutLengthMm: inToMm(r.cellSpanIn * cells),
             quantity: 1,
             cutTag: 'cut-to-net',
-            notes: 'Sewn between the rear and front layers at the top; the back bungee anchors here.',
+            notes: r.facePals
+              ? 'Sewn between the rear and front layers at the top; the back bungee anchors here.'
+              : 'Sewn between the rear and front layers at the top; both bungees anchor here.',
           },
         );
         hardware.push({
@@ -279,7 +281,9 @@ export function buildBom(
       cutLengthMm: stacked && r.stacked ? inToMm(r.stacked.frontCellMark) : inToMm(r.cellSpanIn),
       quantity: 3 * cells,
       cutTag: 'cut-to-net',
-      notes: 'Three bars per cell, centred on the cell; the top bar anchors bungee retention.',
+      notes: stacked
+        ? 'Three bars per front pouch, centred on the pouch; the top bar anchors the front bungee.'
+        : 'Three bars per cell, centred on the cell; the top bar anchors bungee retention.',
     });
   }
 

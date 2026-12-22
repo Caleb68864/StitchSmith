@@ -11,6 +11,9 @@ import type { MagPouchInputs } from '../types.js';
 import { bboxFromPiece } from '../../../lib/pattern-engine/geometry/bbox.js';
 import { patternToSvg } from '../../../lib/pattern-engine/exports/svg.js';
 import type { Piece } from '../../../lib/pattern-engine/graph/Piece.js';
+import { resolveMagPouch } from '../resolve.js';
+import { stackedStacks } from '../stackedCard.js';
+import { stackTotal } from '../../../lib/pattern-engine/seams/stack.js';
 
 const IN = 25.4;
 
@@ -63,7 +66,7 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
   it('emits the stacked pieces in order and none of the one-deep ones', () => {
     expect(pieces.map((p) => p.id)).toEqual([
       'back', 'stack-rear-pouch', 'stack-front-pouch', 'stack-divider', 'stack-bridge', 'stack-cradle',
-      'stack-pull-tab', 'stack-bungee', 'stack-cell-velcro', 'face-pals-bar', 'pals-back-row', 'pals-mount-strap',
+      'stack-pull-tab', 'stack-bungee', 'stack-cell-velcro', 'pals-back-row', 'pals-mount-strap',
     ]);
     for (const id of ['face', 'cradle-strip', 'interior-loop']) expect(pieces.some((p) => p.id === id)).toBe(false);
   });
@@ -84,8 +87,7 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(byId(pieces, 'stack-bungee').quantity).toBe(4);
     expectSize(pieces, 'stack-cell-velcro', 2, 6.35375);
     expect(byId(pieces, 'stack-cell-velcro').quantity).toBe(4);
-    expectSize(pieces, 'face-pals-bar', 3.9, 1);
-    expect(byId(pieces, 'face-pals-bar').quantity).toBe(6);
+    expect(pieces.some((p) => p.id === 'face-pals-bar')).toBe(false);
     expect(size(pieces, 'pals-back-row').width).toBeCloseTo(7.8 * IN, 4);
     expect(byId(pieces, 'pals-back-row').quantity).toBe(2);
     // 6.8" back / 1.5" pitch = 4.53: four whole columns (five 1" straps at 1.5" need 7").
@@ -159,8 +161,7 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(m('cradle-webbing')?.cutLengthMm).toBeCloseTo(109.855, 4);
     expect(m('cradle-webbing')?.quantity).toBe(2);
     expect(m('cradle-webbing')?.cutTag).toBe('mock-derived');
-    expect(m('face-pals-webbing')?.cutLengthMm).toBeCloseTo(99.06, 3);
-    expect(m('face-pals-webbing')?.quantity).toBe(6);
+    expect(m('face-pals-webbing')).toBeUndefined();
     expect(m('pals-row-webbing')?.cutLengthMm).toBeCloseTo(198.12, 3);
     expect(m('pals-row-webbing')?.quantity).toBe(2);
     expect(m('mount-strap-webbing')?.cutLengthMm).toBeCloseTo(170.3325, 3);
@@ -169,7 +170,9 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
 
   it('steps run in build order, every dependency is earlier, and the numbers are in the text', () => {
     const ids = result.steps.map((s) => s.id);
-    expect(ids.slice(0, 8)).toEqual(['sc-cut', 'sc-hem-back', 'pals-back-rows', 'sc-pouch-prep', 'face-pals-sew', 'sc-rear-pouch', 'sc-front-pouches', 'sc-cradles']);
+    expect(ids.slice(0, 7)).toEqual(['sc-cut', 'sc-hem-back', 'pals-back-rows', 'sc-pouch-prep', 'sc-rear-pouch', 'sc-front-pouches', 'sc-cradles']);
+    expect(result.steps.find((s) => s.id === 'sc-cradles')!.body).toContain('both cords on the bridge at the divider');
+    expect(result.steps.find((s) => s.id === 'sc-cradles')!.body).not.toContain('face PALS');
     expect(ids[ids.length - 1]).toBe('batch-note');
     ids.forEach((_id, i) => {
       const step = result.steps[i];
@@ -183,6 +186,15 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(body('sc-cut')).toContain('8.8"');
   });
 
+  it('face PALS bars are off by default: bungee label, flag and layer stacks', () => {
+    const r = resolveMagPouch(S308);
+    expect(r.facePals).toBe(false);
+    expect(JSON.stringify(byId(pieces, 'stack-bungee').annotations)).toContain('both cords anchor on the bridge at the divider');
+    const stacks = stackedStacks(r);
+    expect(stackTotal(stacks.find((s) => s.seam === 'each front pouch side')!)).toBe(11);
+    expect(Math.max(...stacks.map(stackTotal))).toBe(12);
+  });
+
   it('cut list has the back at its cut size', () => {
     const row = result.cutPieces.find((c) => c.id === 'back');
     expect(row?.widthMm).toBeCloseTo(223.5, 4);
@@ -194,6 +206,27 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
   });
 });
 
+describe('two-deep card: .308 with face PALS bars on (S308 + face_pals)', () => {
+  const on: MagPouchInputs = { ...S308, face_pals: true };
+  const result = buildPattern(on);
+  const pieces = result.pattern.pieces;
+
+  it('draws six bars and the BOM line', () => {
+    expectSize(pieces, 'face-pals-bar', 3.9, 1);
+    expect(byId(pieces, 'face-pals-bar').quantity).toBe(6);
+    const w = result.bom.materials.find((x) => x.id === 'face-pals-webbing');
+    expect(w?.cutLengthMm).toBeCloseTo(99.06, 3);
+    expect(w?.quantity).toBe(6);
+  });
+
+  it('front pouch side stack is 12 and the cradle step names the face PALS', () => {
+    const stacks = stackedStacks(resolveMagPouch(on));
+    expect(stackTotal(stacks.find((s) => s.seam === 'each front pouch side')!)).toBe(12);
+    expect(result.steps.find((s) => s.id === 'sc-cradles')!.body).toContain('the front cord through the face PALS');
+    expect(JSON.stringify(byId(pieces, 'stack-bungee').annotations)).toContain('front cord through the face PALS');
+  });
+});
+
 describe('two-deep card: 5.56 one-cell Velcro-dot (S556)', () => {
   const result = buildPattern(S556);
   const pieces = result.pattern.pieces;
@@ -202,7 +235,7 @@ describe('two-deep card: 5.56 one-cell Velcro-dot (S556)', () => {
     expect(validateInputs(S556)).toEqual({ ok: true });
     expect(pieces.map((p) => p.id)).toEqual([
       'back', 'stack-rear-pouch', 'stack-front-pouch', 'stack-divider', 'stack-cradle', 'stack-cell-velcro',
-      'face-pals-bar', 'hook-dot', 'velcro-hook-panel',
+      'hook-dot', 'velcro-hook-panel',
     ]);
     expectSize(pieces, 'back', 5.05, 8.75);
     expectSize(pieces, 'stack-front-pouch', 4.8, 11.5);
@@ -211,8 +244,10 @@ describe('two-deep card: 5.56 one-cell Velcro-dot (S556)', () => {
     expect(byId(pieces, 'stack-cradle').quantity).toBe(1);
     expectSize(pieces, 'stack-cell-velcro', 2, 8.925);
     expect(byId(pieces, 'stack-cell-velcro').quantity).toBe(2);
-    expect(size(pieces, 'face-pals-bar').width).toBeCloseTo(3.8 * IN, 4);
-    expect(byId(pieces, 'face-pals-bar').quantity).toBe(3);
+    expect(pieces.some((p) => p.id === 'face-pals-bar')).toBe(false);
+    const bars = buildPattern({ ...S556, face_pals: true }).pattern.pieces;
+    expect(size(bars, 'face-pals-bar').width).toBeCloseTo(3.8 * IN, 4);
+    expect(byId(bars, 'face-pals-bar').quantity).toBe(3);
     expect(byId(pieces, 'hook-dot').quantity).toBe(2);
     expect(result.derived.maxLayers).toBe(12);
   });

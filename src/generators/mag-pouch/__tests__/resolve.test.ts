@@ -142,6 +142,14 @@ describe('resolveMagPouch — two-deep (stacked) cells, rigs/stacked-mag-cell-ge
       ...o,
     });
 
+  it('face PALS bars: one deep defaults on, two deep defaults off and ignores bungee', () => {
+    const one = inputs({ construction: 'pleated_card', retention: 'flap_velcro' });
+    expect(resolveMagPouch(one).facePals).toBe(true);
+    expect(resolveMagPouch(r308()).facePals).toBe(false);
+    expect(resolveMagPouch(r308({ face_pals: true })).facePals).toBe(true);
+    expect(resolveMagPouch(r308({ face_pals: false })).facePals).toBe(false);
+  });
+
   it('reproduces the vault .308 table (depth 2.9, thick 1.1, length 5.75) from the shared engine block', () => {
     const r = resolveMagPouch(r308());
     expect(r.cellsDeep).toBe(2);

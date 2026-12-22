@@ -140,11 +140,11 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
                 value={twoDeep ? '2' : '1'}
                 onChange={e => {
                   if (e.target.value === '2') {
-                    const changes: Partial<MagPouchInputs> = { cells_deep: 2, cell_span: undefined, bottom_style: 'cradle' };
+                    const changes: Partial<MagPouchInputs> = { cells_deep: 2, face_pals: undefined, cell_span: undefined, bottom_style: 'cradle' };
                     if (!TWO_DEEP_RETENTION.has(inputs.retention)) changes.retention = 'open_top_bungee';
                     onChange(changes);
                   } else {
-                    onChange({ cells_deep: 1 });
+                    onChange({ cells_deep: 1, face_pals: undefined });
                   }
                 }}
                 aria-invalid={errors['cells_deep'] ? true : undefined}
@@ -276,12 +276,12 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
             <label className="flex items-center gap-2 text-xs">
               <input
                 type="checkbox"
-                checked={inputs.face_pals ?? true}
-                disabled={inputs.retention === 'open_top_bungee'}
+                checked={twoDeep ? inputs.face_pals === true : (inputs.face_pals ?? true)}
+                disabled={!twoDeep && inputs.retention === 'open_top_bungee'}
                 onChange={e => onChange({ face_pals: e.target.checked })}
               />
               <span>{twoDeep
-                ? 'Face PALS bars (3 per front pouch); required for bungee retention'
+                ? 'Face PALS bars on the front pouches (3 per pouch)'
                 : 'Face PALS bars (3 per cell) — required for bungee retention'}</span>
             </label>
             <label className="flex items-center gap-2 text-xs">
