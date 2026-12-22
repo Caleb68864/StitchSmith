@@ -282,7 +282,7 @@ export function buildBom(
       quantity: 3 * cells,
       cutTag: 'cut-to-net',
       notes: stacked
-        ? 'Three bars per front pouch, centred on the pouch; the top bar anchors the front bungee.'
+        ? `Three bars per front pouch, centred on the pouch${r.retention === 'open_top_bungee' ? '; the top bar anchors the front bungee' : ''}.`
         : 'Three bars per cell, centred on the cell; the top bar anchors bungee retention.',
     });
   }

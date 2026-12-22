@@ -90,7 +90,7 @@ export interface MagPouchInputs {
    * centre divider and a front cell marked at rear cell + wrap allowance
    * (rigs/stacked-mag-cell-geometry.md). Default 1. Two deep draws a back
    * panel, a self-lined rear pouch, a divider and front pouches, and needs
-   * cradle bottoms and bungee, Velcro-dot or no retention.
+   * cradle bottoms; retention is a lid, bungee, Velcro dot or none.
    */
   cells_deep?: number;
   /**
@@ -125,7 +125,7 @@ export interface MagPouchInputs {
   face_end_hem?: number;
   /** Hem the face raw-edge meeting (+0.75" face). Default true for AK, false otherwise. */
   ak_face_hem?: boolean;
-  /** Three 1" PALS bars per cell on the face (pleated_card). Default true; forced on by bungee retention. */
+  /** Three 1" PALS bars per cell on the face (pleated_card). One deep: default true, forced on by bungee retention. Two deep: bars on the front pouches, default false. */
   face_pals?: boolean;
   /** Line both interior walls of every cell with loop (pleated_card). Default true. */
   interior_loop?: boolean;

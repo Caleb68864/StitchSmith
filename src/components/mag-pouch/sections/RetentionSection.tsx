@@ -73,7 +73,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
               aria-describedby={`${errors['closure_overlap'] ? 'closure-overlap-error ' : ''}closure-overlap-help`}
             />
             <p id="closure-overlap-help" className="text-xs text-muted-foreground">
-              How far the lid comes down the face after wrapping the mag top. {twoDeep ? 'Lid length = rest of the exposed magazine + stack depth + exposed magazine + this.' : 'Lid length = exposed mag + cell depth + this.'}
+              How far the lid comes down the face after wrapping the mag top. {twoDeep ? 'Lid length = rest of the exposed magazine + stack depth + exposed magazine + this + the pull channel.' : 'Lid length = exposed mag + cell depth + this.'}
             </p>
             {errors['closure_overlap'] && (
               <p id="closure-overlap-error" className="text-xs text-destructive">{errors['closure_overlap']}</p>

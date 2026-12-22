@@ -82,6 +82,10 @@ export interface ResolvedMagPouch {
   flapLengthIn: number;
   /** Two-deep lid: how far the lid climbs behind the standing magazines above the back, inches (0 otherwise). */
   lidClimbIn: number;
+  /** Two-deep lid: how far it comes down the front to the front pouch mouth, inches (0 otherwise). */
+  lidDownIn: number;
+  /** Two-deep lid: the length the card works out (climb + stack depth + down + closure reach + pull channel), inches; `flapLengthIn` differs only when `flap_length` is entered. */
+  lidComputedIn: number;
   /** Lid tip folded back to form the finger channel, inches (0 = none). Included in flapLengthIn. */
   pullChannelDepthIn: number;
   /** Extra side-seam inset per side for the hourglass look, inches (0 = off). */
@@ -264,11 +268,12 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     : 0;
   // Two deep: the lid climbs the rest of the magazine above the back, crosses the stack, comes down the front magazine.
   const lidClimbIn = stacked && hasFlap ? Math.max(0, stacked.exposedHeight - backHeightAbovePouchIn) : 0;
+  // Down the front: the exposed magazine, or the whole back height above the mouth when the back is taller than it.
+  const lidDownIn = stacked && hasFlap ? Math.max(stacked.exposedHeight, backHeightAbovePouchIn) : 0;
+  const lidComputedIn = stacked && hasFlap ? lidClimbIn + stacked.stackDepth + lidDownIn + closureOverlapIn + pullChannelDepthIn : 0;
   const flapLengthIn = hasFlap
     ? (inputs.flap_length ??
-      (stacked
-        ? lidClimbIn + stacked.stackDepth + stacked.exposedHeight + closureOverlapIn + pullChannelDepthIn
-        : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn))
+      (stacked ? lidComputedIn : 2 * exposedHeightIn + cellDepthIn + closureOverlapIn + pullChannelDepthIn))
     : 0;
   const hourglassInsetIn = inputs.hourglass_aesthetic ? HOURGLASS_INSET_IN : 0;
 
@@ -316,6 +321,8 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     cellDepthIn,
     flapLengthIn,
     lidClimbIn,
+    lidDownIn,
+    lidComputedIn,
     pullChannelDepthIn,
     hourglassInsetIn,
     hookLengthIn,

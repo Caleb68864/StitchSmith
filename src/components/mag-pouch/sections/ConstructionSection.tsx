@@ -138,11 +138,11 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
                 value={twoDeep ? '2' : '1'}
                 onChange={e => {
                   if (e.target.value === '2') {
-                    const changes: Partial<MagPouchInputs> = { cells_deep: 2, face_pals: undefined, cell_span: undefined, bottom_style: 'cradle' };
+                    const changes: Partial<MagPouchInputs> = { cells_deep: 2, face_pals: undefined, flap_length: undefined, cell_span: undefined, bottom_style: 'cradle' };
                     if (!TWO_DEEP_RETENTION.has(inputs.retention)) changes.retention = 'open_top_bungee';
                     onChange(changes);
                   } else {
-                    onChange({ cells_deep: 1, face_pals: undefined });
+                    onChange({ cells_deep: 1, face_pals: undefined, flap_length: undefined });
                   }
                 }}
                 aria-invalid={errors['cells_deep'] ? true : undefined}
@@ -153,7 +153,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               </select>
               <p id="cells-deep-help" className="text-xs text-muted-foreground">
                 {twoDeep
-                  ? 'A rear pouch on a hemmed back, a divider and a front pouch per column. Needs cradle bottoms and bungee, Velcro-dot or no retention.'
+                  ? 'A rear pouch on a hemmed back, a divider and a front pouch per column. Needs cradle bottoms; takes a lid, bungee, Velcro-dot or no retention.'
                   : 'Two deep doubles the magazines per inch of width.'}
               </p>
               {errors['cells_deep'] && <p id="cells-deep-error" className="text-xs text-destructive">{errors['cells_deep']}</p>}

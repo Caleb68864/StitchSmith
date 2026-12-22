@@ -79,7 +79,7 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
   w.push(
     `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}${r.backHeightAbovePouchDefaulted ? ' (the back hem)' : ''}: ` +
       'the standalone card has no host panel, and no vault note or sewn sample gives this number yet (roadmap 2b). ' +
-      `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below its finished top edge. ` +
+      `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below ${r.hasFlap && r.flapLengthIn > 0 ? 'the lid fold' : 'its finished top edge'}. ` +
       'Sew a sample and enter what works.',
   );
   if (r.wrapAllowanceDefaulted) {
@@ -100,10 +100,19 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
   }
   if (r.hasFlap && r.flapLengthIn > 0) {
     const channel = r.pullChannelDepthIn > 0 ? `, ${inTxt(r.pullChannelDepthIn)} pull channel` : '';
+    const sum = `${inTxt(r.lidClimbIn)} up, ${inTxt(s.stackDepth)} across both magazines, ${inTxt(r.lidDownIn)} down, ${inTxt(r.closureOverlapIn)} lap${channel}`;
+    const entered = Math.abs(r.flapLengthIn - r.lidComputedIn) > 1e-9;
     w.push(
-      `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${inTxt(r.lidClimbIn)} up, ${inTxt(s.stackDepth)} across both magazines, ${inTxt(s.exposedHeight)} down, ${inTxt(r.closureOverlapIn)} lap${channel}); ` +
+      (entered
+        ? `[mock-derived] Lid length is set to ${inTxt(r.flapLengthIn)}; the arithmetic over the stack gives ${inTxt(r.lidComputedIn)} (${sum}). `
+        : `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${sum}); `) +
         'a sewn stack measures fatter than the sum and no vault note gives a lid over a stacked pair. Mock it over two loaded magazines before cutting.',
     );
+    if (r.flapLengthIn < r.lidComputedIn - 1e-9) {
+      w.push(
+        `The ${inTxt(r.flapLengthIn)} lid is ${inTxt(r.lidComputedIn - r.flapLengthIn)} shorter than the stack needs: it will not reach its closure on the front pouch faces. Clear the lid length to use ${inTxt(r.lidComputedIn)}.`,
+      );
+    }
   }
   return w;
 }
@@ -159,7 +168,12 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     // One hook under the lid and one loop field on each front pouch face, per column.
     lidVelcroPieces = retention.pieces
       .filter((p) => p.id === 'velcro-hook' || p.id === 'velcro-loop')
-      .map((p) => ({ ...p, quantity: n }));
+      .map((p) => ({
+        ...p,
+        quantity: n,
+        // buildRetention labels one strip; this card cuts one per column.
+        annotations: p.annotations?.map((a) => (a.kind === 'label' && a.label ? { ...a, label: a.label.replace(' 1 × ', ` ${n} × `) } : a)),
+      }));
     pieces.push(...lidVelcroPieces);
   }
 
@@ -290,9 +304,9 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     const channel = r.pullChannelDepthIn;
     const closure =
       r.retention === 'flap_velcro'
-        ? `Hook (${inTxt(r.hookLengthIn)}) goes under the lid and one loop field (${inTxt(r.loopLengthIn)}) on each front pouch face; make the loop longer than the hook by the adjustment you want.`
+        ? `One hook strip (${inTxt(r.hookLengthIn)}) per column goes under the lid and one loop field (${inTxt(r.loopLengthIn)}) on each front pouch face; make the loop longer than the hook by the adjustment you want.`
         : r.retention === 'flap_snap'
-          ? 'Set a snap stud on the lid and a socket on each front pouch face.'
+          ? 'Set one snap per column: the stud on the lid, the socket on that column\'s front pouch face.'
           : 'Sew a female buckle on a lid tab and a male buckle on an adjustable tail, one pair per column.';
     steps.push({
       id: SC_STEP_LID,

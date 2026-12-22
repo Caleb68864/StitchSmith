@@ -58,8 +58,8 @@ describe('magPouchStackedAssembly', () => {
     expect(c.samples).toBe(3);
     expect(c.a.pieceId).toBe('back');
     expect(c.b.pieceId).toBe('stack-front-pouch');
-    // Hook centre 1" + 3"/2 below the lid tip; front: pouch mouth fold less (2.5" - 1.5").
-    expect(c.a.from.y).toBeCloseTo(25.4 + 38.1, 3);
+    // Hook centre: 1" tip hem + 1.5" pull channel + 3"/2 = 4" = 101.6 mm from the lid tip; front: pouch mouth fold less (2.5" - 1.5").
+    expect(c.a.from.y).toBeCloseTo(101.6, 3);
     expect(c.b.from.y).toBeCloseTo(3.7375 * 25.4 + 12.7 - (63.5 - 38.1), 3);
   });
 

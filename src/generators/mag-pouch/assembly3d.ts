@@ -58,9 +58,10 @@ export function magPouchStackedAssembly(pieces: Piece[], r: ResolvedMagPouch): M
     const overlap = inToMm(r.closureOverlapIn);
     const xb = g.x0 + cells.rearCellWidth / 2;
     const xf = cells.frontCellMark / 2 + POUCH_END_HEM_MM;
-    const yBack = backParams.backHem + hook / 2;
+    // Hook centre: past the tip hem and the pull channel fold-back.
+    const yBack = backParams.backHem + inToMm(r.pullChannelDepthIn) + hook / 2;
     // The front pouch's mouth fold sits pouchHeight + half its bottom hem from the top; the outer layer is above it.
-    const yFront = cells.pouchHeight + FRONT_POUCH_BOTTOM_HEM_MM / 2 - (overlap - hook / 2);
+    const yFront = cells.pouchHeight + FRONT_POUCH_BOTTOM_HEM_MM / 2 - Math.max(6, overlap - hook / 2);
     seams.push({
       label: 'closure 1', samples: 3,
       a: { pieceId: STACK_BACK_ID, from: { x: xb - 15, y: yBack }, to: { x: xb + 15, y: yBack } },

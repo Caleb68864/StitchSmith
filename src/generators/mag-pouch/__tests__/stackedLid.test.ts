@@ -117,11 +117,31 @@ describe('two-deep lid variants', () => {
     const inputs: MagPouchInputs = { ...S308L, back_height_above_pouch: 3 };
     const r = resolveMagPouch(inputs);
     expect(r.lidClimbIn).toBe(0);
-    expect(r.flapLengthIn).toBeCloseTo(8.3375, 6);
+    // The back is 3" above the mouth, taller than the 2.0125" exposed magazine, so the lid drops 3" down the front:
+    // 0 + 2.325 + 3 + 2.5 + 1.5 = 9.325.
+    expect(r.lidDownIn).toBe(3);
+    expect(r.flapLengthIn).toBeCloseTo(9.325, 6);
     const back = piece(buildPattern(inputs).pattern.pieces, 'back');
     expect(back.paths.some((p) => p.id === 'lid-crease-top')).toBe(false);
     expect(back.paths.find((p) => p.id === 'lid-fold')!.label).toContain('(90°)');
-    expect(pathY(back, 'lid-crease-front')).toBeCloseTo(178.1175, 3);
+    // Front crease one stack depth above the lid fold: (1 + 9.325 - 2.325)" = 8" = 203.2 mm.
+    expect(pathY(back, 'lid-crease-front')).toBeCloseTo(203.2, 3);
+  });
+
+  it('an entered lid shorter than the stack needs is called out', () => {
+    const result = buildPattern({ ...S308L, flap_length: 5 });
+    // Needs 9.35", has 5": 4.35" short.
+    expect(result.warnings.some((w) => w.startsWith('[mock-derived] Lid length is set to 5"; the arithmetic over the stack gives 9.35"'))).toBe(true);
+    expect(result.warnings.some((w) => w.startsWith('The 5" lid is 4.35" shorter than the stack needs'))).toBe(true);
+    // The default lid gets neither.
+    expect(buildPattern(S308L).warnings.some((w) => w.includes('shorter than the stack needs'))).toBe(false);
+  });
+
+  it('labels the hook and loop strips with the column count', () => {
+    const pieces = buildPattern(S308L).pattern.pieces;
+    const label = (id: string) => pieces.find((p) => p.id === id)!.annotations!.find((a) => a.kind === 'label')!.label;
+    expect(label('velcro-hook')).toContain('2 × 25.4 × 76.2 mm');
+    expect(label('velcro-loop')).toContain('2 × 25.4 × 101.6 mm');
   });
 
   it('an entered flap_length wins', () => {
