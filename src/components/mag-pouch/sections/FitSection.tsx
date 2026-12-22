@@ -14,6 +14,7 @@ interface Props {
 
 export function FitSection({ inputs, errors, onChange }: Props) {
   const isCard = inputs.construction === 'pleated_card';
+  const twoDeep = isCard && inputs.cells_deep === 2;
   const coverage = inputs.exposed_percentage ?? DEFAULT_EXPOSED_PERCENTAGE;
   return (
     <div className="space-y-3">
@@ -30,12 +31,15 @@ export function FitSection({ inputs, errors, onChange }: Props) {
             max="1"
             className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             value={inputs.ease_width ?? DEFAULT_EASE_WIDTH_IN}
+            disabled={twoDeep}
             onChange={e => onChange({ ease_width: parseFloat(e.target.value) })}
             aria-invalid={errors['ease_width'] ? true : undefined}
             aria-describedby={`${errors['ease_width'] ? 'ease-width-error ' : ''}ease-width-help`}
           />
           <p id="ease-width-help" className="text-xs text-muted-foreground">
-            Added to the mag width for a non-PALS cell. PALS cells snap to the 1.5" grid instead.
+            {twoDeep
+              ? 'Not used two deep: the rear cell is the magazine depth plus a fixed 1/2" ease.'
+              : 'Added to the mag width for a non-PALS cell. PALS cells snap to the 1.5" grid instead.'}
           </p>
           {errors['ease_width'] && (
             <p id="ease-width-error" className="text-xs text-destructive">{errors['ease_width']}</p>

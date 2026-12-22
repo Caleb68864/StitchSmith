@@ -7,6 +7,7 @@ import {
   DEFAULT_BOTTOM_STYLE,
 } from '../../../generators/mag-pouch/defaults.js';
 import { MAX_CELL_COUNT } from '../../../generators/mag-pouch/inputs.js';
+import { NumericField, displayNumber } from '../../shared/fields/NumericField.js';
 
 interface Props {
   inputs: MagPouchInputs;
@@ -160,50 +161,37 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               {errors['cells_deep'] && <p id="cells-deep-error" className="text-xs text-destructive">{errors['cells_deep']}</p>}
             </div>
             {twoDeep && (
-              <div className="space-y-1">
-                <label htmlFor="wrap-allowance" className="text-xs font-medium">Wrap allowance (in)</label>
-                <input
-                  id="wrap-allowance"
-                  type="number"
-                  step="0.125"
-                  min="0.25"
-                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  value={inputs.wrap_allowance ?? ''}
-                  placeholder="0.5 default"
-                  onChange={e => onChange({ wrap_allowance: numberOrUndefined(e.target.value) })}
-                  aria-invalid={errors['wrap_allowance'] ? true : undefined}
-                  aria-describedby={`${errors['wrap_allowance'] ? 'wrap-allowance-error ' : ''}wrap-allowance-help`}
-                />
-                <p id="wrap-allowance-help" className="text-xs text-muted-foreground">
-                  Front cell mark = rear cell + wrap. 1/4" up to the magazine thickness. Mock-derived: pin scrap round two real magazines.
-                  {derived?.frontCellMarkIn !== undefined && ` Front mark now ${derived.frontCellMarkIn.toFixed(2)}".`}
-                </p>
-                {errors['wrap_allowance'] && <p id="wrap-allowance-error" className="text-xs text-destructive">{errors['wrap_allowance']}</p>}
-              </div>
+              <NumericField
+                id="wrap-allowance"
+                label="Wrap allowance"
+                units="in"
+                value={inputs.wrap_allowance}
+                onChange={v => onChange({ wrap_allowance: v })}
+                error={errors['wrap_allowance']}
+                step={0.125}
+                min={0.25}
+                placeholder="0.5 default"
+                mockDerived
+                help={`Front cell mark = rear cell + wrap. 1/4" up to the magazine thickness. Pin scrap round two real magazines.${derived?.frontCellMarkIn !== undefined ? ` Front mark now ${derived.frontCellMarkIn.toFixed(2)}".` : ''}`}
+              />
             )}
           </div>
 
           {twoDeep && (
-            <div className="space-y-1">
-              <label htmlFor="back-height-above-pouch" className="text-xs font-medium">Back height above pouch (in)</label>
-              <input
-                id="back-height-above-pouch"
-                type="number"
-                step="0.25"
-                min="0"
-                max="12"
-                className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                value={inputs.back_height_above_pouch ?? ''}
-                placeholder="1 default"
-                onChange={e => onChange({ back_height_above_pouch: numberOrUndefined(e.target.value) })}
-                aria-invalid={errors['back_height_above_pouch'] ? true : undefined}
-                aria-describedby={`${errors['back_height_above_pouch'] ? 'back-height-above-pouch-error ' : ''}back-height-above-pouch-help`}
-              />
-              <p id="back-height-above-pouch-help" className="text-xs text-muted-foreground">
-                How far the back panel stands above the rear pouch mouth. Mock-derived: no sewn sample has set this yet, so sew one and enter what works.
-              </p>
-              {errors['back_height_above_pouch'] && <p id="back-height-above-pouch-error" className="text-xs text-destructive">{errors['back_height_above_pouch']}</p>}
-            </div>
+            <NumericField
+              id="back-height-above-pouch"
+              label="Back height above pouch"
+              units="in"
+              value={inputs.back_height_above_pouch}
+              onChange={v => onChange({ back_height_above_pouch: v })}
+              error={errors['back_height_above_pouch']}
+              step={0.25}
+              min={0}
+              max={12}
+              placeholder={`${displayNumber(inputs.back_hem ?? DEFAULT_BACK_HEM_IN)} default`}
+              mockDerived
+              help="How far the back panel stands above the rear pouch mouth. Defaults to the back hem. No sewn sample has set this yet, so sew one and enter what works."
+            />
           )}
 
           {!twoDeep && (

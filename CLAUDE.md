@@ -294,7 +294,8 @@ All generators (Tool Roll, Tri-Zip, Roll-Top Sack, Mag Pouch, Book Cover, Zip Po
 - `schemaVersion: 1` → Tool Roll, Roll-Top Sack
 - `schemaVersion: 2` → Tri-Zip
 - `schemaVersion: 3` → Mag Pouch (v3 gained optional `construction`, `cell_count`,
-  `cell_span`, `face_per_cell`, `bottom_style`, hems and the `velcro_dot` /
+  `cell_span`, `face_per_cell`, `bottom_style`, `cells_deep`, `wrap_allowance`,
+  `back_height_above_pouch`, hems and the `velcro_dot` /
   `kydex_wedge` / `none` retention styles without a version bump — every new
   field is optional and defaults to the pre-existing behaviour)
 - `schemaVersion: 4` → Book Cover

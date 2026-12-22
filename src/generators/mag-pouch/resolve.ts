@@ -230,7 +230,10 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
     cellSpanIn = nominalSpanIn;
   }
   const gridErrorIn = gridError(cellSpanIn, PALS_PITCH_IN);
-  const palsColumns = Math.max(1, Math.round((cellSpanIn * cellCount) / PALS_PITCH_IN));
+  // A two-deep back is never on the grid, so count only the whole columns it covers:
+  // rounding up would ask for more straps than the back is wide (.308 × 2: 6.8" is 4 columns, not 5).
+  const columnsExact = (cellSpanIn * cellCount) / PALS_PITCH_IN;
+  const palsColumns = Math.max(1, stacked ? Math.floor(columnsExact + 1e-9) : Math.round(columnsExact));
 
   // ── Face fabric per cell (pleated card) ──────────────────────────────────
   const facePerCellIn = inputs.face_per_cell ?? magIn.width + 2 * magIn.thickness + DEFAULT_FACE_EASE_IN;
@@ -239,7 +242,9 @@ export function resolveMagPouch(inputs: MagPouchInputs): ResolvedMagPouch {
   // ── Heights ───────────────────────────────────────────────────────────────
   const pouchHeightIn = magIn.height * coverage;
   const exposedHeightIn = magIn.height - pouchHeightIn;
-  const backHeightAbovePouchIn = stacked ? (inputs.back_height_above_pouch ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN) : 0;
+  // Default: the back hem, so the top hem folds down into the strip above the mouth
+  // and the rear pouch's top never lands on the doubled hem (1" at the default hem).
+  const backHeightAbovePouchIn = stacked ? (inputs.back_height_above_pouch ?? inputs.back_hem ?? DEFAULT_BACK_HEIGHT_ABOVE_POUCH_IN) : 0;
   const cellDepthIn = magIn.thickness + easeDepthIn;
 
   // ── Lid ───────────────────────────────────────────────────────────────────

@@ -76,7 +76,7 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
   const g = stackedBackGeometry(back);
   const above = r.backHeightAbovePouchIn;
   w.push(
-    `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}: ` +
+    `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}${r.backHeightAbovePouchDefaulted ? ' (the back hem)' : ''}: ` +
       'the standalone card has no host panel, and no vault note or sewn sample gives this number yet (roadmap 2b). ' +
       `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below its finished top edge. ` +
       'Sew a sample and enter what works.',
@@ -85,6 +85,11 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
     w.push(
       `[mock-derived] Wrap allowance defaults to ${inTxt(s.wrapAllowance)}; on camera it was 3 1/4", 3 1/2" and 3 3/4" in fifteen seconds (rigs/stacked-mag-cell-geometry.md). ` +
         `Pin scrap round two real magazines and measure before cutting the front pouches (front cell mark ${inTxt(s.frontCellMark)}).`,
+    );
+  }
+  if (above < r.backHemIn - 1e-9) {
+    w.push(
+      `The back stands ${inTxt(above)} above the mouth, less than its ${inTxt(r.backHemIn)} hem: the top of the rear pouch is sewn through the doubled top hem. Raise the back to at least the hem or sew that end slowly.`,
     );
   }
   if (above > s.exposedHeight + 1e-9) {
@@ -145,7 +150,8 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     finishedWidth_mm: inToMm(r.cellSpanIn * n),
     mountColumns: r.isPalsMount ? r.palsColumns : undefined,
   });
-  warnings.push(...attach.warnings);
+  // The off-grid back is already covered by the rear-cell warning in buildPattern.
+  warnings.push(...attach.warnings.filter((x) => !x.includes('PALS column pitch')));
   pieces.push(...attach.pieces);
   const palsRows = r.isPalsMount ? palsRowCount(inToMm(r.backHeightIn)) : 0;
 

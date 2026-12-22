@@ -117,7 +117,8 @@ describe('MagPouchPage', () => {
     expect(summary).toContain('Rear cell');
     expect(summary).toContain('3.4"');
     // The warnings panel collapses past a few; expand it to read the mock-derived back height note.
-    fireEvent.click(screen.getByRole('button', { name: /Show all/i }));
+    const showAll = screen.queryByRole('button', { name: /Show all/i });
+    if (showAll) fireEvent.click(showAll);
     expect(container.textContent).toContain('Back height above the pouch');
     expect(container.textContent).not.toContain('still DRAWN');
   });

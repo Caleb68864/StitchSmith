@@ -88,7 +88,8 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(byId(pieces, 'face-pals-bar').quantity).toBe(6);
     expect(size(pieces, 'pals-back-row').width).toBeCloseTo(7.8 * IN, 4);
     expect(byId(pieces, 'pals-back-row').quantity).toBe(2);
-    expect(byId(pieces, 'pals-mount-strap').quantity).toBe(5);
+    // 6.8" back / 1.5" pitch = 4.53: four whole columns (five 1" straps at 1.5" need 7").
+    expect(byId(pieces, 'pals-mount-strap').quantity).toBe(4);
   });
 
   it('.308 rear cell is 3.4", not the one-deep 4.5"', () => {
@@ -104,7 +105,7 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
   it('derives the spec numbers', () => {
     const d = result.derived;
     expect(d.cellSpanIn).toBeCloseTo(3.4, 9);
-    expect(d.palsColumns).toBe(5);
+    expect(d.palsColumns).toBe(4);
     expect(d.palsRows).toBe(2);
     expect(d.pouchHeightIn).toBeCloseTo(3.7375, 9);
     expect(d.exposedHeightIn).toBeCloseTo(2.0125, 9);
@@ -131,7 +132,10 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(wrap).toHaveLength(1);
     expect(wrap[0]).toContain('[mock-derived]');
     expect(w.some((x) => x.includes('still DRAWN') || x.includes('not drawn'))).toBe(false);
-    expect(w.some((x) => x.includes('not a multiple of the 1.5" PALS pitch'))).toBe(true);
+    // One off-grid warning, worded for two deep (no "round the span": the span override is rejected).
+    expect(w.filter((x) => x.includes('PALS')).filter((x) => /off the 1\.5" PALS grid|not a multiple/.test(x))).toHaveLength(1);
+    expect(w.some((x) => x.includes('Rear cell 3.4" is off the 1.5" PALS grid') && x.includes('6.8" back takes 4 mount straps'))).toBe(true);
+    expect(w.some((x) => x.includes('Round the span'))).toBe(false);
     const budget = w.filter((x) => x.startsWith('Layer budget:'));
     expect(budget).toHaveLength(1);
     expect(budget[0]).toContain('the outer sides 12');
@@ -160,7 +164,7 @@ describe('two-deep card: .308 two-cell bungee (S308)', () => {
     expect(m('pals-row-webbing')?.cutLengthMm).toBeCloseTo(198.12, 3);
     expect(m('pals-row-webbing')?.quantity).toBe(2);
     expect(m('mount-strap-webbing')?.cutLengthMm).toBeCloseTo(170.3325, 3);
-    expect(m('mount-strap-webbing')?.quantity).toBe(5);
+    expect(m('mount-strap-webbing')?.quantity).toBe(4);
   });
 
   it('steps run in build order, every dependency is earlier, and the numbers are in the text', () => {

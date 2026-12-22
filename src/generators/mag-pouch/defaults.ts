@@ -92,8 +92,9 @@ export const DEFAULT_PULL_TAB_LENGTH_IN = 3.5;
 
 /**
  * Back height above the rear pouch mouth on a two-deep card, inches.
- * MOCK-DERIVED (roadmap 2b): no vault note sources it. 1" equals the default
- * back hem, so the top hem folds down into the strip above the mouth and no
+ * MOCK-DERIVED (roadmap 2b): no vault note sources it. The default follows the
+ * back hem input (this constant is the fallback, equal to the default 1"
+ * back hem), so the top hem folds down into the strip above the mouth and no
  * seam at the mouth crosses a doubled hem; it is also under the magazine that
  * stands proud at default coverage on every preset, so the grab stays clear.
  */

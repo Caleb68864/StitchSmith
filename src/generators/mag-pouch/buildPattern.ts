@@ -111,7 +111,13 @@ export function resolvedWarnings(r: ResolvedMagPouch): string[] {
     );
   }
 
-  if (r.isPalsMount && r.gridErrorIn > 0.01) {
+  if (r.isPalsMount && r.stacked && r.gridErrorIn > 0.01) {
+    w.push(
+      `Rear cell ${inTxt(r.cellSpanIn)} is off the ${inTxt(PALS_PITCH_IN)} PALS grid, as a two-deep cell always is (magazine depth plus ease, never snapped): ` +
+        `the ${inTxt(r.cellSpanIn * r.cellCount)} back takes ${r.palsColumns} mount strap${r.palsColumns === 1 ? '' : 's'} and will not sit in spec spacing. ` +
+        'Mount it on a Velcro panel or sew it to a placard if that matters.',
+    );
+  } else if (r.isPalsMount && r.gridErrorIn > 0.01) {
     w.push(
       `Cell span ${inTxt(r.cellSpanIn)} is not a multiple of the ${inTxt(PALS_PITCH_IN)} PALS pitch — the pouch will not mount up in spec spacing (a tested failure, not a style choice). ` +
         'Round the span to the grid or change the attachment to a Velcro panel.',
@@ -414,8 +420,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
     // The card's worst stack from the seam-stack model (was a fixed 14 / 8).
     maxLayers: isCard ? Math.max(8, layerBudget(cardStacks(r)).max) : 8,
     caliberLocked: r.retention === 'open_top_bungee',
-    cellsDeep: r.cellsDeep,
-    // Two-deep cards return from the stacked branch above.
+    // Two-deep cards return from the stacked branch above (and set cellsDeep: 2).
     rearCellWidthIn: undefined,
     frontCellMarkIn: undefined,
     stackDepthIn: undefined,
