@@ -4,7 +4,7 @@
  * via the cradle, and, two deep, the column-1 front pouch sewn over it. Moved
  * out of the micro rig's assembly so the Mag Pouch's two-deep card shares it.
  */
-import type { SeamSpec, Solid, Vec3 } from '../../cloth-engine/index.js';
+import type { SeamSpec } from '../../cloth-engine/index.js';
 import type { PiecePlacement } from '../../fold-engine/index.js';
 import type { Point } from '../../pattern-engine/graph/Point.js';
 import { REAR_POUCH_ID, FRONT_POUCH_ID, POUCH_END_HEM_MM, FRONT_POUCH_BOTTOM_HEM_MM } from './stackedCells.js';
@@ -35,8 +35,6 @@ export interface StackedAssemblyParts {
   frontSeams: SeamSpec[];
   rearPlacement: PiecePlacement;
   frontPlacement?: PiecePlacement;
-  /** The rear magazine as a collider while the front pouch wraps it; only with a front pouch. */
-  solids?: Solid[];
   object: { width: number; depth: number; height: number; label: string; lift: number; base: { pieceId: string; point: Point; direction: Point } };
 }
 
@@ -65,13 +63,7 @@ export function stackedCellAssembly(p: StackedAssemblyParams): StackedAssemblyPa
   const rearPlacement: PiecePlacement = { rootPoint: { x: hem + p.rearCellWidth / 2, y: ph + ph / 2 }, dx: magX0 - hem, dy: cellBottom - 2 * ph, dz: p.mag.thickness + 1 };
   const frontSeams: SeamSpec[] = [];
   let frontPlacement: PiecePlacement | undefined;
-  let solids: Solid[] | undefined;
   if (p.frontPouch) {
-    solids = [{
-      kind: 'box',
-      center: [magX0 + p.rearCellWidth / 2, -cellBottom + (p.mag.height / 2 + 4), 0.6 + p.stackDepth - p.mag.thickness / 2] as Vec3,
-      half: [p.mag.width / 2, p.mag.height / 2, p.mag.thickness / 2],
-    }];
     // Column-1 front pouch: its sides sew to the rear pouch's first two divisions, one stack layer out.
     const fw = p.frontCellMark + 2 * hem;
     const fh = 2 * ph + FRONT_POUCH_BOTTOM_HEM_MM;
@@ -91,7 +83,6 @@ export function stackedCellAssembly(p: StackedAssemblyParams): StackedAssemblyPa
     frontSeams,
     rearPlacement,
     ...(frontPlacement ? { frontPlacement } : {}),
-    ...(solids ? { solids } : {}),
     // The magazine stands flat side out: its depth runs across the cell, its thickness out from the host.
     object: {
       width: p.mag.width, depth: p.mag.thickness, height: p.mag.height, label: 'magazine', lift: 4,

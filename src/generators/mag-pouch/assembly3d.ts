@@ -4,12 +4,11 @@
  * column-1 front pouch sewn over it. Shares its seams with the micro rig via
  * `stackedCellAssembly`. One-deep cards are assembled by the page itself.
  *
- * The viewer holds one magazine (the rear one). The engine's second-magazine
- * collider is left out here on purpose: two rigid boxes cannot show the bowing
- * that lets a real front pouch close, so with it the seam gap reads 3.5 to
- * 6.8 mm on a .308 card at every legal wrap allowance, which says nothing
- * about the wrap. The front pouch is drawn empty and the wrap stays
- * mock-derived (docs/decisions.md, 2026-12-21).
+ * The viewer holds one magazine (the rear one). There is no rigid box for the
+ * front magazine: two boxes cannot show the bowing that lets a real front pouch
+ * close, so with one the seam gap read 3.5 to 6.8 mm on a .308 card at every
+ * legal wrap allowance, which says nothing about the wrap. The front pouch is
+ * drawn empty and the wrap stays mock-derived (docs/decisions.md, 2026-12-21).
  */
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { PiecePlacement } from '../../lib/fold-engine/index.js';

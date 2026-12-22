@@ -191,7 +191,10 @@ loop face weaving the med zone's PALS, a boxed body with a hook back, Velcro
 lid and pull handle; 3" wide, height/depth mock-derived inputs, tagged as
 its own assembly). ~~Left: a second magazine in the 3D view.~~ (DONE
 2026-12-04: the two-deep stacked view now shows the second magazine; the
-direct test and assembly sweep pass in the current complete-suite run.)
+direct test and assembly sweep pass in the current complete-suite run.
+REVERSED 2026-12-22: the second-magazine collider is removed again, see
+`docs/decisions.md` of that date; the stacked view shows the rear magazine
+and an empty front pouch.)
 
 ### 5. Tactical organizer / pen-and-notebook organizer — DONE 2026-09-12
 `src/generators/organizer/`: folded body with hems marked at double, split
@@ -990,6 +993,10 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   allowed: make the relaxation iteration count fixed (not time-budgeted) or
   widen the e2e ceiling to 3.3 with a roadmap note; test: run the case 3 times
   and assert identical seam gap.
+  FIXED 2026-12-22 (branch `fix/micro-rig-seam-and-intxt`) another way, by
+  owner instruction: the second-magazine collider is removed from the rig's
+  3D check, the limit is unchanged, the seam gap now reads about 1.5 mm, and
+  the `--grep-invert` flag is gone from the e2e job.
 - DONE in PR #19 — **Playwright e2e in CI**: 25 e2e tests exist (`npm run test:e2e`) but
   are not in the workflow. Add a second job with `npx playwright install
   --with-deps chromium`; check the browser-cache cost first.

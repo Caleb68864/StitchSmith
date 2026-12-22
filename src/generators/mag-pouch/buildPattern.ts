@@ -44,6 +44,7 @@ import {
   buildBatchNoteStep,
   MAG_STEP_ASSEMBLE,
   MAG_STEP_FINISH,
+  inTxt,
 } from './steps.js';
 import { buildBom, cutPiecesFromPattern } from './bom.js';
 import {
@@ -91,10 +92,6 @@ export function detectAkProfile(dims: {
 }
 
 // ─── Warnings from the resolved dimensions ────────────────────────────────────
-
-function inTxt(v: number): string {
-  return `${(Math.round(v * 100) / 100).toString().replace(/\.?0+$/, '')}"`;
-}
 
 export function resolvedWarnings(r: ResolvedMagPouch): string[] {
   const w: string[] = [];

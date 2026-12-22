@@ -187,12 +187,12 @@ describe('stackedCellAssembly', () => {
     for (const s of [...a.rearSideSeams, ...a.rearBottomSeams]) expect(s.b.pieceId).toBe('back');
     expect(a.object.base.pieceId).toBe('back');
     expect(a.object.base.point).toEqual({ x: 25.4 + 43.18, y: 145.7325 });
-    expect(a.solids).toHaveLength(1);
+    // No collider for the front magazine (removed 2026-12-22).
+    expect('solids' in a).toBe(false);
   });
   it('one deep', () => {
     const a = stackedCellAssembly({ ...base, frontPouch: false });
     expect(a.frontSeams).toEqual([]);
     expect(a.frontPlacement).toBeUndefined();
-    expect(a.solids).toBeUndefined();
   });
 });

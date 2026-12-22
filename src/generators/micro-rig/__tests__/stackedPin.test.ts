@@ -5,6 +5,11 @@
  * too. The rig's output must not change. Each hash is the SHA-256 of
  * JSON.stringify of the build result and of its 3D assembly, captured at
  * d757081 while the rig still drew the pieces itself.
+ *
+ * 2026-12-22: the three two-deep assembly hashes were updated when the rigid
+ * box for the front magazine was removed from the 3D check. The build hashes
+ * did not change, and each old assembly hash is reproduced exactly by adding
+ * that one `solids` entry back, so nothing else moved.
  */
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -20,10 +25,10 @@ const FIXTURES: Record<string, MicroRigInputs> = {
 };
 
 const HASHES: Record<string, { build: string; assembly: string }> = {
-  '.308 stacked, 2 columns x 2 deep': { build: 'f326053e9ef4ce3a3e2ec189f44abd3c6e5732b6ed482aa24a13b53324d4edcb', assembly: 'aaafa860869c8e146f112d850c5683419b502fbf68c5399a2ba1b5245f774846' },
-  '5.56 stacked, 3 columns x 2 deep, wrap 0.75': { build: '78c9b73c9799aa5e90ab9c6e3678a9e24d8ec81ed3eb5c8368da6f554f902322', assembly: '44e08db7bcd1148a1eb2727dce5d8405914ad1bd0941d8dd955ed92a2a84749b' },
+  '.308 stacked, 2 columns x 2 deep': { build: 'f326053e9ef4ce3a3e2ec189f44abd3c6e5732b6ed482aa24a13b53324d4edcb', assembly: '65cc0f5e274ccf365ea631605e4e0223d2c1e7d300cbd61977c7152427e11fc6' },
+  '5.56 stacked, 3 columns x 2 deep, wrap 0.75': { build: '78c9b73c9799aa5e90ab9c6e3678a9e24d8ec81ed3eb5c8368da6f554f902322', assembly: '31e85ea993353ec8bdd23b727276081d0af6f4cf792e28aa8c53f4446bc7edd2' },
   '5.56 stacked, 2 columns x 1 deep': { build: '6cf7811febc87698b52f528e1c51c16b9222a57c90a472afc6eb11fb03604a58', assembly: '0ab7a352865158142813e11a30959ee6c8796b93289da326a19a174dfb401d10' },
-  'split front .308 stacked': { build: '764b2816487913d5ae7e34e4993887be92228d2c5deddf6b94215d99fbcc111d', assembly: '756a5a60ed1e5a6d5c4556cff5a7d8ad65d687ec081e2f02b3076cd903f75fde' },
+  'split front .308 stacked': { build: '764b2816487913d5ae7e34e4993887be92228d2c5deddf6b94215d99fbcc111d', assembly: 'fa10484febb1b54e99a8776ad7b104ff58a573682851f5432829fadf294b2c65' },
   'mag cells (not stacked)': { build: '59cef1cb7add7528ce342e5d6b63ab41d5eba9b859180bd8e06b64a2f374d0b8', assembly: '67fcd4613491ef42940214ac064cf6f4ba9feac8429788d2ed2ea5aef596c153' },
 };
 

@@ -65,7 +65,7 @@ jobs:
         run: npx playwright install-deps chromium
       # The .308 stacked case reads 3.1 mm vs the 3 mm ceiling on CI (deterministic); skipped
       # until fixed, see the roadmap Hardening section.
-      - run: npm run test:e2e -- --grep-invert "308 stacked"
+      - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
