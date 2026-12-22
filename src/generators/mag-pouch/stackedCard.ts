@@ -18,6 +18,7 @@ import type { SeamStack } from '../../lib/pattern-engine/seams/stack.js';
 import { buildAttachment, palsRowCount } from '../../lib/pouch-engine/components/attachment.js';
 import { buildFacePals } from '../../lib/pouch-engine/components/facePals.js';
 import { buildRetention } from '../../lib/pouch-engine/components/retention.js';
+import { buildRemovableLid, removableLidGeometry, LID_STEP_ROOT_LOOP, LID_STEP_MAKE, LID_STEP_FRONT, LID_STEP_FIT } from '../../lib/pouch-engine/components/removableLid.js';
 import {
   buildStackedBackPanel,
   buildStackedCellPieces,
@@ -36,7 +37,7 @@ import {
   FRONT_POUCH_BOTTOM_HEM_MM,
 } from '../../lib/pouch-engine/construction/stackedCells.js';
 import type { MagPouchInputs } from './types.js';
-import { inToMm, toStackedParams, type ResolvedMagPouch } from './resolve.js';
+import { inToMm, toStackedParams, hasRemovableLid, toRemovableLidParams, type ResolvedMagPouch } from './resolve.js';
 import { buildBatchNoteStep } from './steps.js';
 import { PLATFORM_LABELS } from './magazines.js';
 
@@ -76,12 +77,18 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
   const { back } = toStackedParams(r);
   const g = stackedBackGeometry(back);
   const above = r.backHeightAbovePouchIn;
-  w.push(
-    `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}${r.backHeightAbovePouchDefaulted ? ' (the back hem)' : ''}: ` +
-      'the standalone card has no host panel, and no vault note or sewn sample gives this number yet (roadmap 2b). ' +
-      `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below ${r.hasFlap && r.flapLengthIn > 0 ? 'the lid fold' : 'its finished top edge'}. ` +
-      'Sew a sample and enter what works.',
-  );
+  // A removable lid is its own piece: the back has no lid fold, so its top edge is the finished top.
+  const sewnLid = r.hasFlap && r.flapLengthIn > 0 && r.lidStyle !== 'removable';
+  const removable = r.lidStyle === 'removable';
+  // A removable lid sets the back's height itself (hook + travel): only an entered value above that is a guess to warn about.
+  if (!removable || (!r.backHeightAbovePouchDefaulted && above > r.lidBackRiseIn + 1e-9)) {
+    w.push(
+      `[mock-derived] Back height above the pouch ${r.backHeightAbovePouchDefaulted ? 'defaults to' : 'is set to'} ${inTxt(above)}${r.backHeightAbovePouchDefaulted ? ' (the back hem)' : ''}: ` +
+        'the standalone card has no host panel, and no vault note or sewn sample gives this number yet (roadmap 2b). ' +
+        `The back is cut ${mmTxt(g.cutW)} × ${mmTxt(g.cutH)} with the rear pouch mouth ${inTxt(above)} below ${sewnLid ? 'the lid fold' : 'its finished top edge'}. ` +
+        'Sew a sample and enter what works.',
+    );
+  }
   if (r.wrapAllowanceDefaulted) {
     w.push(
       `[mock-derived] Wrap allowance defaults to ${inTxt(s.wrapAllowance)}; on camera it was 3 1/4", 3 1/2" and 3 3/4" in fifteen seconds (rigs/stacked-mag-cell-geometry.md). ` +
@@ -93,7 +100,21 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
       `The back stands ${inTxt(above)} above the mouth, less than its ${inTxt(r.backHemIn)} hem: the top of the rear pouch is sewn through the doubled top hem. Raise the back to at least the hem or sew that end slowly.`,
     );
   }
-  if (above > s.exposedHeight + 1e-9) {
+  // A removable lid sets the back's height to at least hook + travel: an entered value below that is not used.
+  const entered = r.backHeightAbovePouchEnteredIn;
+  if (removable && entered !== undefined && entered < r.lidBackRiseIn - 1e-9) {
+    w.push(
+      `Back height above the pouch is ${inTxt(r.lidBackRiseIn)} for the removable lid (hook + travel); the entered ${inTxt(entered)} is too short and is not used.`,
+    );
+  }
+  // A removable lid's raised back stands behind the rear magazine: it carries the loop field but hides nothing the hand needs.
+  if (removable && above - s.exposedHeight > 1e-9) {
+    w.push(
+      `The raised back stands ${inTxt(above - s.exposedHeight)} above the rear magazine top to carry the lid's loop field: ` +
+        'the rear magazine is drawn from the front and sides, not from behind.',
+    );
+  }
+  if (!removable && above > s.exposedHeight + 1e-9) {
     w.push(
       `The back stands ${inTxt(above)} above the mouth but only ${inTxt(s.exposedHeight)} of magazine stands proud: the back covers the rear magazine's grab. Lower the back or lower the coverage.`,
     );
@@ -102,19 +123,22 @@ export function stackedWarnings(r: ResolvedMagPouch): string[] {
     const channel = r.pullChannelDepthIn > 0 ? `, ${inTxt(r.pullChannelDepthIn)} pull channel` : '';
     const sum = `${inTxt(r.lidClimbIn)} up, ${inTxt(s.stackDepth)} across both magazines, ${inTxt(r.lidDownIn)} down, ${inTxt(r.closureOverlapIn)} lap${channel}`;
     const entered = Math.abs(r.flapLengthIn - r.lidComputedIn) > 1e-9;
-    w.push(
-      (entered
-        ? `[mock-derived] Lid length is set to ${inTxt(r.flapLengthIn)}; the arithmetic over the stack gives ${inTxt(r.lidComputedIn)} (${sum}). `
-        : `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${sum}); `) +
-        'a sewn stack measures fatter than the sum and no vault note gives a lid over a stacked pair. Mock it over two loaded magazines before cutting.',
-    );
-    if (r.retention === 'flap_velcro' && r.facePals) {
+    // A removable lid's length warning is the lid component's own always-on one.
+    if (!removable) {
       w.push(
-        `The lid's ${inTxt(r.loopLengthIn)} loop field and the face PALS bars share each front pouch face (${inTxt(s.pouchHeight)} tall): ` +
+        (entered
+          ? `[mock-derived] Lid length is set to ${inTxt(r.flapLengthIn)}; the arithmetic over the stack gives ${inTxt(r.lidComputedIn)} (${sum}). `
+          : `[mock-derived] Lid length ${inTxt(r.flapLengthIn)} is arithmetic over the stack (${sum}); `) +
+          'a sewn stack measures fatter than the sum and no vault note gives a lid over a stacked pair. Mock it over two loaded magazines before cutting.',
+      );
+    }
+    if (r.retention === 'flap_velcro' && r.facePals && r.lidFrontClosure === 'velcro') {
+      w.push(
+        `The lid's ${inTxt(removable ? removableLidGeometry(toRemovableLidParams(r)).frontLoop / IN : r.loopLengthIn)} loop field and the face PALS bars share each front pouch face (${inTxt(s.pouchHeight)} tall): ` +
           'sew the loop over the bars or drop a bar where they cross, and check on a mock that the hook still finds loop.',
       );
     }
-    if (r.flapLengthIn < r.lidComputedIn - 1e-9) {
+    if (!removable && r.flapLengthIn < r.lidComputedIn - 1e-9) {
       w.push(
         `The ${inTxt(r.flapLengthIn)} lid is ${inTxt(r.lidComputedIn - r.flapLengthIn)} shorter than the stack needs: it will not reach its closure on the front pouch faces. Clear the lid length to use ${inTxt(r.lidComputedIn)}.`,
       );
@@ -167,8 +191,14 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     dotStep = retention.steps.find((st) => st.id === 'retention-velcro-dot');
   }
 
+  // A removable lid brings its own pieces, front closure included.
+  const lid = hasRemovableLid(r) ? buildRemovableLid(toRemovableLidParams(r)) : null;
+  if (lid) {
+    pieces.push(...lid.pieces);
+    warnings.push(...lid.warnings);
+  }
   let lidVelcroPieces: Piece[] = [];
-  if (r.retention === 'flap_velcro') {
+  if (r.retention === 'flap_velcro' && !lid) {
     const retention = buildRetention({ style: 'flap_velcro', hookLength_mm: inToMm(r.hookLengthIn), loopLength_mm: inToMm(r.loopLengthIn), cellCount: n, cellHeight_mm: pouchHeightMm });
     warnings.push(...retention.warnings);
     // One hook under the lid and one loop field on each front pouch face, per column.
@@ -203,7 +233,7 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
   const rear = inTxt(s.rearCellWidth);
   const hem = inTxt(r.backHemIn);
   const above = inTxt(r.backHeightAbovePouchIn);
-  const lidFold = r.hasFlap && r.flapLengthIn > 0;
+  const lidFold = r.hasFlap && r.flapLengthIn > 0 && r.lidStyle !== 'removable';
   const topEdge = lidFold ? 'lid fold line' : 'finished top edge';
   const steps: Step[] = [];
 
@@ -260,8 +290,23 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
 
   if (facePals) steps.push(...facePals.steps);
 
+  const lidStep = (id: string) => lid?.steps.find((st) => st.id === id);
+  const lidRootStep = lidStep(LID_STEP_ROOT_LOOP);
+  if (lidRootStep) {
+    // The loop field goes on the back wall before the rear pouch is sewn over it.
+    lidRootStep.dependsOn = [SC_STEP_HEM_BACK];
+    steps.push(lidRootStep);
+  }
+  const lidFrontStep = lidStep(LID_STEP_FRONT);
+  if (lidFrontStep) {
+    // The front loop fields (or cord anchors) go on the front pouches before they are sewn down.
+    lidFrontStep.dependsOn = [SC_STEP_PREP];
+    steps.push(lidFrontStep);
+  }
+
   const rearDeps = [SC_STEP_HEM_BACK, SC_STEP_PREP];
   if (backRowStep) rearDeps.push(backRowStep.id);
+  if (lidRootStep) rearDeps.push(lidRootStep.id);
   if (facePals) rearDeps.push(...facePals.steps.map((st) => st.id));
   steps.push({
     id: SC_STEP_REAR,
@@ -284,7 +329,7 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
       `Sew each front pouch at ${inTxt(s.frontCellMark)} marks, ${inTxt(s.wrapAllowance)} more than the rear cell, so the face travels out over the rear magazine and back. ` +
       'The wrap was decided by feel on camera: pin scrap round two real magazines first. ' +
       `The stack is ${inTxt(s.stackDepth)} deep. Hem the front pouch bottoms 1".`,
-    dependsOn: [SC_STEP_REAR],
+    dependsOn: [SC_STEP_REAR, ...(lidFrontStep ? [lidFrontStep.id] : [])],
     refsPieces: [FRONT_POUCH_ID, STACK_DIVIDER_ID, ...(bungee ? [STACK_BRIDGE_ID] : [])],
     group: 'Assembly',
   });
@@ -306,7 +351,15 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
     group: 'Assembly',
   });
 
-  if (r.hasFlap && r.flapLengthIn > 0) {
+  const lidMake = lidStep(LID_STEP_MAKE);
+  const lidFit = lidStep(LID_STEP_FIT);
+  if (lidMake && lidFit) {
+    lidMake.dependsOn = [SC_STEP_CUT];
+    lidFit.dependsOn = [lidMake.id, LID_STEP_ROOT_LOOP, LID_STEP_FRONT, SC_STEP_CRADLES];
+    steps.push(lidMake, lidFit);
+  }
+
+  if (lidFold) {
     const channel = r.pullChannelDepthIn;
     const closure =
       r.retention === 'flap_velcro'

@@ -5,8 +5,11 @@ import {
   DEFAULT_BACK_HEM_IN,
   DEFAULT_FACE_END_HEM_IN,
   DEFAULT_BOTTOM_STYLE,
+  DEFAULT_LID_ROOT_HOOK_IN,
+  DEFAULT_LID_ROOT_TRAVEL_IN,
 } from '../../../generators/mag-pouch/defaults.js';
 import { MAX_CELL_COUNT, TWO_DEEP_RETENTION } from '../../../generators/mag-pouch/inputs.js';
+import { CLEAR_REMOVABLE_LID } from './RetentionSection.js';
 import { NumericField, displayNumber } from '../../shared/fields/NumericField.js';
 
 interface Props {
@@ -46,6 +49,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
   const construction = inputs.construction ?? 'folded_t';
   const isCard = construction === 'pleated_card';
   const twoDeep = isCard && (inputs.cells_deep ?? 1) === 2;
+  const removableLid = isCard && inputs.retention === 'flap_velcro' && inputs.lid_style === 'removable';
   const isPals = inputs.attachment === 'pals' || inputs.attachment === 'molle';
   const currentConstruction = CONSTRUCTION_OPTIONS.find(o => o.value === construction);
   const bottom = inputs.bottom_style ?? DEFAULT_BOTTOM_STYLE;
@@ -63,6 +67,8 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
             const next = e.target.value as MagPouchConstruction;
             const changes: Partial<MagPouchInputs> = { construction: next };
             if (next === 'folded_t') changes.cell_count = 1;
+            // A removable lid needs the card: clear it with the change so validation stays quiet.
+            if (next === 'folded_t') Object.assign(changes, CLEAR_REMOVABLE_LID);
             if (next === 'folded_t' && (inputs.cells_deep ?? 1) !== 1) changes.cells_deep = 1;
             onChange(changes);
           }}
@@ -186,9 +192,13 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               step={0.25}
               min={0}
               max={12}
-              placeholder={`${displayNumber(inputs.back_hem ?? DEFAULT_BACK_HEM_IN)} default`}
-              mockDerived
-              help="How far the back panel stands above the rear pouch mouth. Defaults to the back hem. No sewn sample has set this yet, so sew one and enter what works."
+              placeholder={`${displayNumber(removableLid
+                ? (inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN)
+                : (inputs.back_hem ?? DEFAULT_BACK_HEM_IN))} default`}
+              mockDerived={!removableLid}
+              help={removableLid
+                ? 'How far the back panel stands above the rear pouch mouth. The removable lid sets the minimum (hook + travel): a shorter value is not used.'
+                : 'How far the back panel stands above the rear pouch mouth. Defaults to the back hem. No sewn sample has set this yet, so sew one and enter what works.'}
             />
           )}
 

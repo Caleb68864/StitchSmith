@@ -165,6 +165,21 @@ export interface MagPouchInputs {
    * (mag-pouches/mag-pouch-hourglass-aesthetic.md).
    */
   hourglass_aesthetic?: boolean;
+  /**
+   * Lid style (pleated_card with a Velcro lid). 'sewn' (default) is the back panel
+   * continued upward. 'removable' is one separate lid across all the cells; the back
+   * stands taller (hook + travel above the cell tops) and carries one continuous loop
+   * field across its inside that the lid's root hook rides on. The inputs below, and flap_length, are
+   * ignored by the build unless this is 'removable'; for a sewn build validation only checks their
+   * type and a loose range (a number from 0 to 200", an enum), not the removable-lid rules.
+   */
+  lid_style?: 'sewn' | 'removable';
+  /** How a removable lid closes at the front: the Velcro lid closure or a shock cord. Default 'velcro'. */
+  lid_front_closure?: 'velcro' | 'bungee';
+  /** Removable lid: height of the hook patch on the underside of the lid root, inches (1 to 6). Default 3 (sourced). */
+  lid_root_hook?: number;
+  /** Removable lid: travel the loop field adds to the hook, inches (0 to 6). Default 3 (sourced). */
+  lid_root_travel?: number;
 }
 
 // ─── BOM types ─────────────────────────────────────────────────────────────────
@@ -267,6 +282,16 @@ export interface MagPouchDerived {
   maxLayers: number;
   /** True when bungee retention commits the pouch to one platform. */
   caliberLocked: boolean;
+  /** Removable lid only (absent for a sewn lid): the lid style. */
+  lidStyle?: 'removable';
+  /** Removable lid only: how the front closes. */
+  lidFrontClosure?: 'velcro' | 'bungee';
+  /** Removable lid only: travel the loop field adds to the hook (the entered travel), inches. */
+  lidTravelIn?: number;
+  /** Removable lid only: hook patch height, inches. */
+  lidRootHookIn?: number;
+  /** Removable lid only: how far the back stands above the cell tops (hook + travel), inches. */
+  lidBackRiseIn?: number;
 }
 
 // ─── Build result ──────────────────────────────────────────────────────────────

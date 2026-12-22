@@ -89,6 +89,16 @@ numbers. Rules already encoded, with the note that justifies each:
   standalone card's back height above the pouch is an input with a
   `mock-derived` warning (no source yet). `stackedPin.test.ts` and
   `oneDeepPin.test.ts` pin the rig and the one-deep Mag Pouch by hash.
+- Removable lids (`lid_style: 'removable'`) come from ONE component,
+  `src/lib/pouch-engine/components/removableLid.ts`: one wide hemmed lid, no
+  tongue. The back stands hook + travel (6" by default) above the cell tops
+  and carries ONE continuous loop field across its inside; the one continuous
+  hook strip on the underside of the lid root rides on it (owner decision,
+  round 3, 2026-12-22; the owner also accepted the short-card front travel with
+  its warning and the cord loop over a tab). Unsourced: the
+  column-pitch clamp on the front patch width (the 3" patch itself is sourced), lid length arithmetic, cord closure (anchored 1.5" below the lid tip). Front closed by Velcro or a shock cord. Sewn is
+  the default and `sewnLidPin.test.ts` pins it; do not draw a removable lid
+  in a generator.
 - One-piece lids fold their tip back into a 1.5" pull channel (the 1" sample
   was too small gloved) and keep ≥ 3" of hook purchase at every adjustment
   (`rigs/subgun-lid-pull-channel.md`); the channel adds to the lid length.
@@ -295,7 +305,8 @@ All generators (Tool Roll, Tri-Zip, Roll-Top Sack, Mag Pouch, Book Cover, Zip Po
 - `schemaVersion: 2` → Tri-Zip
 - `schemaVersion: 3` → Mag Pouch (v3 gained optional `construction`, `cell_count`,
   `cell_span`, `face_per_cell`, `bottom_style`, `cells_deep`, `wrap_allowance`,
-  `back_height_above_pouch`, hems and the `velcro_dot` /
+  `back_height_above_pouch`, `lid_style`, `lid_front_closure`, `lid_root_hook`,
+  `lid_root_travel`, hems and the `velcro_dot` /
   `kydex_wedge` / `none` retention styles without a version bump — every new
   field is optional and defaults to the pre-existing behaviour)
 - `schemaVersion: 4` → Book Cover
