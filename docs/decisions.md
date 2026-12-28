@@ -1707,3 +1707,10 @@ baffle-chamber primitive and a fill-weight calculation.
 - Shock cord front closure: per column, an 8" cord bartacked at both ends on the pouch front to make a loop with a cord lock on it, stretched over a stub made from a 3.5" tab of 1" webbing folded over the lid tip. No source gives a cord-closed lid; it has its own `[mock-derived]` warning. The pull channel is dropped with a cord (the tab is the pull).
 - A removable lid needs the pleated card and the Velcro lid retention; the folded-T body, snap and buckle lids stay sewn (owner: front closure is Velcro or shock cord).
 - 3D: the lid is placed with its root on the raised back and sewn at sample seams along the root strip (one per column, drawing only) and at its tip.
+
+## 2026-12-28 — Review fixes on the removable lid (PR #26)
+
+- A shock-cord reach past the pouch front no longer prints a negative drop (`cordDrop` clamps at 0 and the existing "shorten the closure reach" warning fires).
+- The two-deep summary and the Back height field keep "(mock-derived)" when the entered back height is above hook + travel, matching the warning.
+- Two deep, the lid front-loop step now depends on the face PALS sew step, as it does one deep.
+- Not changed: the front hook purchase and the 3D cord seam gap (reviewer suspicions, no failing check yet). The `.308 stacked` e2e case was already fixed in #25; the stale CI comment is removed.

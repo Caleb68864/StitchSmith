@@ -276,6 +276,8 @@ export interface MagPouchDerived {
   stackDepthIn?: number;
   /** Two-deep only: back height above the rear pouch mouth, inches. */
   backHeightAbovePouchIn?: number;
+  /** True when the back height above the pouch is a guess (the stacked warning says so); a removable lid sets it from hook + travel. */
+  backHeightMockDerived?: boolean;
   /** Two-deep only: finished back height (above + pouch), inches. */
   backHeightIn?: number;
   /** Worst-case layer count the machine must sew through. */

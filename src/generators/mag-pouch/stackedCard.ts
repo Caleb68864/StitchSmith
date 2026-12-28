@@ -300,7 +300,8 @@ export function buildStackedCard(inputs: MagPouchInputs, r: ResolvedMagPouch): S
   const lidFrontStep = lidStep(LID_STEP_FRONT);
   if (lidFrontStep) {
     // The front loop fields (or cord anchors) go on the front pouches before they are sewn down.
-    lidFrontStep.dependsOn = [SC_STEP_PREP];
+    const facePalsSewId = facePals?.steps.find((s) => s.id === 'face-pals-sew')?.id;
+    lidFrontStep.dependsOn = [SC_STEP_PREP, ...(facePalsSewId ? [facePalsSewId] : [])];
     steps.push(lidFrontStep);
   }
 

@@ -42,7 +42,7 @@ function DerivedSummary({ d }: { d: MagPouchDerived }) {
         ['Rear cell', `${inches(d.rearCellWidthIn ?? 0)} (magazine depth + 1/2" ease; ${cols} total)`],
         ['Front cell mark', `${inches(d.frontCellMarkIn ?? 0)} (rear cell + wrap allowance)`],
         ['Stack depth', `${inches(d.stackDepthIn ?? 0)} with the divider`],
-        ['Back', `${inches(d.backHeightIn ?? 0)} tall: ${inches(d.backHeightAbovePouchIn ?? 0)} above the pouch mouth${d.lidStyle === 'removable' ? '' : ' (mock-derived)'}`],
+        ['Back', `${inches(d.backHeightIn ?? 0)} tall: ${inches(d.backHeightAbovePouchIn ?? 0)} above the pouch mouth${d.backHeightMockDerived ?? d.lidStyle !== 'removable' ? ' (mock-derived)' : ''}`],
       ]
     : [['Cell span', `${inches(d.cellSpanIn)} (${cols} total)`]];
   const rows: [string, ReactNode][] = [

@@ -511,3 +511,25 @@ describe('F: a sewn lid is unchanged', () => {
     expect('lidStyle' in r.derived).toBe(false);
   });
 });
+
+describe('G: review fixes (2026-12-28)', () => {
+  it('a shock cord reach past the pouch front never prints a negative drop', () => {
+    const r = buildPattern({ ...B, closure_overlap: 4 });
+    const text = [...r.steps.map((s: { id: string }) => s.body), ...r.warnings.map((w: { message?: string }) => w.message ?? String(w))].join('\n');
+    expect(text).not.toMatch(/-\d+(\.\d+)?"/);
+    expect(text).toMatch(/shorten the closure reach/);
+  });
+
+  it('the summary tags the back height mock-derived when the warning does, and not otherwise', () => {
+    const lowEntered = buildPattern({ ...D, back_height_above_pouch: 3 });
+    const highEntered = buildPattern({ ...D, back_height_above_pouch: 8 });
+        expect(lowEntered.derived?.backHeightMockDerived).toBe(false);
+    expect(highEntered.derived?.backHeightMockDerived).toBe(true);
+  });
+
+  it('two deep: the front loop step waits for the face PALS bars', () => {
+    const r = buildPattern({ ...D, face_pals: true });
+    const front = r.steps.find((s: { id: string }) => s.id === 'lid-front');
+    expect(front?.dependsOn).toContain('face-pals-sew');
+  });
+});

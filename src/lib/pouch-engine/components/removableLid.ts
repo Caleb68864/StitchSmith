@@ -236,7 +236,7 @@ export function removableLidGeometry(params: RemovableLidParams): RemovableLidGe
     frontLoop,
     frontFollow: Math.max(0, frontLoop - frontHook),
     cordAnchor,
-    cordDrop: cordAnchor - p.reach,
+    cordDrop: Math.max(0, cordAnchor - p.reach),
   };
 }
 

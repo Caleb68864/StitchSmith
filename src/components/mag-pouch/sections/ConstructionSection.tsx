@@ -195,7 +195,7 @@ export function ConstructionSection({ inputs, errors, onChange, derived }: Props
               placeholder={`${displayNumber(removableLid
                 ? (inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN)
                 : (inputs.back_hem ?? DEFAULT_BACK_HEM_IN))} default`}
-              mockDerived={!removableLid}
+              mockDerived={!removableLid || (inputs.back_height_above_pouch !== undefined && inputs.back_height_above_pouch > (inputs.lid_root_hook ?? DEFAULT_LID_ROOT_HOOK_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN) + 1e-9)}
               help={removableLid
                 ? 'How far the back panel stands above the rear pouch mouth. The removable lid sets the minimum (hook + travel): a shorter value is not used.'
                 : 'How far the back panel stands above the rear pouch mouth. Defaults to the back hem. No sewn sample has set this yet, so sew one and enter what works.'}

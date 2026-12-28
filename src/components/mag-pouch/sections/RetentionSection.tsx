@@ -7,7 +7,7 @@ import {
   DEFAULT_LID_ROOT_TRAVEL_IN,
 } from '../../../generators/mag-pouch/defaults.js';
 import { TWO_DEEP_RETENTION } from '../../../generators/mag-pouch/inputs.js';
-import { NumericField } from '../../shared/fields/NumericField.js';
+import { NumericField, displayNumber } from '../../shared/fields/NumericField.js';
 
 interface Props {
   inputs: MagPouchInputs;
@@ -227,7 +227,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
               min="0"
               className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={inputs.loop_length ?? (removable ? '' : DEFAULT_LOOP_LENGTH_IN)}
-              placeholder={removable ? `${(inputs.hook_length ?? DEFAULT_HOOK_LENGTH_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN)} default` : undefined}
+              placeholder={removable ? `${displayNumber((inputs.hook_length ?? DEFAULT_HOOK_LENGTH_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN))} default` : undefined}
               onChange={e => onChange({ loop_length: e.target.value === '' ? undefined : parseFloat(e.target.value) })}
               aria-invalid={errors['loop_length'] ? true : undefined}
               aria-describedby={`${errors['loop_length'] ? 'loop-length-error ' : ''}loop-length-help`}

@@ -272,6 +272,7 @@ export function buildPattern(inputs: MagPouchInputs): MagPouchBuildResult {
       frontCellMarkIn: r.stacked.frontCellMark,
       stackDepthIn: r.stacked.stackDepth,
       backHeightAbovePouchIn: r.backHeightAbovePouchIn,
+      ...(r.lidStyle === 'removable' ? { backHeightMockDerived: !r.backHeightAbovePouchDefaulted && r.backHeightAbovePouchIn > r.lidBackRiseIn + 1e-9 } : {}),
       backHeightIn: r.backHeightIn,
       ...removableLidDerived(r),
     };
