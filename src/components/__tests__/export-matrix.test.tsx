@@ -31,6 +31,8 @@ import { BivyPage } from '../bivy/BivyPage.js';
 import { GaiterPage } from '../gaiter/GaiterPage.js';
 import { BeaniePage } from '../beanie/BeaniePage.js';
 import { WindShirtPage } from '../wind-shirt/WindShirtPage.js';
+import { makeDefaultWindShirtProject, STORAGE_KEY as WIND_SHIRT_STORAGE_KEY } from '../../state/useWindShirtProject.js';
+import { EXAMPLE_BODY_MM } from '../../generators/wind-shirt/defaults.js';
 import { MagPouchPage } from '../mag-pouch/MagPouchPage.js';
 import { MicroRigPage } from '../micro-rig/MicroRigPage.js';
 import { OrganizerPage } from '../organizer/OrganizerPage.js';
@@ -105,6 +107,9 @@ describe('export matrix — every page produces every file', () => {
     localStorage.clear();
     objectUrlBlobs.length = 0;
     for (const h of PROJECT_HOOKS) h.reset();
+    // The wind shirt blocks export until every body measurement is entered (owner decision 2026-11-22): seed a complete project.
+    const shirt = makeDefaultWindShirtProject();
+    localStorage.setItem(WIND_SHIRT_STORAGE_KEY, JSON.stringify({ ...shirt, inputs: { ...shirt.inputs, ...EXAMPLE_BODY_MM, units: 'mm' } }));
     vi.spyOn(window, 'open').mockReturnValue(null);
     // jsdom has no object-URL support; the project-JSON download uses it directly.
     (URL as unknown as { createObjectURL: unknown }).createObjectURL = vi.fn((b: Blob) => { objectUrlBlobs.push(b); return 'blob:test'; });

@@ -25,7 +25,7 @@ export function WindShirtSettingsPanel({ inputs, errors, onChange }: Props) {
         <UnitToggle value={units} onChange={handleUnitsChange} />
         <VaultOpenNote>
           The measurements shown are an <span className="font-medium">example body</span> (one person), not a size chart:
-          measure the wearer and enter every one. The construction numbers are starting points too.
+          measure the wearer and enter every one before exporting. You can preview with the examples. The construction numbers are starting points too.
         </VaultOpenNote>
       </div>
       <CollapsibleSection title="Measurements" defaultOpen>

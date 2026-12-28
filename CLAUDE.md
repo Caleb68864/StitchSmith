@@ -204,7 +204,9 @@ numbers. Rules already encoded, with the note that justifies each:
 - Wind shirt (`src/generators/wind-shirt/`): drafted on
   `pattern-engine/drafting/` (measurements → bodice → sleeve); never draw a
   garment outline by hand. Measurements are inputs; the default project
-  drafts from a flagged example body, never a size chart. Every seam pair is
+  drafts from a flagged example body for preview, never a size chart. Pattern
+  export requires every body measurement explicitly entered (owner decision
+  2026-11-22); incomplete project JSON can still be saved. Every seam pair is
   tested to match (`wind-shirt/__tests__`). The 3D check hangs the body on a
   torso of the measurements with `armForms` held out 45°; each sleeve wraps
   a cone along its arm (`cone.axis`), cap seamed into the armhole.

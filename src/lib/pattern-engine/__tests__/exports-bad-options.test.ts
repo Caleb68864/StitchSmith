@@ -36,10 +36,11 @@ describe('tiled html / pdf paper options', () => {
     await expect(exportPatternToPdf({ ...pat, pieces: [] }, { pageSizeMm: { width: NaN, height: 297 } })).rejects.toThrow(/Cannot tile the pattern/);
   });
 
-  it('negative overlap is treated as no overlap, NaN overlap is rejected', () => {
+  it('negative overlap is treated as no overlap (tile positions step by the unoverlapped size), NaN overlap is rejected', () => {
     const a = computeTiles(500, 500, { ...DEFAULTS, overlapMm: -50 });
     const b = computeTiles(500, 500, { ...DEFAULTS, overlapMm: 0 });
-    expect(a.length).toBe(b.length);
+    expect(a.map((t) => [t.viewX, t.viewY])).toEqual(b.map((t) => [t.viewX, t.viewY]));
+    expect(a.length).toBeGreaterThan(1);
     expect(() => computeTiles(500, 500, { ...DEFAULTS, overlapMm: NaN })).toThrow(/overlapMm/);
   });
 
@@ -60,9 +61,18 @@ describe('svg / dxf options', () => {
     }
   });
   it('dxf clamps bezierSegments', () => {
+    // The Mag Pouch has no bezier edges, so graft one onto a copy to reach the sampling loop.
+    const first = pat.pieces[0];
+    const e0 = first.paths[0].edges[0];
+    const curved = { kind: 'bezier', start: e0.start, cp1: { x: e0.start.x, y: e0.start.y + 10 }, cp2: { x: e0.end.x, y: e0.end.y + 10 }, end: e0.end } as never;
+    const withCurve = { ...pat, pieces: [{ ...first, paths: [{ ...first.paths[0], edges: [curved, ...first.paths[0].edges.slice(1)] }, ...first.paths.slice(1)] }, ...pat.pieces.slice(1)] } as typeof pat;
+    const sizeAt = (n: number) => exportPatternToDxf(withCurve, { bezierSegments: n }).length;
     for (const n of [NaN, 0, -3, 1e9]) {
-      const s = exportPatternToDxf(pat, { bezierSegments: n });
+      const s = exportPatternToDxf(withCurve, { bezierSegments: n });
       expect(s, `bezierSegments ${n}`).not.toMatch(/NaN|Infinity/);
     }
+    // A sane count adds segments; an absurd one is clamped, not honoured.
+    expect(sizeAt(32)).toBeGreaterThan(sizeAt(1));
+    expect(sizeAt(1e9)).toBeLessThan(sizeAt(32) * 100);
   });
 });

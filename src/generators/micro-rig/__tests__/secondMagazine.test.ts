@@ -23,6 +23,8 @@ describe('micro rig stacked cells: one magazine in the 3D check', () => {
     expect('solids' in asm).toBe(false);
     const oneDeep = buildPattern({ ...TWO_DEEP, cells_deep: 1 });
     const magCells = buildPattern({ units: 'in' });
+    expect(oneDeep.ok).toBe(true);
+    expect(magCells.ok).toBe(true);
     expect(oneDeep.ok && 'solids' in (microRigAssembly(oneDeep.value.pieces, oneDeep.value.resolved) ?? {})).toBe(false);
     expect(magCells.ok && 'solids' in (microRigAssembly(magCells.value.pieces, magCells.value.resolved) ?? {})).toBe(false);
   });
