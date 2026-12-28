@@ -51,27 +51,32 @@ function ceilToInch(v: number): number {
 }
 
 /** Outline samples of the sector in box coordinates (x across the base edge, y in from it). */
-function outline(R: number, theta: number, width: number): Array<[number, number]> {
+function outline(R: number, theta: number, width: number): Array<Array<[number, number]>> {
   const apexX = width / 2;
   const apexY = theta <= 180 ? 0 : R * Math.abs(Math.cos(rad(theta / 2)));
   const a0 = 90 - theta / 2;
   const a1 = 90 + theta / 2;
-  const pts: Array<[number, number]> = [[apexX, apexY]];
   const at = (dir: number, r: number): [number, number] => [
     apexX + r * Math.cos(rad(dir)),
     apexY + r * Math.sin(rad(dir)),
   ];
+  // Three chains (two straight edges, the arc): a strip edge is cut where it crosses a chain, not only at the samples.
+  const chains: Array<Array<[number, number]>> = [];
   for (const dir of [a0, a1]) {
-    for (let i = 0; i <= 200; i++) pts.push(at(dir, (R * i) / 200));
+    const chain: Array<[number, number]> = [];
+    for (let i = 0; i <= 200; i++) chain.push(at(dir, (R * i) / 200));
+    chains.push(chain);
   }
+  const arc: Array<[number, number]> = [];
   const steps = Math.ceil((a1 - a0) / 0.25);
-  for (let i = 0; i <= steps; i++) pts.push(at(a0 + Math.min(a1 - a0, i * 0.25), R));
-  return pts;
+  for (let i = 0; i <= steps; i++) arc.push(at(a0 + Math.min(a1 - a0, i * 0.25), R));
+  chains.push(arc);
+  return chains;
 }
 
 function stripPlan(
   direction: 'along' | 'across',
-  pts: Array<[number, number]>,
+  chains: Array<Array<[number, number]>>,
   span: number,
   sa: number,
   fabricWidth: number,
@@ -88,10 +93,20 @@ function stripPlan(
     const hi = Math.min(lo + fabricWidth, span);
     let min = Infinity;
     let max = -Infinity;
-    for (const p of pts) {
-      if (p[bandIdx] >= lo - 1e-9 && p[bandIdx] <= hi + 1e-9) {
-        min = Math.min(min, p[otherIdx]);
-        max = Math.max(max, p[otherIdx]);
+    const take = (v: number) => { min = Math.min(min, v); max = Math.max(max, v); };
+    for (const chain of chains) {
+      for (let j = 0; j < chain.length; j++) {
+        const p = chain[j];
+        if (p[bandIdx] >= lo - 1e-9 && p[bandIdx] <= hi + 1e-9) take(p[otherIdx]);
+        const q = chain[j + 1];
+        if (!q) continue;
+        // The exact point where the strip's edge crosses this piece of outline.
+        for (const edge of [lo, hi]) {
+          if ((p[bandIdx] - edge) * (q[bandIdx] - edge) < 0) {
+            const t = (edge - p[bandIdx]) / (q[bandIdx] - p[bandIdx]);
+            take(p[otherIdx] + t * (q[otherIdx] - p[otherIdx]));
+          }
+        }
       }
     }
     if (max >= min) lengths.push(ceilToInch(max - min + 2 * sa));
@@ -180,9 +195,9 @@ export function planReverse(
 
   let strips: StripPlan | null = null;
   if (fabricWidth > 2 * seamAllowance) {
-    const pts = outline(cutRadius, cutAngle, box.width);
-    const along = stripPlan('along', pts, box.depth, seamAllowance, fabricWidth);
-    const across = stripPlan('across', pts, box.width, seamAllowance, fabricWidth);
+    const chains = outline(cutRadius, cutAngle, box.width);
+    const along = stripPlan('along', chains, box.depth, seamAllowance, fabricWidth);
+    const across = stripPlan('across', chains, box.width, seamAllowance, fabricWidth);
     strips = !across ? along : !along ? across : across.totalLength < along.totalLength ? across : along;
   }
 

@@ -8,6 +8,7 @@ import {
   toDisplay,
   unitLabel,
   wholeTarpAngle,
+  SECTOR_ANGLE_HELP,
   formatLength,
   type SavedTarp,
   type TeepeeGoal,
@@ -97,7 +98,7 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
   const whole = Math.floor(wholeTarpAngle(sheet.long, sheet.short) * 10 + 1e-9) / 10;
   const roomiest = roomiestAngle(sheet.long, sheet.short, { hem: inputs.hem, overlap: inputs.overlap, apexCut: inputs.apex_cut }, inputs.person_height + 150);
   const presets: Array<{ label: string; angle: number | null }> = [
-    { label: '180° tallest', angle: 180 },
+    { label: '180° classic', angle: 180 },
     { label: '220°', angle: 220 },
     { label: '240° balanced', angle: 240 },
     { label: '270° widest', angle: 270 },
@@ -151,7 +152,13 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
               onChange={(join_edge) => update({ join_edge })}
             />
           )}
-          {degrees('sector_angle', 'Sector angle', 120, 330, '180° is the classic semicircle: tallest and narrowest. Larger angles are lower and wider.')}
+          {degrees('sector_angle', 'Sector angle', 120, 330, SECTOR_ANGLE_HELP)}
+          {model.ok && inputs.cut_radius > 0 && Math.abs(model.cone.cutRadius - inputs.cut_radius) < 1e-6 && (
+            <p className="text-xs text-muted-foreground" data-testid="planned-radius">
+              Cut at the planned radius, {formatLength(inputs.cut_radius, units, 'big')}, not the most this tarp takes.{' '}
+              <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => update({ cut_radius: 0 })}>Fill the tarp instead</Button>
+            </p>
+          )}
           <div role="group" aria-label="Sector angle presets" className="flex flex-wrap gap-1">
             {presets.map((p) => (
               <Button
@@ -161,7 +168,8 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
                 size="sm"
                 className="h-7 px-2 text-xs"
                 disabled={p.angle === null}
-                onClick={() => p.angle !== null && update({ sector_angle: p.angle })}
+                // These angles are worked out for the whole tarp, so they also lift a planned-radius cap.
+                onClick={() => p.angle !== null && update({ sector_angle: p.angle, cut_radius: 0 })}
               >
                 {p.label}
               </Button>
@@ -185,7 +193,7 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
               onChange={(reverse_by) => update({ reverse_by })}
             />
             {inputs.reverse_by === 'angle'
-              && degrees('target_angle', 'Sector angle', 120, 330, '180° is the classic semicircle: tallest and narrowest. Larger angles are lower and wider.')}
+              && degrees('target_angle', 'Sector angle', 120, 330, SECTOR_ANGLE_HELP)}
             {length('fabric_width', 'Fabric width', 'small', { help: 'Usable width of the yard goods, selvedge to selvedge.' })}
           </CollapsibleSection>
           {myTarps(false)}

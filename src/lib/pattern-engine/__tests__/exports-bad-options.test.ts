@@ -32,6 +32,10 @@ describe('tiled html / pdf paper options', () => {
     await expect(exportPatternToPdf(pat, { pageSizeMm: { width: 0, height: 0 } })).rejects.toThrow(/Cannot tile the pattern/);
   });
 
+  it('pdf rejects a finite page size whose point size overflows, instead of writing a PDF with no pages', async () => {
+    await expect(exportPatternToPdf(pat, { pageSizeMm: { width: 1e308, height: 297 } })).rejects.toThrow(/page size/i);
+  });
+
   it('pdf validates the page even when the pattern has no pieces', async () => {
     await expect(exportPatternToPdf({ ...pat, pieces: [] }, { pageSizeMm: { width: NaN, height: 297 } })).rejects.toThrow(/Cannot tile the pattern/);
   });

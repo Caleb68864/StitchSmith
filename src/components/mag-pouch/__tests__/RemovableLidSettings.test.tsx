@@ -1,3 +1,4 @@
+import { buildPattern } from '../../../generators/mag-pouch/buildPattern.js';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { RetentionSection } from '../sections/RetentionSection.js';
@@ -86,13 +87,25 @@ describe('RetentionSection: removable lid details', () => {
     expect(screen.getByText('needs the pleated card')).toBeTruthy();
   });
 
+  it('the loop-length placeholder shows the loop actually cut: capped at the pouch front, not the uncapped hook + travel', () => {
+    const r308 = { ...CARD, lid_style: 'removable' as const, loop_length: undefined, magazine: { mode: 'predefined' as const, presetId: 'pmag_308_20', units: 'in' as const }, cell_count: 2 };
+    render(<RetentionSection inputs={inputs(r308)} errors={{}} onChange={vi.fn()} />);
+    const loop = document.getElementById('loop-length') as HTMLInputElement;
+    // Hook 3 + travel 3 = 6 is cut down to the pouch front: the placeholder must equal the piece that is cut.
+    const piece = buildPattern(inputs(r308) as never).pattern.pieces.find((x) => x.id === 'lid-front-loop')!;
+    const ys = piece.paths[0].edges.flatMap((e) => [e.start.y, e.end.y]);
+    const cutIn = (Math.max(...ys) - Math.min(...ys)) / 25.4;
+    expect(cutIn).toBeLessThan(6);
+    expect(loop.placeholder).toBe(`${Number(cutIn.toFixed(3))} default`);
+  });
+
   it('the loop length is empty with a hook + travel placeholder for a removable lid, and an entered value is sent', () => {
     const onChange = vi.fn();
     // The default project stores loop_length 4; a project without it (or one cleared) shows the default as a placeholder.
     render(<RetentionSection inputs={inputs({ ...CARD, lid_style: 'removable', loop_length: undefined })} errors={{}} onChange={onChange} />);
     const loop = document.getElementById('loop-length') as HTMLInputElement;
     expect(loop.value).toBe('');
-    expect(loop.placeholder).toBe('6 default');
+    expect(loop.placeholder).toBe('5.25 default');
     expect(screen.getByText(/Default is hook \+ travel/)).toBeTruthy();
     fireEvent.change(loop, { target: { value: '4' } });
     expect(onChange).toHaveBeenCalledWith({ loop_length: 4 });

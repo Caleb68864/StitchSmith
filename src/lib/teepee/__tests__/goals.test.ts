@@ -1,3 +1,5 @@
+import { maxCutRadius, coneFromSector } from '../cone.js';
+import { SECTOR_ANGLE_HELP } from '../goals.js';
 import { describe, expect, it } from 'vitest';
 import { MIN_WALL_ANGLE, checkSavedTarp, tarpGoalOptions, wastePercent } from '../goals.js';
 import { sectorForDiameterHeight } from '../cone.js';
@@ -126,5 +128,17 @@ describe('build to a size: 8 ft wide (floor diameter), 7 ft tall', () => {
     const c = checkSavedTarp({ id: 'x', label: 'x', width: 20 * FT, length: 16 * FT }, sector.cutRadius, sector.cutAngle);
     expect(c.fits).toBe(true);
     expect(c.sparePercent).toBeCloseTo(58.61, 2);
+  });
+});
+
+describe('sector angle help', () => {
+  it('does not call 180 degrees the tallest cut: the slider goes down to 120 and that is taller', () => {
+    const tall = (angle: number) => {
+      const sheet = { long: 6096, short: 4876.8 };
+      const r = maxCutRadius(sheet.long, sheet.short, angle).radius;
+      return coneFromSector(r, angle, { hem: 0, overlap: 0, apexCut: 0 })!.height;
+    };
+    expect(tall(120)).toBeGreaterThan(tall(180));
+    expect(SECTOR_ANGLE_HELP).not.toMatch(/tallest/i);
   });
 });

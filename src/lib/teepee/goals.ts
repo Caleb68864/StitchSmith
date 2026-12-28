@@ -30,6 +30,10 @@ function coneAt(long: number, short: number, angle: number, a: ConeAllowances): 
   return coneFromSector(maxCutRadius(long, short, angle).radius, angle, a);
 }
 
+/** Help under the sector-angle slider. The slider reaches down to 120 degrees, where the cone is taller still. */
+export const SECTOR_ANGLE_HELP =
+  '180° is the classic semicircle. Smaller angles are steeper and taller with a smaller floor; larger angles are lower and wider.';
+
 export function tarpGoalOptions(
   sideA: number,
   sideB: number,
@@ -38,7 +42,7 @@ export function tarpGoalOptions(
 ): TarpGoalOption[] {
   const meta: Array<{ id: TarpGoalId; title: string; note: string }> = [
     { id: 'biggest-floor', title: 'Biggest floor', note: 'Most floor the tarp gives while the walls still shed rain; low.' },
-    { id: 'tallest', title: 'Tallest', note: 'The classic half circle: the highest peak, the smallest floor.' },
+    { id: 'tallest', title: 'Tallest', note: 'The classic half circle: the highest peak among the 180° and wider cuts, the smallest floor of those.' },
     { id: 'standing', title: 'Best standing room', note: 'The largest floor that still lets the tallest person stand upright.' },
   ];
   const long = Math.max(sideA, sideB);

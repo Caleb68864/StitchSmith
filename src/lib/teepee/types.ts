@@ -29,6 +29,8 @@ export interface TeepeeInputs {
   join_edge: 'long' | 'short';
   /** Sector angle that is CUT from the sheet (before the overlap is taken up). 120–330. */
   sector_angle: number;
+  /** Cut radius to use on the tarp, mm. 0 = as large as the tarp takes; a planned size sets it. */
+  cut_radius: number;
 
   // ── Reverse: the tent you want ─────────────────────────────────────────────
   target_diameter: number;

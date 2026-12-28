@@ -7,6 +7,8 @@ import {
   DEFAULT_LID_ROOT_TRAVEL_IN,
 } from '../../../generators/mag-pouch/defaults.js';
 import { TWO_DEEP_RETENTION } from '../../../generators/mag-pouch/inputs.js';
+import { resolveMagPouch, hasRemovableLid, toRemovableLidParams } from '../../../generators/mag-pouch/resolve.js';
+import { removableLidGeometry } from '../../../lib/pouch-engine/components/removableLid.js';
 import { NumericField, displayNumber } from '../../shared/fields/NumericField.js';
 
 interface Props {
@@ -227,7 +229,7 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
               min="0"
               className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={inputs.loop_length ?? (removable ? '' : DEFAULT_LOOP_LENGTH_IN)}
-              placeholder={removable ? `${displayNumber((inputs.hook_length ?? DEFAULT_HOOK_LENGTH_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN))} default` : undefined}
+              placeholder={removable ? `${displayNumber(defaultLoopIn(inputs))} default` : undefined}
               onChange={e => onChange({ loop_length: e.target.value === '' ? undefined : parseFloat(e.target.value) })}
               aria-invalid={errors['loop_length'] ? true : undefined}
               aria-describedby={`${errors['loop_length'] ? 'loop-length-error ' : ''}loop-length-help`}
@@ -245,4 +247,15 @@ export function RetentionSection({ inputs, errors, onChange }: Props) {
       )}
     </div>
   );
+}
+
+/** The front loop the lid actually gets with no entered length: hook + travel, cut down to the pouch front. */
+function defaultLoopIn(inputs: MagPouchInputs): number {
+  const uncapped = (inputs.hook_length ?? DEFAULT_HOOK_LENGTH_IN) + (inputs.lid_root_travel ?? DEFAULT_LID_ROOT_TRAVEL_IN);
+  try {
+    const r = resolveMagPouch({ ...inputs, loop_length: undefined });
+    return hasRemovableLid(r) ? removableLidGeometry(toRemovableLidParams(r)).frontLoop / 25.4 : uncapped;
+  } catch {
+    return uncapped;
+  }
 }

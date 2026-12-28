@@ -266,6 +266,10 @@ export async function exportPatternToPdf(
   const pdfDoc = await PDFDocument.create();
   const pageWidthPt = mm(pageSize.width);
   const pageHeightPt = mm(pageSize.height);
+  // A non-finite size in mm is rejected by computeTiles; this catches a finite size that overflows once converted to points.
+  if (Number.isFinite(pageSize.width) && Number.isFinite(pageSize.height) && (!Number.isFinite(pageWidthPt) || !Number.isFinite(pageHeightPt))) {
+    throw new Error(`Cannot write the PDF: the page size ${pageSize.width} × ${pageSize.height} mm is too large.`);
+  }
 
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const ink = rgb(0.22, 0.25, 0.29);
