@@ -87,7 +87,7 @@ export function markingSteps(model: TeepeeModel): string[] {
   if (jack) {
     if (jack.throughApex) {
       steps.push(
-        `The stove jack is not needed on the wall: the pipe rises within one pipe diameter of the centre line, so it leaves through the apex opening. Make the apex opening big enough for the pipe and a heat-proof collar.`,
+        `The stove jack is not needed on the wall: the pipe rises close enough to the centre line (or inside the cut-away apex) that it leaves through the apex opening. Make the apex opening big enough for the pipe and a heat-proof collar.`,
       );
     } else {
       const bearing = ((jack.bearing % 360) + 360) % 360;

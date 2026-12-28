@@ -88,8 +88,10 @@ export function jackFor(
   if (!(i.pipe_diameter > 0)) return null;
   const pipeOffset = Math.max(0, i.stove_offset + i.stove_length / 2 - i.pipe_diameter);
   if (pipeOffset >= cone.baseRadius) return null;
-  const throughApex = pipeOffset < i.pipe_diameter;
+  // Also through the apex when the pipe falls inside the cut-away apex disc: no fabric is left there to hold a jack.
   const holeMinor = i.pipe_diameter + 50.8;
+  // The whole hole (pipe plus 1 in clearance) must sit inside the opening, not just the pipe's centre.
+  const throughApex = pipeOffset < i.pipe_diameter || pipeOffset + holeMinor / 2 <= cone.apexOpeningRadius;
   const holeMajor = holeMinor / Math.cos(rad(cone.wallAngle));
   const patchSize = Math.max(457.2, holeMajor + 150);
   const base = { throughApex, pipeOffset, bearing: i.stove_bearing, holeMinor, holeMajor, patchSize };

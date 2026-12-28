@@ -96,6 +96,23 @@ describe('jackFor', () => {
     expect(j.slantFromApex).toBe(0);
     expect(j.sheetPoint).toBeNull();
   });
+  it('treats a pipe inside the cut-away apex disc as through the apex', () => {
+    const cut = coneFromSector(3048, 240, { hem: 0, overlap: 0, apexCut: 600 })!;
+    const inputs = { ...D, stove_offset: 0, apex_cut: 600 };
+    const j = jackFor(cut, layout, inputs)!;
+    // pipe offset 127 mm is past one pipe diameter (76.2) but inside the 600 mm cut's opening radius
+    expect(j.pipeOffset).toBeLessThan(cut.apexOpeningRadius);
+    expect(j.pipeOffset).toBeGreaterThan(inputs.pipe_diameter);
+    expect(j.throughApex).toBe(true);
+    expect(j.sheetPoint).toBeNull();
+  });
+  it('keeps a jack when the pipe wall reaches past the apex opening', () => {
+    const cut = coneFromSector(3048, 240, { hem: 0, overlap: 0, apexCut: 600 })!;
+    // pipe centre 397 mm out: inside the 400 mm opening, but the pipe wall and clearance are not
+    const j = jackFor(cut, layout, { ...D, stove_offset: 270, apex_cut: 600 })!;
+    expect(j.pipeOffset).toBeLessThan(cut.apexOpeningRadius);
+    expect(j.throughApex).toBe(false);
+  });
   it('uses a bigger patch for a fat pipe', () => {
     const j = jackFor(cone, layout, { ...D, pipe_diameter: 300 })!;
     expect(j.patchSize).toBeCloseTo(j.holeMajor + 150, 6);
