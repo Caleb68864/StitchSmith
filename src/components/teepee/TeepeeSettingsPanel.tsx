@@ -153,7 +153,7 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
             />
           )}
           {degrees('sector_angle', 'Sector angle', 120, 330, SECTOR_ANGLE_HELP)}
-          {inputs.cut_radius > 0 && (
+          {model.ok && inputs.cut_radius > 0 && Math.abs(model.cone.cutRadius - inputs.cut_radius) < 1e-6 && (
             <p className="text-xs text-muted-foreground" data-testid="planned-radius">
               Cut at the planned radius, {formatLength(inputs.cut_radius, units, 'big')}, not the most this tarp takes.{' '}
               <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => update({ cut_radius: 0 })}>Fill the tarp instead</Button>
@@ -168,7 +168,8 @@ export function TeepeeSettingsPanel({ goal, inputs, savedTarps, model, update, r
                 size="sm"
                 className="h-7 px-2 text-xs"
                 disabled={p.angle === null}
-                onClick={() => p.angle !== null && update({ sector_angle: p.angle })}
+                // These angles are worked out for the whole tarp, so they also lift a planned-radius cap.
+                onClick={() => p.angle !== null && update({ sector_angle: p.angle, cut_radius: 0 })}
               >
                 {p.label}
               </Button>

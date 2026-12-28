@@ -135,6 +135,8 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
   let cone: ConeGeometry | null;
   let layout: SectorLayout;
   let reverse: TeepeeModel['reverse'] = null;
+  // True when a planned radius, not the sheet, sets the size (so sheet-limit warnings do not apply).
+  let cappedByPlan = false;
 
   if (i.mode === 'forward') {
     const sheet = joinSheets(i.tarp_width, i.tarp_length, i.tarp_count, i.join_edge, i.seam_allowance);
@@ -149,6 +151,7 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
     const fit = maxCutRadius(sheet.long, sheet.short, i.sector_angle);
     // A planned size (cut_radius) caps the radius; 0 means use as much of the sheet as it takes.
     const radius = i.cut_radius > 0 ? Math.min(i.cut_radius, fit.radius) : fit.radius;
+    cappedByPlan = radius < fit.radius - 1e-6;
     const placement = { ...fit, radius };
     cone = coneFromSector(radius, i.sector_angle, a);
     if (!cone) return failure([badCone()]);
@@ -213,7 +216,7 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
       message: `The tent peaks at ${len(cone.height)}, lower than the ${len(i.person_height)} person, so standing room is only near the centre or none.`,
     });
   }
-  if (i.mode === 'forward' && layout.limitedBy === 'across') {
+  if (i.mode === 'forward' && !cappedByPlan && layout.limitedBy === 'across') {
     warnings.push({
       id: 'short-side-limits', severity: 'info', field: 'sector_angle',
       message: 'The depth of the sheet limits the radius; a smaller angle would use more of the long edge.',

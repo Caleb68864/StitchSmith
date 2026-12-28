@@ -109,6 +109,21 @@ describe('reverse', () => {
   });
 });
 
+describe('cut_radius cap', () => {
+  it('does not blame the sheet depth when the planned radius, not the sheet, sets the size', () => {
+    const free = computeTeepee({ ...D, sector_angle: 330 });
+    expect(free.ok && free.warnings.map((w) => w.id)).toContain('short-side-limits');
+    const capped = computeTeepee({ ...D, sector_angle: 330, cut_radius: 1500 });
+    expect(capped.ok && capped.warnings.map((w) => w.id)).not.toContain('short-side-limits');
+    expect(capped.ok && capped.cone.cutRadius).toBeCloseTo(1500, 6);
+  });
+  it('a cap bigger than the tarp takes changes nothing', () => {
+    const a = ok({ ...D, cut_radius: 1e6 });
+    const b = ok(D);
+    expect(a.cone.cutRadius).toBeCloseTo(b.cone.cutRadius, 9);
+  });
+});
+
 describe('joined tarps with a huge seam allowance', () => {
   it('blames the seam allowance, not the overlap', () => {
     const r = computeTeepee({ ...D, tarp_count: 2, tarp_width: 1000, tarp_length: 1000, seam_allowance: 1000 });

@@ -426,3 +426,22 @@ describe('My tarps panel', () => {
     expect(screen.getByTestId('saved-tarp').textContent).toContain('4 × 5 m');
   });
 });
+
+describe('planned radius (Use this tarp)', () => {
+  const seed = (cut_radius: number) =>
+    localStorage.setItem(TEEPEE_STORAGE_KEY, JSON.stringify({ version: 1, goal: 'angle', inputs: { ...DEFAULT_TEEPEE_INPUTS, cut_radius } }));
+
+  it('shows the planned-radius note while the cap bites, and an angle preset (worked out for the whole tarp) lifts it', () => {
+    seed(ft(6));
+    render(<TeepeePage />);
+    expect(screen.getByTestId('planned-radius')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Whole tarp' }));
+    expect(screen.queryByTestId('planned-radius')).toBeNull();
+  });
+
+  it('does not claim a planned radius when the tarp is too small to reach it', () => {
+    seed(ft(60));
+    render(<TeepeePage />);
+    expect(screen.queryByTestId('planned-radius')).toBeNull();
+  });
+});
