@@ -15,10 +15,12 @@ import type {
   MagPouchBom,
   MagPouchBomMaterial,
   MagPouchBomHardware,
+  MagPouchHardwareType,
   MagPouchCutPiece,
 } from './types.js';
 import type { ResolvedMagPouch } from './resolve.js';
-import { inToMm } from './resolve.js';
+import { inToMm, hasRemovableLid, toRemovableLidParams } from './resolve.js';
+import { removableLidBom, LID_PIECE_ID } from '../../lib/pouch-engine/components/removableLid.js';
 import { DEFAULT_BUNGEE_LENGTH_IN, DEFAULT_PULL_TAB_LENGTH_IN, STACK_CRADLE_WIDTH_IN } from './defaults.js';
 import { PLATFORM_LABELS } from './magazines.js';
 
@@ -58,9 +60,10 @@ export function buildBom(
   const platformName = PLATFORM_LABELS[r.platform];
 
   // ── Body fabric ─────────────────────────────────────────────────────────────
+  // The removable lid is a body-fabric piece of its own (absent for a sewn lid).
   const fabricIds = stacked
-    ? ['body', 'back', 'face', 'stack-rear-pouch', 'stack-front-pouch', 'stack-divider']
-    : ['body', 'back', 'face'];
+    ? ['body', 'back', 'face', 'stack-rear-pouch', 'stack-front-pouch', 'stack-divider', LID_PIECE_ID]
+    : ['body', 'back', 'face', LID_PIECE_ID];
   const fabricPieces = pattern.pieces.filter((p) => fabricIds.includes(p.id));
   const fabricNotes = fabricPieces
     .map((p) => {
@@ -82,8 +85,11 @@ export function buildBom(
   });
 
   // ── Retention ───────────────────────────────────────────────────────────────
+  const removableLid = hasRemovableLid(r);
   switch (r.retention) {
     case 'flap_velcro':
+      // A removable lid brings its own hook and loop rows (added below), front closure included.
+      if (removableLid) break;
       materials.push(
         {
           id: 'velcro-hook',
@@ -237,6 +243,26 @@ export function buildBom(
       break;
     case 'none':
       break;
+  }
+
+  // ── Removable lid: the component's rows (root hook and loop, then the front Velcro or the cord) ──
+  if (removableLid) {
+    for (const row of removableLidBom(toRemovableLidParams(r))) {
+      if (row.kind === 'hardware') {
+        hardware.push({ id: row.id, name: row.name, type: row.type as MagPouchHardwareType, quantity: row.quantity, notes: row.notes });
+      } else {
+        materials.push({
+          id: row.id,
+          name: row.name,
+          type: row.type as MagPouchBomMaterial['type'],
+          cutWidthMm: row.cutWidthMm,
+          cutLengthMm: row.cutLengthMm,
+          quantity: row.quantity,
+          cutTag: row.cutTag,
+          notes: row.notes,
+        });
+      }
+    }
   }
 
   // ── Interior loop ───────────────────────────────────────────────────────────

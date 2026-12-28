@@ -35,6 +35,14 @@ const TARGETS: Record<string, Target> = {
     open: /Open Mag Pouch/i, seams: true, fitReport: true, maxStretch: 70,
     seed: { key: 'stitchsmith.mag-pouch.project', project: { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E', ...stamp, inputs: { magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' }, construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65, retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375 } } },
   },
+  'mag pouch (.308 card, removable lid)': {
+    open: /Open Mag Pouch/i, seams: true, fitReport: true, maxStretch: 40,
+    seed: { key: 'stitchsmith.mag-pouch.project', project: { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E', ...stamp, inputs: { magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' }, construction: 'pleated_card', cell_count: 2, exposed_percentage: 0.65, retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375, lid_style: 'removable' } } },
+  },
+  'mag pouch (stacked .308 card, removable lid)': {
+    open: /Open Mag Pouch/i, seams: true, fitReport: true, maxStretch: 70,
+    seed: { key: 'stitchsmith.mag-pouch.project', project: { schemaVersion: 3, generatorId: 'mag-pouch', projectName: 'E2E', ...stamp, inputs: { magazine: { mode: 'predefined', presetId: 'pmag_308_20', units: 'in' }, construction: 'pleated_card', cell_count: 2, cells_deep: 2, exposed_percentage: 0.65, retention: 'flap_velcro', attachment: 'pals', drainage: 'open_corner', seamAllowance: 0.375, lid_style: 'removable' } } },
+  },
   'zip pouch (boxed)': { open: /Open Zip Pouch/i, seams: true, fitReport: true },
   'zip pouch (cross-bottom)': {
     open: /Open Zip Pouch/i, seams: true, fitReport: false,

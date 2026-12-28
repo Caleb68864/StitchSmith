@@ -113,7 +113,7 @@ export const GENERATORS: Gen[] = [
   },
   {
     name: 'mag-pouch',
-    keys: ['magazine', 'retention', 'attachment', 'drainage', 'seamAllowance', 'construction', 'cell_count', 'cells_deep', 'wrap_allowance', 'back_height_above_pouch', 'cell_span', 'face_per_cell', 'bottom_style', 'back_hem', 'face_end_hem', 'ak_face_hem', 'face_pals', 'interior_loop', 'ease_width', 'ease_depth', 'exposed_percentage', 'hook_length', 'loop_length', 'closure_overlap', 'flap_length', 'grommet_size', 'pull_channel_depth', 'hourglass_aesthetic'],
+    keys: ['magazine', 'retention', 'attachment', 'drainage', 'seamAllowance', 'construction', 'cell_count', 'cells_deep', 'wrap_allowance', 'back_height_above_pouch', 'cell_span', 'face_per_cell', 'bottom_style', 'back_hem', 'face_end_hem', 'ak_face_hem', 'face_pals', 'interior_loop', 'ease_width', 'ease_depth', 'exposed_percentage', 'hook_length', 'loop_length', 'closure_overlap', 'flap_length', 'grommet_size', 'pull_channel_depth', 'hourglass_aesthetic', 'lid_style', 'lid_front_closure', 'lid_root_hook', 'lid_root_travel'],
     defaults: () => makeDefaultMagPouchProject().inputs as unknown as AnyInputs,
     validate: (i) => listErrors(magPouch.validateInputs(i as never)),
     build: (i) => magPouch.buildPattern(i as never).pattern.pieces,

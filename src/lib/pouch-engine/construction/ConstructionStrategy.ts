@@ -46,6 +46,11 @@ export interface PleatedCardParams {
   faceBottomHem: number;
   /** Lid length above the card, cut integral with the back. 0 = open top. */
   flapLength: number;
+  /**
+   * Removable lid: how far the back stands above the cell mouth, mm. A plain back with no lid lines and
+   * one `cell-top` marking line; the card, face and divisions stay below it. Default 0. Not with flapLength.
+   */
+  backRise?: number;
   bottomStyle: CardBottomStyle;
   /** Object height standing proud of the mouth, mm — places the lid creases. Default 0 (none). */
   exposedHeight?: number;

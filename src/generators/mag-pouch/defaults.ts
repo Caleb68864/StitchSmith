@@ -103,6 +103,11 @@ export const MAX_BACK_HEIGHT_ABOVE_POUCH_IN = 12;
 /** Stack cradle webbing width, inches (vault rigs/stacked-mag-cell-geometry.md: cradle_width default 2.0). */
 export const STACK_CRADLE_WIDTH_IN = 2.0;
 
+/** Removable lid: hook patch height on the underside of the lid root, inches (sourced: rigs/308-compatibility-synthesis.md, "keeping 3" of purchase"; the 3" x 3" row of reference/technique-oversized-loop-fields.md is the FRONT closure). */
+export const DEFAULT_LID_ROOT_HOOK_IN = 3;
+/** Removable lid: travel the loop field adds to the hook, inches (sourced: rigs/lbv-rallyman-pouch.md, a 6" field). */
+export const DEFAULT_LID_ROOT_TRAVEL_IN = 3;
+
 // ─── Derived mm values (computed from inch defaults) ───────────────────────────
 
 const IN_TO_MM = 25.4;

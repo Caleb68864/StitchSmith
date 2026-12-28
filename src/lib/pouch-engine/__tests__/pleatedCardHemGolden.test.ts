@@ -69,7 +69,9 @@ describe('pleated card hem golden', () => {
   });
 
   it('test_09_uses_the_primitive', () => {
-    const source = readFileSync(new URL('../construction/pleatedCard.ts', import.meta.url), 'utf8');
+    // The hem fold helper moved to ../draw.ts (shared with the removable lid); the card still draws through it.
+    const source = readFileSync(new URL('../construction/pleatedCard.ts', import.meta.url), 'utf8') +
+      readFileSync(new URL('../draw.ts', import.meta.url), 'utf8');
     expect(source).toContain('resolveHem');
     expect(source).toContain('hemmedCut');
     expect(source).toContain('hemLines');

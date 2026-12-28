@@ -8,12 +8,15 @@
  */
 import type { Piece } from '../../pattern-engine/graph/Piece.js';
 import type { Path } from '../../pattern-engine/graph/Path.js';
-import type { Edge, EdgeId } from '../../pattern-engine/graph/Edge.js';
+import type { EdgeId } from '../../pattern-engine/graph/Edge.js';
 import { makeEdgeIdGen } from '../../pattern-engine/graph/Edge.js';
 import type { SeamStack, StackLayer } from '../../pattern-engine/seams/stack.js';
 import { resolveHem } from '../../pattern-engine/primitives/hem.js';
 import { CRADLE_END_MM } from '../fit/stacked.js';
-import { hemFold, rectCut, line, notchTick, dim, fmtIn } from './pleatedCard.js';
+import { hemFold, rectCut, line, notchTick, dim, fmtIn, seg, rect, saRecord, strip } from '../draw.js';
+
+// `strip` lives in ../draw.ts; re-exported so existing imports keep working.
+export { strip };
 
 const IN = 25.4;
 
@@ -31,23 +34,6 @@ export const FRONT_POUCH_BOTTOM_HEM_MM = 1 * 25.4;
 export const POUCH_END_HEM_MM = 0.5 * 25.4;
 export const BRIDGE_WEBBING_MM = 1 * 25.4;
 
-
-function seg(eid: () => EdgeId, role: Edge['role'], sx: number, sy: number, ex: number, ey: number): Edge {
-  return { kind: 'straight', id: eid(), role, start: { x: sx, y: sy }, end: { x: ex, y: ey } };
-}
-function rect(eid: () => EdgeId, id: string, w: number, h: number): Path {
-  return { id, closed: true, edges: [seg(eid, 'cut', 0, 0, w, 0), seg(eid, 'cut', w, 0, w, h), seg(eid, 'cut', w, h, 0, h), seg(eid, 'cut', 0, h, 0, 0)] };
-}
-function saRecord(path: Path, sa: number): Record<EdgeId, number> {
-  const out: Record<EdgeId, number> = {};
-  for (const e of path.edges) out[e.id] = sa;
-  return out;
-}
-function strip(id: string, name: string, w: number, h: number, quantity: number, materialId: string, label: string): Piece {
-  const eid = makeEdgeIdGen(id);
-  const outline = rect(eid, `${id}-outline`, w, h);
-  return { id, name, mirror: false, quantity, materialId, paths: [outline], seamAllowances: saRecord(outline, 0), annotations: [{ kind: 'label', label }] };
-}
 
 export interface StackedCellPieceParams {
   cellCount: number;

@@ -176,3 +176,42 @@ describe('pleated_card strategy — warnings and guards', () => {
     expect(bboxFromPiece(back).width).toBeCloseTo(5 * IN, 5);
   });
 });
+
+describe('pleatedCard: back rise (removable lid)', () => {
+  const raised: PleatedCardParams = { ...fourPack, backRise: 6 * IN };
+  const back = () => buildPouch(spec(raised)).pattern.pieces.find((p) => p.id === 'back')!;
+  const line = (id: string) => back().paths.find((p) => p.id === id);
+
+  it('a back rise stands the back above the cell mouth: taller cut, plain back, one cell-top line', () => {
+    const g = pleatedCardGeometry(raised);
+    expect(g.backCutH).toBeCloseTo(13.5 * IN, 6); // 7.5 + 6
+    expect(g.lidFoldY).toBeNull();
+    expect(g.cellTopY).toBeCloseTo(7 * IN, 6); // hem + rise
+    const b = back();
+    expect(b.name).toBe('Back panel');
+    const top = line('cell-top')!;
+    expect(top.label).toBe('Cell tops (mouth line)');
+    expect(top.edges[0].role).toBe('notch');
+    expect(top.edges[0].start.y).toBeCloseTo(7 * IN, 6);
+    expect(b.paths.some((p) => p.id === 'lid-fold' || p.id.startsWith('lid-'))).toBe(false);
+  });
+  it('the divisions stay on the card region below the rise', () => {
+    const d = line('division-1')!.edges[0];
+    expect(Math.min(d.start.y, d.end.y)).toBeCloseTo(7 * IN, 6);
+    expect(Math.max(d.start.y, d.end.y)).toBeCloseTo(12.5 * IN, 6);
+  });
+  it('no rise leaves the card unchanged and a rise with a lid is refused', () => {
+    const g = pleatedCardGeometry(fourPack);
+    expect(g.cellTopY).toBeNull();
+    expect(g.backCutH).toBeCloseTo(7.5 * IN, 6);
+    expect(() => pleatedCard(spec({ ...raised, flapLength: 5 * IN }))).toThrow(/backRise/);
+    expect(buildPouch(spec(fourPack)).pattern.pieces[0].paths.some((p) => p.id === 'cell-top')).toBe(false);
+  });
+  it('the hem step quotes the raised back', () => {
+    const steps = buildPouch(spec(raised)).steps;
+    const hem = steps.find((s) => s.id === 'pc-hem-back')!.body;
+    expect(hem).toContain('Finished back: 304.8 mm (12")');
+    expect(hem).toContain('(11.5")');
+    expect(hem).toContain('stands 152.4 mm (6") above the cell tops');
+  });
+});

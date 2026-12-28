@@ -109,6 +109,11 @@ Engines: `pattern-engine` (graph, geometry, exporters), `pouch-engine`
      bars added 2026-12-22), and takes no span override. One-deep
      output is hash-pinned unchanged. Details in `docs/decisions.md`
      (2026-12-21, "Mag Pouch two-deep card").
+   - 2c. DONE 2026-12-22: removable lid (`lid_style: 'removable'`) on the
+     card, one and two deep, from the shared
+     `pouch-engine/components/removableLid.ts`; Velcro or shock cord front.
+     One wide lid on a raised back (owner, PR 26). Patch layout, lid length
+     and the cord closure still need a sewn sample (`docs/decisions.md`, "Removable lid").
    - 2b. Decided, built 2026-12-21 (`back_height_above_pouch`, default 1",
      `[mock-derived]`; still needs a sewn sample). Original question for 2a: the standalone card has no host panel, so the
      back the rear pouch sews to (and its height above the pouch) is not in

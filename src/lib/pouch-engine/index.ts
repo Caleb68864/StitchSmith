@@ -67,6 +67,17 @@ export type { CradleSpec, CradleResult } from './components/cradle.js';
 export { buildCradles } from './components/cradle.js';
 export type { FacePalsSpec, FacePalsResult } from './components/facePals.js';
 export { buildFacePals } from './components/facePals.js';
+export type {
+  LidStyle, LidFrontClosure, RemovableLidParams, RemovableLidGeometry, RemovableLidResult, RemovableLidBomRow, RemovableLidAnchors,
+} from './components/removableLid.js';
+export {
+  buildRemovableLid, removableLidGeometry, removableLidBom, removableLidAnchors, LID_PIECE_ID, LID_ROOT_HOOK_ID, LID_ROOT_LOOP_ID,
+  LID_FRONT_HOOK_ID, LID_FRONT_LOOP_ID, LID_ROOT_HOOK_MARK_ID, LID_FRONT_HOOK_MARK_ID,
+  LID_STEP_ROOT_LOOP, LID_STEP_MAKE, LID_STEP_FRONT, LID_STEP_FIT,
+  LID_BUNGEE_ID, LID_BUNGEE_TAB_ID,
+  DEFAULT_LID_BUNGEE_LENGTH_MM, DEFAULT_LID_PULL_TAB_MM,
+  DEFAULT_LID_FRONT_HOOK_MM, DEFAULT_LID_FRONT_LOOP_MM,
+} from './components/removableLid.js';
 export { NotImplementedError } from './construction/ConstructionStrategy.js';
 export {
   REAR_POUCH_ID, FRONT_POUCH_ID, STACK_DIVIDER_ID, STACK_BRIDGE_ID, STACK_CRADLE_ID, STACK_PULL_TAB_ID,
