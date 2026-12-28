@@ -1007,11 +1007,12 @@ Open: true-outline nesting; a marker button on each generator page; support for 
   --with-deps chromium`; check the browser-cache cost first.
 - IN PR (branch above) — **`npm run build` in CI**: `build` (tsc + vite) is not exercised by
   any check; add it as a step once the unit job is green on main.
-- OPEN — **Slow assembly sweeps**: the 3D assembly sweep tests take 4–7 s per
-  generator and dominate the suite. If CI time matters, shard with
-  `vitest --shard` across a matrix.
-- OPEN — **Uncommitted owner work in the main checkout** (wind-shirt
-  ExportPanel/SettingsPanel, `__tests__/`): untouched by this review.
+- DONE 2026-12-21 (PR #21) — **Slow assembly sweeps**: the sweep is split into
+  three files (`assembly-sweep-1..3.test.ts`) so `vitest --shard` can balance
+  them; CI runs three unit shards. Verified in the repo 2026-12-28.
+- DONE 2026-12-28 (PR #27) — **Uncommitted owner work from 2026-11-22**
+  (wind-shirt export requires every body measurement; preview still uses the
+  example body). Brought over from `salvage/2026-11-22` and merged.
 
 ## Vault items deliberately not encoded
 

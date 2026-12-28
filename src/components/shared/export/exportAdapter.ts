@@ -30,6 +30,8 @@ export interface ExportAdapter {
   projectName: string;
   /** Validation errors block every export. */
   hasErrors: boolean;
+  /** Exports are held for a reason the page already explains (not a validation error): disables them without the validation hint. */
+  holdExport?: boolean;
   /** Build the pattern for export, or null when it cannot be built. Called lazily per click. */
   buildPattern: () => Pattern | null;
   /** Seam allowance (mm) the exporters draw for pieces without per-edge allowances. */

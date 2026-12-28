@@ -16,6 +16,8 @@ describe('wind shirt measurement requirement', () => {
     expect(screen.getByRole('button', { name: 'SVG' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'PDF' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'DXF' })).toHaveProperty('disabled', true);
+    // Nothing is invalid, only incomplete: the generic validation hint would be wrong.
+    expect(screen.queryByText(/Fix validation errors/)).toBeNull();
   });
 
   it('requires every body measurement even if the rest have been entered', () => {

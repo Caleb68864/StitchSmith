@@ -37,12 +37,12 @@ export function PatternExportPanel({ adapter, showLabels: showLabelsProp }: Prop
   const [dxfLoading, setDxfLoading] = useState(false);
   const [tiledLoading, setTiledLoading] = useState(false);
   const showLabels = showLabelsProp ?? labelsState;
-  const disabled = adapter.hasErrors;
+  const disabled = adapter.hasErrors || adapter.holdExport === true;
   const hasAssemblies = adapter.groupByAssembly === true;
   const name = adapter.projectName;
 
   function pattern() {
-    if (adapter.hasErrors) return null;
+    if (disabled) return null;
     try {
       const p = adapter.buildPattern();
       return p ? { ...p, name: p.name || name } : null;
@@ -224,7 +224,7 @@ export function PatternExportPanel({ adapter, showLabels: showLabelsProp }: Prop
         )}
       </div>
 
-      {disabled && <p className="text-xs text-muted-foreground">Fix validation errors to enable exports.</p>}
+      {adapter.hasErrors && <p className="text-xs text-muted-foreground">Fix validation errors to enable exports.</p>}
     </div>
   );
 }

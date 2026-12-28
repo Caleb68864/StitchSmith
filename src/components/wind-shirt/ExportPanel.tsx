@@ -14,12 +14,12 @@ interface Props {
 export function ExportPanel({ inputs, project, hasErrors }: Props) {
   const missing = MEASUREMENT_KEYS.filter((key) =>
     typeof inputs[key] !== 'number' || !Number.isFinite(inputs[key]) || inputs[key]! <= 0);
-  const blocked = hasErrors || missing.length > 0;
   const build = () => { const r = buildPattern(inputs); return r.ok ? r.value : null; };
   const adapter: ExportAdapter = {
     generatorId: 'wind-shirt',
     projectName: project.projectName,
-    hasErrors: blocked,
+    hasErrors,
+    holdExport: missing.length > 0,
     groupByAssembly: true,
     defaultSeamAllowance: 0,
     buildPattern: () => { const r = build(); return r ? { id: 'wind-shirt', name: project.projectName, pieces: r.pieces } : null; },

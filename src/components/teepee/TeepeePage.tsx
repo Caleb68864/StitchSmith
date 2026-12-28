@@ -165,6 +165,7 @@ export function TeepeePage() {
       ...inputs,
       mode: goal === 'size' ? 'reverse' : 'forward',
       tarp_count: goal === 'most' ? 1 : inputs.tarp_count,
+      cut_radius: goal === 'most' ? 0 : inputs.cut_radius,
     }),
     [inputs, goal],
   );
@@ -251,7 +252,7 @@ export function TeepeePage() {
           savedTarps={saved.tarps}
           apply={(o) => {
             // Both are functional updates, so the goal patch (mode only) lands after the tarp and cannot undo it.
-            update(forwardInputsFor(effective, o, m.cone.cutAngle));
+            update(forwardInputsFor(effective, o, m.cone.cutAngle, m.cone.cutRadius));
             chooseGoal('angle');
           }}
         />

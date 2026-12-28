@@ -1,3 +1,4 @@
+import { sectorBox } from '../cone.js';
 import { describe, expect, it } from 'vitest';
 import { maxCutRadius } from '../cone.js';
 import { STANDARD_TARPS, planReverse } from '../plans.js';
@@ -111,5 +112,40 @@ describe('planReverse extras', () => {
     const g = planReverse(1000, 330, none, 0, 2000).gores!;
     expect(g.count).toBe(1);
     expect(g.hemChord).toBeCloseTo(2000, 6);
+  });
+});
+
+describe('strip lengths cover the sector', () => {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  /** Dense boundary of the sector in box coordinates, sampled independently of the plan's own outline. */
+  function dense(R: number, theta: number, width: number): Array<[number, number]> {
+    const apexX = width / 2;
+    const apexY = theta <= 180 ? 0 : R * Math.abs(Math.cos(rad(theta / 2)));
+    const pts: Array<[number, number]> = [];
+    const a0 = 90 - theta / 2;
+    const a1 = 90 + theta / 2;
+    for (const dir of [a0, a1]) for (let i = 0; i <= 20000; i++) pts.push([apexX + ((R * i) / 20000) * Math.cos(rad(dir)), apexY + ((R * i) / 20000) * Math.sin(rad(dir))]);
+    for (let i = 0; i <= 20000; i++) { const a = a0 + ((a1 - a0) * i) / 20000; pts.push([apexX + R * Math.cos(rad(a)), apexY + R * Math.sin(rad(a))]); }
+    return pts;
+  }
+  it('no strip is shorter than the sector it has to cover (zero seam allowance, so nothing hides it)', () => {
+    let checked = 0;
+    for (const [R, theta, fabric] of [[3048, 216, 1500], [3048, 150, 1400], [3500, 120, 1300], [2600, 200, 1100], [4200, 160, 1524], [3000, 100, 1250], [3300, 240, 1450]] as const) {
+      const s = planReverse(R, theta, none, 0, fabric).strips;
+      if (!s) continue;
+      const box = sectorBox(R, theta);
+      const pts = dense(R, theta, box.width);
+      const bandIdx = s.direction === 'along' ? 1 : 0;
+      for (let k = 0; k < s.lengths.length; k++) {
+        const lo = k * fabric;
+        const hi = lo + fabric;
+        const inBand = pts.filter((p) => p[bandIdx] >= lo && p[bandIdx] <= hi).map((p) => p[1 - bandIdx]);
+        if (!inBand.length) continue;
+        const exact = Math.max(...inBand) - Math.min(...inBand);
+        expect(s.lengths[k], `R${R} theta${theta} fabric${fabric} strip ${k} ${s.direction}`).toBeGreaterThanOrEqual(exact - 0.05);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 });

@@ -31,6 +31,7 @@ export const DEFAULT_TEEPEE_INPUTS: TeepeeInputs = {
   tarp_count: 1,
   join_edge: 'long',
   sector_angle: 240,
+  cut_radius: 0,
   target_diameter: 3657.6,
   reverse_by: 'height',
   target_height: 2438.4,
@@ -64,7 +65,7 @@ const NUMERIC_FIELDS = (Object.keys(DEFAULT_TEEPEE_INPUTS) as Array<keyof Teepee
   (k) => typeof DEFAULT_TEEPEE_INPUTS[k] === 'number',
 );
 const NON_NEGATIVE: Array<keyof TeepeeInputs> = [
-  'seam_allowance', 'hem', 'overlap', 'apex_cut',
+  'seam_allowance', 'hem', 'overlap', 'apex_cut', 'cut_radius',
   'stove_offset', 'person_offset', 'cot_offset',
   'stove_leg', 'pipe_diameter', 'stove_clearance',
 ];
@@ -137,10 +138,21 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
 
   if (i.mode === 'forward') {
     const sheet = joinSheets(i.tarp_width, i.tarp_length, i.tarp_count, i.join_edge, i.seam_allowance);
-    const placement = maxCutRadius(sheet.long, sheet.short, i.sector_angle);
-    cone = coneFromSector(placement.radius, i.sector_angle, a);
+    if (!(sheet.short > 0)) {
+      return failure([{
+        id: 'seam_allowance-too-big',
+        severity: 'error',
+        field: 'seam_allowance',
+        message: 'The seam allowance takes more than the joined tarps are wide, so no sheet is left. Reduce the seam allowance or join fewer tarps.',
+      }]);
+    }
+    const fit = maxCutRadius(sheet.long, sheet.short, i.sector_angle);
+    // A planned size (cut_radius) caps the radius; 0 means use as much of the sheet as it takes.
+    const radius = i.cut_radius > 0 ? Math.min(i.cut_radius, fit.radius) : fit.radius;
+    const placement = { ...fit, radius };
+    cone = coneFromSector(radius, i.sector_angle, a);
     if (!cone) return failure([badCone()]);
-    layout = layoutSector(sheet, placement.radius, i.sector_angle, placement);
+    layout = layoutSector(sheet, radius, i.sector_angle, placement);
   } else {
     const sector =
       i.reverse_by === 'height'
@@ -257,7 +269,7 @@ export function computeTeepee(i: TeepeeInputs): TeepeeResult {
 }
 
 /** Forward inputs that reproduce a reverse plan on a chosen tarp option. */
-export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: number): TeepeeInputs {
+export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: number, cutRadius = 0): TeepeeInputs {
   return {
     ...i,
     mode: 'forward',
@@ -267,5 +279,7 @@ export function forwardInputsFor(i: TeepeeInputs, option: TarpOption, cutAngle: 
     join_edge: option.joinEdge ?? i.join_edge,
     // Four decimals: rounding to a tenth can tip a zero-spare plan just under the target.
     sector_angle: Math.round(cutAngle * 1e4) / 1e4,
+    // The planned radius, so a bigger tarp still gives the tent that was planned (0 = fill the tarp).
+    cut_radius: cutRadius,
   };
 }

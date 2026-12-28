@@ -90,6 +90,15 @@ describe('reverse', () => {
       expect(back.cone.diameter).toBeGreaterThanOrEqual(reverse.target_diameter - 1e-6);
     }
   });
+  it('forwardInputsFor builds the planned tent, not the biggest the tarp allows', () => {
+    const m = ok(reverse);
+    const roomy = [...m.reverse!.singleTarps, ...m.reverse!.joinedTarps].find((o) => o.spareRadius > 100)!;
+    expect(roomy, 'a plan with a tarp bigger than needed').toBeTruthy();
+    const back = ok(forwardInputsFor(reverse, roomy, m.cone.cutAngle, m.cone.cutRadius));
+    expect(back.cone.cutRadius).toBeCloseTo(m.cone.cutRadius, 3);
+    expect(back.cone.diameter).toBeCloseTo(m.cone.diameter, 2);
+    expect(back.cone.height).toBeCloseTo(m.cone.height, 2);
+  });
   it('forwardInputsFor rounds the angle and keeps join_edge for singles', () => {
     const opt = ok(reverse).reverse!.singleTarps[0];
     const f = forwardInputsFor({ ...reverse, join_edge: 'short' }, opt, 185.218349);
@@ -97,6 +106,16 @@ describe('reverse', () => {
     expect(f.join_edge).toBe('short');
     const joined = { ...opt, count: 2, joinEdge: 'long' as const };
     expect(forwardInputsFor(reverse, joined, 216).join_edge).toBe('long');
+  });
+});
+
+describe('joined tarps with a huge seam allowance', () => {
+  it('blames the seam allowance, not the overlap', () => {
+    const r = computeTeepee({ ...D, tarp_count: 2, tarp_width: 1000, tarp_length: 1000, seam_allowance: 1000 });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.errors[0].field).toBe('seam_allowance');
+    expect(r.errors[0].message).toMatch(/seam allowance/i);
   });
 });
 
