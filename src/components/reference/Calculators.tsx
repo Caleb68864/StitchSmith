@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { NumericField } from '../shared/fields/index.js';
-import { cordLoop, patchSize, type CalculatorId } from '../../lib/reference/index.js';
+import { NumericField, SelectField } from '../shared/fields/index.js';
+import { BUCKLE_TAB_EXTRA, BUCKLE_TAB_FOLDS, buckleTabCut, cordLoop, patchSize, type BuckleTabFold, type CalculatorId } from '../../lib/reference/index.js';
 import { strapCutLength, stopFoldTakeUp } from '../../lib/strap-engine/ends.js';
 
 const IN = 25.4;
@@ -61,11 +61,39 @@ function CordLoop() {
   );
 }
 
+const FOLD_OPTIONS = BUCKLE_TAB_FOLDS.map((f) => ({ value: String(f.fold), label: `Type ${f.fold}: ${f.cut}` }));
+
+function BuckleTab() {
+  const [finished, setFinished] = useState<number | undefined>(2);
+  const [fold, setFold] = useState<BuckleTabFold>(1);
+  const [extra, setExtra] = useState<number | undefined>(BUCKLE_TAB_EXTRA.ours);
+  const [quantity, setQuantity] = useState<number | undefined>(1);
+  const cut = buckleTabCut(finished ?? NaN, fold, extra ?? NaN, quantity ?? NaN);
+  const about = BUCKLE_TAB_FOLDS.find((f) => f.fold === fold)!.result;
+  return (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <NumericField id="ref-tab-finished" label="Finished tab length L (in)" value={finished} step={0.25} onChange={setFinished} />
+        <SelectField id="ref-tab-fold" label="Fold type" value={String(fold)} options={FOLD_OPTIONS} onChange={(v) => setFold(Number(v) as BuckleTabFold)} help={`${about}.`} />
+        <NumericField id="ref-tab-extra" label="Overlap, type 3 only (in)" value={extra} step={0.125} min={BUCKLE_TAB_EXTRA.min} max={BUCKLE_TAB_EXTRA.max} disabled={fold !== 3} onChange={setExtra} help={'The manual gives 1" to 2". 1 1/2" is our midpoint.'} />
+        <NumericField id="ref-tab-quantity" label="How many tabs" value={quantity} step={1} min={1} onChange={setQuantity} />
+      </div>
+      {typeof cut === 'string'
+        ? <Result>{cut}</Result>
+        : (
+          <Result>
+            Cut <strong>{r2(cut.each)}&quot;</strong> each{cut.min !== cut.max && <> (the manual allows {r2(cut.min)}&quot; to {r2(cut.max)}&quot;)</>}. {quantity} {quantity === 1 ? 'tab takes' : 'tabs take'} {r2(cut.total)}&quot; of webbing.
+          </Result>
+        )}
+    </>
+  );
+}
+
 export function Calculator({ id }: { id: CalculatorId }) {
   return (
     <section aria-label="Calculator" className="rounded-lg border border-border bg-card p-4 space-y-3">
       <h3 className="text-sm font-semibold">Work it out</h3>
-      {id === 'strap-length' ? <StrapLength /> : id === 'patch' ? <Patch /> : <CordLoop />}
+      {id === 'strap-length' ? <StrapLength /> : id === 'patch' ? <Patch /> : id === 'buckle-tab' ? <BuckleTab /> : <CordLoop />}
     </section>
   );
 }

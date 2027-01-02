@@ -1,4 +1,5 @@
 import { BOX_X_PROCEDURE } from './boxX.js';
+import { BUCKLE_TAB_FOLDS } from './calculators.js';
 import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
@@ -74,6 +75,7 @@ export const TOPICS: RefTopic[] = [
     }],
     diagram: 'box-x',
     procedure: BOX_X_PROCEDURE,
+    related: ['buckle-tabs'],
     gaps: [
       'The Army manual gives the sewing order for a box-X, but no source here gives the box length.',
       'No source lays out a W-W pattern, and none says how much stronger it is than a box-X.',
@@ -95,8 +97,34 @@ export const TOPICS: RefTopic[] = [
       stated('7-60', 'When rebuilding a main strap the handbook adds 5" for the end fold-back and at least 6" spare. Trim the scrap; you cannot add length back.'),
     ],
     calculator: 'strap-length',
+    related: ['buckle-tabs'],
     gaps: ['3.50" was sized for harness webbing and hardware. Fold one in your own webbing and try to pull it through your adjuster.'],
     tags: ['fold', 'fold back', 'tail', 'ladderlock', 'tri-glide', 'buckle', 'stop', 'cut length', 'strap'],
+  },
+  {
+    id: 'buckle-tabs',
+    title: 'Buckle tabs (chapes)',
+    summary: 'A chape is a webbing tab that holds a buckle or ring. How you fold it sets the cut length: two to four times the finished length.',
+    points: [
+      stated('13-2', 'The Army manual folds a buckle tab one of four ways. L is the finished length of the tab.', 'tm-4-42-21'),
+      stated('13-5', 'For a tab that gets pulled hard, the manual adds a second piece of webbing across it, sewn with the same box-X.', 'tm-4-42-21'),
+      shop('A buckle tab is a separate short part that is sewn down to a panel. It is not a strap end. A StitchSmith strap that folds back over a buckle or ladderlock still takes 1.25" per fold, and the strap calculator adds that for you.'),
+    ],
+    tables: [{
+      caption: 'Cut length by fold type',
+      columns: ['Fold', 'Cut length', 'What you get'],
+      rows: BUCKLE_TAB_FOLDS.map((f) => [`Type ${f.fold}`, f.cut, f.result]),
+      source: 'tm-4-42-21',
+      page: '13-2',
+    }],
+    calculator: 'buckle-tab',
+    related: ['strap-ends', 'stitch-patterns'],
+    gaps: [
+      'The manual gives no webbing width, strength or box size for these tabs.',
+      'The manual is for canvas items. Fold one tab in your own webbing before you cut a batch.',
+      'For type 3 the manual gives 1" to 2" of overlap. The calculator starts at 1 1/2", which is our midpoint, not a printed figure.',
+    ],
+    tags: ['chape', 'buckle tab', 'd-ring tab', 'ring', 'tab', 'fold', 'cut length', 'webbing', 'hardware'],
   },
   {
     id: 'webbing',

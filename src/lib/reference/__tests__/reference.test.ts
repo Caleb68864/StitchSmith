@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
+import { BUCKLE_TAB_FOLDS, buckleTabCut, BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import { DEFAULT_PROJECTS } from './projects.js';
 
@@ -81,6 +81,10 @@ describe('step links and stitch guide', () => {
     expect(topicsForStep(step('Fold the tail end 1.25" back over the ladderlock'))).toContain('strap-ends');
     expect(topicsForStep(step('Fold the back panel in half'))).toEqual([]);
     expect(topicsForStep(step('Set the grommet over its patch'))).toEqual(['grommets-stiffeners']);
+    expect(topicsForStep(step('Sew the chape to the panel'))).toEqual(['buckle-tabs']);
+    expect(topicsForStep(step('Fold the buckle tab and pin it'))).toEqual(['buckle-tabs']);
+    expect(topicsForStep(step('Sew each D-ring tab down'))).toEqual(['buckle-tabs']);
+    expect(topicsForStep(step('Fold the pull tab under and sew the tabs on'))).toEqual([]);
   });
 
   it('gives no nylon advice to a pattern with no webbing or Velcro', () => {
@@ -173,5 +177,41 @@ describe('bar tack sizes', () => {
     const row = stitchGuide([step('Bar tack the loop')]).find((r) => r.id === 'tacks')!;
     expect(row.spi).toMatch(/42 in a 1" tack on webbing/);
     expect(row.spi).toMatch(/28 in a 3\/8" clothing tack/);
+  });
+});
+
+describe('buckle tab cut length', () => {
+  it('L = 2" gives 4", 4", 5" to 6" and 8"', () => {
+    expect(buckleTabCut(2, 1)).toMatchObject({ each: 4, min: 4, max: 4 });
+    expect(buckleTabCut(2, 2)).toMatchObject({ each: 4, min: 4, max: 4 });
+    expect(buckleTabCut(2, 3)).toMatchObject({ each: 5.5, min: 5, max: 6 });
+    expect(buckleTabCut(2, 3, 1)).toMatchObject({ each: 5 });
+    expect(buckleTabCut(2, 3, 2)).toMatchObject({ each: 6 });
+    expect(buckleTabCut(2, 4)).toMatchObject({ each: 8, min: 8, max: 8 });
+  });
+
+  it('totals a batch', () => {
+    expect(buckleTabCut(2, 4, undefined, 3)).toMatchObject({ each: 8, total: 24 });
+    expect(buckleTabCut(3, 3, 1.5, 4)).toMatchObject({ each: 7.5, total: 30 });
+  });
+
+  it('answers zero, negative and out-of-range input with a message', () => {
+    expect(buckleTabCut(0, 1)).toMatch(/above 0/);
+    expect(buckleTabCut(-2, 4)).toMatch(/above 0/);
+    expect(buckleTabCut(NaN, 1)).toMatch(/above 0/);
+    expect(buckleTabCut(2, 3, 0.5)).toMatch(/1" to 2"/);
+    expect(buckleTabCut(2, 3, 2.25)).toMatch(/1" to 2"/);
+    expect(buckleTabCut(2, 1, 9)).toMatchObject({ each: 4 });
+    expect(buckleTabCut(2, 1, 1.5, 0)).toMatch(/whole number/);
+    expect(buckleTabCut(2, 1, 1.5, 1.5)).toMatch(/whole number/);
+  });
+
+  it('topic table comes from the same fold data and links both ways with strap ends', () => {
+    const t = TOPIC_BY_ID.get('buckle-tabs')!;
+    expect(t.tables![0].rows).toHaveLength(BUCKLE_TAB_FOLDS.length);
+    expect(t.tables![0]).toMatchObject({ source: 'tm-4-42-21', page: '13-2' });
+    expect(t.related).toContain('strap-ends');
+    expect(TOPIC_BY_ID.get('strap-ends')!.related).toContain('buckle-tabs');
+    expect(searchTopics('chape').map((x) => x.id)).toEqual(['buckle-tabs']);
   });
 });

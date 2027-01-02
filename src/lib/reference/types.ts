@@ -2,7 +2,7 @@
 
 export type TopicId =
   | 'stitch-length' | 'stitch-patterns' | 'strap-ends' | 'webbing' | 'thread-needle' | 'troubleshooting'
-  | 'machines' | 'seams-binding' | 'velcro' | 'grommets-stiffeners' | 'shrinkage' | 'patching' | 'cord-loops' | 'care';
+  | 'buckle-tabs' | 'machines' | 'seams-binding' | 'velcro' | 'grommets-stiffeners' | 'shrinkage' | 'patching' | 'cord-loops' | 'care';
 
 /**
  * How far to trust a statement.
@@ -66,7 +66,7 @@ export interface RefProcedure {
 
 export type DiagramId = 'box-x' | 'thread-tension';
 
-export type CalculatorId = 'strap-length' | 'patch' | 'cord-loop';
+export type CalculatorId = 'strap-length' | 'patch' | 'cord-loop' | 'buckle-tab';
 
 export interface RefTopic {
   id: TopicId;

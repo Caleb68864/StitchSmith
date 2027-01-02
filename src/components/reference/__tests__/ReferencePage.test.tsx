@@ -74,6 +74,40 @@ describe('ReferencePage', () => {
   });
 });
 
+describe('buckle tab calculator', () => {
+  const open = () => { window.history.replaceState(null, '', '#/reference?topic=buckle-tabs'); render(<ReferencePage />); };
+  const status = () => screen.getByRole('status').textContent ?? '';
+
+  it('works out each fold type for a 2" tab', () => {
+    open();
+    expect(status()).toContain('Cut 4" each');
+    expect((screen.getByLabelText(/Overlap, type 3 only/) as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Fold type'), { target: { value: '3' } });
+    expect(status()).toContain('Cut 5.5" each (the manual allows 5" to 6")');
+    fireEvent.change(screen.getByLabelText(/Overlap, type 3 only/), { target: { value: '2' } });
+    expect(status()).toContain('Cut 6" each');
+    fireEvent.change(screen.getByLabelText('Fold type'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('How many tabs'), { target: { value: '3' } });
+    expect(status()).toContain('Cut 8" each. 3 tabs take 24" of webbing.');
+  });
+
+  it('shows a message for zero and negative lengths', () => {
+    open();
+    fireEvent.change(screen.getByLabelText(/Finished tab length/), { target: { value: '0' } });
+    expect(status()).toBe('Enter a finished length above 0.');
+    fireEvent.change(screen.getByLabelText(/Finished tab length/), { target: { value: '-2' } });
+    expect(status()).toBe('Enter a finished length above 0.');
+  });
+
+  it('explains a chape, says it is not a strap end, and links to strap ends', () => {
+    open();
+    expect(screen.getByText(/A chape is a webbing tab that holds a buckle or ring/)).toBeTruthy();
+    expect(screen.getByText(/It is not a strap end/)).toBeTruthy();
+    expect(within(screen.getByRole('article')).getByRole('link', { name: 'Strap ends and cut length' }).getAttribute('href')).toBe('#/reference?topic=strap-ends');
+    expect(screen.getByTestId('army-note')).toBeTruthy();
+  });
+});
+
 describe('ConstructionSteps links', () => {
   const s = (id: string, body: string) => ({ id, title: id, body, dependsOn: [], refsPieces: [] });
   it('links a topic once and shows the stitch guide', () => {

@@ -10,6 +10,8 @@ const text = (s: Step) => `${s.title} ${s.body}`;
 const MATCHERS: { topic: TopicId; re: RegExp }[] = [
   { topic: 'stitch-patterns', re: /\bbox[- ](x|stitch)|\bbar[- ]?tack/i },
   { topic: 'strap-ends', re: /\b(ladderlock|tri-?glide)\b|\bfold\b[^.]{0,60}\bback\b[^.]{0,40}\b(buckle|hardware|ladderlock|tri-?glide|side[- ]release)/i },
+  // A chape, or a tab named for its buckle or ring. A bare "tab" is too common to link.
+  { topic: 'buckle-tabs', re: /\bchapes?\b|\b(buckle|d-?ring)\s+tabs?\b/i },
   { topic: 'velcro', re: /\bvelcro\b|\bhook[- ]and[- ]loop\b|\bloop field\b/i },
   { topic: 'grommets-stiffeners', re: /\bgrommet|\bstiffener/i },
   { topic: 'seams-binding', re: /\bbind(ing)?\b|\bbound\b|\bedge[- ]tap|\bflat[- ]felled\b|\bfrench seam/i },
