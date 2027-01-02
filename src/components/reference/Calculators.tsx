@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NumericField, SelectField } from '../shared/fields/index.js';
-import { BUCKLE_TAB_EXTRA, BUCKLE_TAB_FOLDS, buckleTabCut, cordLoop, patchSize, type BuckleTabFold, type CalculatorId } from '../../lib/reference/index.js';
+import { ARMY_NOTE, BUCKLE_TAB_EXTRA, BUCKLE_TAB_FOLDS, PATCH_RULES, SOURCES, buckleTabCut, citeLabel, cordLoop, inchFraction, patchFor, type BuckleTabFold, type CalculatorId, type PatchFabric } from '../../lib/reference/index.js';
 import { strapCutLength, stopFoldTakeUp } from '../../lib/strap-engine/ends.js';
 
 const IN = 25.4;
@@ -35,15 +35,37 @@ function StrapLength() {
   );
 }
 
+const FABRIC_OPTIONS = (Object.values(PATCH_RULES)).map((r) => ({ value: r.fabric, label: r.label }));
+
 function Patch() {
-  const [damage, setDamage] = useState<number | undefined>(2);
-  const p = patchSize(damage ?? NaN);
+  const [fabric, setFabric] = useState<PatchFabric>('nylon');
+  const [width, setWidth] = useState<number | undefined>(2);
+  const [height, setHeight] = useState<number | undefined>(2);
+  const rule = PATCH_RULES[fabric];
+  const p = patchFor(fabric, width ?? NaN, height ?? NaN);
+  const square = width === height;
+  const size = (s: { width: number; height: number }) => `${r2(s.width)}" x ${r2(s.height)}"`;
+  const where = rule.cites.map((c) => c.page).join(', ');
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        <NumericField id="ref-patch-damage" label="Damage, longest side (in)" value={damage} step={0.25} onChange={setDamage} />
+        <SelectField id="ref-patch-fabric" label="Fabric" value={fabric} options={FABRIC_OPTIONS} onChange={setFabric} />
+        <NumericField id="ref-patch-width" label="Damage width (in)" value={width} step={0.25} onChange={setWidth} />
+        <NumericField id="ref-patch-height" label="Damage height (in)" value={height} step={0.25} onChange={setHeight} />
       </div>
-      {ok(damage) ? <Result>Cut a <strong>{r2(p.cut)}&quot; square</strong> for a {r2(p.finished)}&quot; finished patch.</Result> : <Invalid />}
+      {ok(width, height)
+        ? (
+          <Result>
+            {square
+              ? <>Cut {/^(8|11|18)(\D|$)/.test(r2(p.cut.width)) ? 'an' : 'a'} <strong>{r2(p.cut.width)}&quot; square</strong> for a {r2(p.finished.width)}&quot; finished patch.</>
+              : <>Cut <strong>{size(p.cut)}</strong> for a {size(p.finished)} finished patch.</>}
+            {' '}Turn {inchFraction(rule.turnUnderIn)} under on every edge{rule.stitchFromFold ? <> and stitch {rule.stitchFromFold} from the fold</> : null}.
+          </Result>
+        )
+        : <Invalid />}
+      <p className="text-xs text-muted-foreground" data-testid="patch-source">
+        {rule.label} figures: {citeLabel(where, rule.cites[0].source)}.{SOURCES[rule.cites[0].source].army ? ` ${ARMY_NOTE}` : ''}
+      </p>
     </>
   );
 }

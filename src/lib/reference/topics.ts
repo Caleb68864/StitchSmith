@@ -1,5 +1,6 @@
 import { BOX_X_PROCEDURE } from './boxX.js';
-import { BUCKLE_TAB_FOLDS } from './calculators.js';
+import { BUCKLE_TAB_FOLDS, PATCH_RULES } from './calculators.js';
+import { SOURCES } from './sources.js';
 import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
@@ -8,6 +9,19 @@ export const SAFETY_NOTE =
 /** Shown on any topic or calculator that uses an Army figure. */
 export const ARMY_NOTE =
   'The Army figures here were written for cotton duck, cotton webbing and clothing. They are not nylon pack figures.';
+
+/** 2.5 prints as 2 1/2", the way the manuals write it. */
+export function inchFraction(n: number): string {
+  const whole = Math.floor(n);
+  const sixteenths = Math.round((n - whole) * 16);
+  if (sixteenths === 0) return `${whole}"`;
+  if (sixteenths === 16) return `${whole + 1}"`;
+  const g = [8, 4, 2, 1].find((d) => sixteenths % d === 0)!;
+  const frac = `${sixteenths / g}/${16 / g}`;
+  return whole === 0 ? `${frac}"` : `${whole} ${frac}"`;
+}
+
+const PATCH_ROWS = Object.values(PATCH_RULES);
 
 const stated = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'stated', page, text, ...(source ? { source } : {}) });
 const derived = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'derived', page, text, ...(source ? { source } : {}) });
@@ -305,17 +319,34 @@ export const TOPICS: RefTopic[] = [
   {
     id: 'patching',
     title: 'Patch a tent, tarp or pack',
-    summary: 'A sewn patch covers the damage plus 2" on every side, with a 1/2" allowance turned under. Tape is the quick field fix.',
+    summary: 'A sewn patch covers the damage plus 2" on every side, with a 1/2" allowance turned under. Canvas takes a wider turn. Tape is the quick field fix.',
     points: [
       stated('7-18', 'Allow 2" from each edge of the damage. A 7" square makes a 6" finished patch with a 1/2" allowance.'),
       stated('7-18', 'Line up the patch\'s ripstop grid with the fabric\'s.'),
       stated('7-18', 'Work around the patch so the bulk of the fabric stays out from under the machine arm, and oversew 4 to 6" past the start.'),
       stated('7-16', 'Tape for a hole: 2" square. Tape for a tear: about 2" longer than the tear. Use one piece on each side for a tear, and round the corners to about 1/8".'),
       stated('7-17', 'To make a tape patch permanent, sew about 1/8" in from its edge.'),
+      stated('14', 'Canvas patch on a tent slope: shape the top edge to a point so it sheds water. The 1948 Army manual gives 22 1/2 degrees for the angle.', 'tm-10-269'),
     ],
+    tables: [{
+      caption: 'Turned-edge patch by fabric',
+      columns: ['Fabric', 'Cut past damage, each side', 'Turn under', 'Overlap left', 'Stitch from fold'],
+      rows: PATCH_ROWS.map((r) => [
+        r.label,
+        inchFraction(r.cutPastIn),
+        inchFraction(r.turnUnderIn),
+        // The FAA prints the 2" itself; for the Army rows it is cut minus turn under.
+        `${inchFraction(r.cutPastIn - r.turnUnderIn)}${SOURCES[r.cites[0].source].army ? ' (worked out: cut minus turn under)' : ''}`,
+        r.stitchFromFold ?? 'Not stated',
+      ]),
+      rowCites: PATCH_ROWS.map((r) => ({ source: r.cites[0].source, page: r.cites.map((c) => c.page).join(', ') })),
+    }],
     calculator: 'patch',
-    gaps: ['These are nylon canopy methods. Coated and laminated tent fabrics may need tape or glue made for them.'],
-    tags: ['repair', 'ripstop', 'hole', 'tear', 'tape', 'tent', 'tarp'],
+    gaps: [
+      'The nylon figures are canopy methods and the canvas and clothing figures are for cotton. Coated and laminated fabrics are not covered: they may need tape or glue made for them.',
+      'The manual gives the angle for a pointed canvas patch but StitchSmith does not draw one. The calculator gives the rectangle only.',
+    ],
+    tags: ['repair', 'ripstop', 'hole', 'tear', 'tape', 'tent', 'tarp', 'canvas', 'clothing', 'duck'],
   },
   {
     id: 'cord-loops',

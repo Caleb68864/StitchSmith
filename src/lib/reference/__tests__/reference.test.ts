@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { BUCKLE_TAB_FOLDS, buckleTabCut, BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
+import { PATCH_RULES, inchFraction, patchFor, BUCKLE_TAB_FOLDS, buckleTabCut, BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import { DEFAULT_PROJECTS } from './projects.js';
 
@@ -213,5 +213,36 @@ describe('buckle tab cut length', () => {
     expect(t.related).toContain('strap-ends');
     expect(TOPIC_BY_ID.get('strap-ends')!.related).toContain('buckle-tabs');
     expect(searchTopics('chape').map((x) => x.id)).toEqual(['buckle-tabs']);
+  });
+});
+
+describe('patch by fabric', () => {
+  it('nylon is unchanged: 2" damage gives a 7" cut and a 6" finish', () => {
+    expect(patchFor('nylon', 2, 2)).toMatchObject({ cut: { width: 7, height: 7 }, finished: { width: 6, height: 6 }, overlap: 2 });
+    expect(patchFor('nylon', 2, 2).cut.width).toBe(patchSize(2).cut);
+    expect(patchFor('nylon', 2, 2).finished.width).toBe(patchSize(2).finished);
+  });
+
+  it('canvas: 3" x 3" damage gives an 8 1/2" cut and a 7" finish', () => {
+    expect(patchFor('canvas', 3, 3)).toMatchObject({ cut: { width: 8.5, height: 8.5 }, finished: { width: 7, height: 7 }, overlap: 2 });
+  });
+
+  it('clothing: 1" x 1/2" damage gives a 6" x 5 1/2" cut', () => {
+    expect(patchFor('clothing', 1, 0.5)).toMatchObject({ cut: { width: 6, height: 5.5 }, finished: { width: 5, height: 4.5 }, overlap: 2 });
+  });
+
+  it('cites each fabric and marks the Army overlap as worked out', () => {
+    expect(PATCH_RULES.nylon.cites).toEqual([{ source: 'faa', page: '7-18' }]);
+    expect(PATCH_RULES.canvas.cites.map((c) => c.page)).toEqual(['9-2', '9-3']);
+    expect(PATCH_RULES.clothing.cites).toEqual([{ source: 'tm-4-42-21', page: '4-5' }]);
+    const table = TOPIC_BY_ID.get('patching')!.tables![0];
+    expect(table.rows[0]).toEqual(['Nylon ripstop', '2 1/2"', '1/2"', '2"', 'Not stated']);
+    expect(table.rows[1]).toEqual(['Canvas', '2 3/4"', '3/4"', '2" (worked out: cut minus turn under)', '1/8"']);
+    expect(table.rows[2]).toEqual(['Clothing', '2 1/2"', '1/2"', '2" (worked out: cut minus turn under)', '1/16"']);
+    expect(TOPIC_BY_ID.get('patching')!.gaps!.join(' ')).toMatch(/Coated and laminated fabrics are not covered/);
+  });
+
+  it('writes inches the way the manuals do', () => {
+    expect([2.5, 0.75, 2, 0.0625, 1.5].map(inchFraction)).toEqual(['2 1/2"', '3/4"', '2"', '1/16"', '1 1/2"']);
   });
 });

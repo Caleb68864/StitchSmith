@@ -108,6 +108,34 @@ describe('buckle tab calculator', () => {
   });
 });
 
+describe('patch calculator', () => {
+  const open = () => { window.history.replaceState(null, '', '#/reference?topic=patching'); render(<ReferencePage />); };
+  const status = () => screen.getByRole('status').textContent ?? '';
+  const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it('starts on nylon with the handbook answer', () => {
+    open();
+    expect((screen.getByLabelText('Fabric') as HTMLSelectElement).value).toBe('nylon');
+    expect(status()).toContain('Cut a 7" square for a 6" finished patch.');
+    expect(screen.getByTestId('patch-source').textContent).toBe('Nylon ripstop figures: p. 7-18.');
+  });
+
+  it('changes the answer with the fabric and says when a figure is the Army\'s', () => {
+    open();
+    set('Fabric', 'canvas');
+    set('Damage width (in)', '3');
+    set('Damage height (in)', '3');
+    expect(status()).toContain('Cut an 8.5" square for a 7" finished patch. Turn 3/4" under on every edge and stitch 1/8" from the fold.');
+    expect(screen.getByTestId('patch-source').textContent).toMatch(/Army TM 4-42\.21, p\. 9-2, 9-3\..*cotton duck/);
+    set('Fabric', 'clothing');
+    set('Damage width (in)', '1');
+    set('Damage height (in)', '0.5');
+    expect(status()).toContain('Cut 6" x 5.5" for a 5" x 4.5" finished patch.');
+    set('Damage height (in)', '-1');
+    expect(status()).toMatch(/0 or more/);
+  });
+});
+
 describe('ConstructionSteps links', () => {
   const s = (id: string, body: string) => ({ id, title: id, body, dependsOn: [], refsPieces: [] });
   it('links a topic once and shows the stitch guide', () => {

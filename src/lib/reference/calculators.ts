@@ -1,9 +1,50 @@
 /** Small length calculators from the reference. Unit-free except where a constant is in inches. */
+import type { Cite } from './types.js';
 
 /** Cut size of a turned-edge patch, inches: damage + margin each side + allowance each side (p. 7-18). */
 export function patchSize(damageIn: number, marginIn = 2, allowanceIn = 0.5): { finished: number; cut: number } {
   const finished = damageIn + 2 * marginIn;
   return { finished, cut: finished + 2 * allowanceIn };
+}
+
+export type PatchFabric = 'nylon' | 'canvas' | 'clothing';
+
+export interface PatchRule {
+  fabric: PatchFabric;
+  label: string;
+  /** Cut this far past the damage on each side, inches. */
+  cutPastIn: number;
+  /** Turn this much under on each edge, inches. */
+  turnUnderIn: number;
+  /** Stitch row distance from the fold, as printed; null where the source does not say. */
+  stitchFromFold: string | null;
+  cites: Cite[];
+}
+
+/**
+ * Nylon: FAA p. 7-18 (2" past the damage plus a 1/2" allowance). Canvas and
+ * clothing: Army TM 4-42.21, written for cotton duck and clothing.
+ */
+export const PATCH_RULES: Record<PatchFabric, PatchRule> = {
+  nylon: { fabric: 'nylon', label: 'Nylon ripstop', cutPastIn: 2.5, turnUnderIn: 0.5, stitchFromFold: null, cites: [{ source: 'faa', page: '7-18' }] },
+  canvas: { fabric: 'canvas', label: 'Canvas', cutPastIn: 2.75, turnUnderIn: 0.75, stitchFromFold: '1/8"', cites: [{ source: 'tm-4-42-21', page: '9-2' }, { source: 'tm-4-42-21', page: '9-3' }] },
+  clothing: { fabric: 'clothing', label: 'Clothing', cutPastIn: 2.5, turnUnderIn: 0.5, stitchFromFold: '1/16"', cites: [{ source: 'tm-4-42-21', page: '4-5' }] },
+};
+
+export interface PatchCut {
+  cut: { width: number; height: number };
+  finished: { width: number; height: number };
+  /** Finished patch past the damage on each side: cut past minus turn under. */
+  overlap: number;
+}
+
+/** Turned-edge patch for damage of a given width and height, inches. */
+export function patchFor(fabric: PatchFabric, widthIn: number, heightIn: number): PatchCut {
+  const r = PATCH_RULES[fabric];
+  const side = (d: number) => ({ cut: d + 2 * r.cutPastIn, finished: d + 2 * (r.cutPastIn - r.turnUnderIn) });
+  const w = side(widthIn);
+  const h = side(heightIn);
+  return { cut: { width: w.cut, height: h.cut }, finished: { width: w.finished, height: h.finished }, overlap: r.cutPastIn - r.turnUnderIn };
 }
 
 /** Double-eyed spliced cord, inches: X in the middle, X/2 + 2 at each end (p. 7-82). */
