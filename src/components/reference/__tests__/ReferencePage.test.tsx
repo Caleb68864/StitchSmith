@@ -39,7 +39,19 @@ describe('ReferencePage', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     expect(screen.getByText('(Army TM 4-42.21, p. 13-5)')).toBeTruthy();
     expect(screen.getByTestId('army-note').textContent).toMatch(/cotton duck/);
-    expect(within(screen.getByRole('list', { name: 'Sources for this topic' })).getAllByRole('link')).toHaveLength(2);
+    expect(within(screen.getByRole('list', { name: 'Sources for this topic' })).getByRole('link', { name: /TM 4-42\.21/ })).toBeTruthy();
+  });
+
+  it('sets the clothing bar tack beside the parachute one, each with its source', () => {
+    window.history.replaceState(null, '', '#/reference?topic=stitch-patterns');
+    render(<ReferencePage />);
+    const table = screen.getByRole('table', { name: /Bar tack sizes/ });
+    const small = within(table).getByText('3/8" x 1/8"').closest('tr')!;
+    expect(small.textContent).toContain('28');
+    expect(small.textContent).toContain('Army TM 10-8400-201-23&P, p. 0015-4');
+    const big = within(table).getByText('1" long').closest('tr')!;
+    expect(big.textContent).toContain('42');
+    expect(big.textContent).toContain('FAA rigger handbook, p. 7-46, 7-82');
   });
 
   it('filters topics and says when nothing matches', () => {

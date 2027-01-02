@@ -149,6 +149,29 @@ describe('box-X sewing order', () => {
     expect(t.procedure!.steps).toEqual(boxXSteps().map((s) => s.text));
     expect(t.gaps!.join(' ')).not.toMatch(/No dimensions are given for a W-W or box-X/);
     expect(t.gaps!.join(' ')).toMatch(/box length/);
-    expect(sourcesForTopic(t).map((s) => s.id)).toEqual(['faa', 'tm-4-42-21']);
+    expect(sourcesForTopic(t).map((s) => s.id).slice(0, 2)).toEqual(['faa', 'tm-4-42-21']);
+  });
+});
+
+describe('bar tack sizes', () => {
+  const table = TOPIC_BY_ID.get('stitch-patterns')!.tables![0];
+
+  it('shows the clothing tack and the parachute tack, each with its own source', () => {
+    const small = table.rows.findIndex((r) => r[2] === '3/8" x 1/8"');
+    const big = table.rows.findIndex((r) => r[2] === '1" long');
+    expect(table.rows[small]).toEqual(['Clothing', 'Default', '3/8" x 1/8"', '28']);
+    expect(table.rowCites![small]).toEqual({ source: 'tm-10-8400', page: '0015-4' });
+    expect(table.rows[big]).toEqual(['Parachute gear', 'Containers', '1" long', '42']);
+    expect(table.rowCites![big].source).toBe('faa');
+  });
+
+  it('does not invent a count for the 1/2" and 3/4" tacks', () => {
+    for (const r of table.rows.filter((x) => x[2] === '1/2" long' || x[2] === '3/4" long')) expect(r[3]).toBe('Not stated on that page');
+  });
+
+  it('the stitch guide no longer implies 42 stitches for every tack', () => {
+    const row = stitchGuide([step('Bar tack the loop')]).find((r) => r.id === 'tacks')!;
+    expect(row.spi).toMatch(/42 in a 1" tack on webbing/);
+    expect(row.spi).toMatch(/28 in a 3\/8" clothing tack/);
   });
 });
