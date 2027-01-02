@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { PATCH_RULES, inchFraction, patchFor, BUCKLE_TAB_FOLDS, buckleTabCut, BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
+import { TENSION_CASES, threadPaths, PATCH_RULES, inchFraction, patchFor, BUCKLE_TAB_FOLDS, buckleTabCut, BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import { DEFAULT_PROJECTS } from './projects.js';
 
@@ -244,5 +244,64 @@ describe('patch by fabric', () => {
 
   it('writes inches the way the manuals do', () => {
     expect([2.5, 0.75, 2, 0.0625, 1.5].map(inchFraction)).toEqual(['2 1/2"', '3/4"', '2"', '1/16"', '1 1/2"']);
+  });
+});
+
+describe('thread tension', () => {
+  const section = { top: 40, bottom: 80, left: 0, right: 100, holes: [20, 50, 80] };
+  const byId = Object.fromEntries(TENSION_CASES.map((c) => [c.id, c]));
+
+  it('has the three cases of the Navy table', () => {
+    expect(TENSION_CASES.map((c) => [c.see, c.cause, c.fix])).toEqual([
+      ['Threads lock in the middle of the fabric', 'Balanced', 'Leave it'],
+      ['Needle thread lies straight along the top, with small loops showing there', 'Needle tension too tight, or bobbin too loose', 'Loosen needle tension first'],
+      ['Bobbin thread lies straight along the underside', 'Bobbin tension too tight, or needle too loose', 'Tighten needle tension first'],
+    ]);
+    const t = TOPIC_BY_ID.get('thread-tension')!;
+    expect(t.tables![0].rows).toEqual(TENSION_CASES.map((c) => [c.see, c.cause, c.fix]));
+    expect(t.tables![0]).toMatchObject({ source: 'navy-pr-3-2', page: '174' });
+  });
+
+  it('balanced: the threads pass through each other inside the fabric', () => {
+    const t = threadPaths(byId.balanced.lock, section);
+    expect(t.needleReach).toBeGreaterThan(t.bobbinReach);
+    for (const y of [t.needleReach, t.bobbinReach]) { expect(y).toBeGreaterThan(section.top); expect(y).toBeLessThan(section.bottom); }
+    expect((t.needleReach + t.bobbinReach) / 2).toBe(60);
+  });
+
+  it('needle too tight: needle thread straight on top, bobbin loops showing above it', () => {
+    const t = threadPaths(byId['needle-tight'].lock, section);
+    expect(t.needleReach).toBe(t.needleRun);
+    expect(t.needle).toBe('M 0 37 L 100 37');
+    expect(t.bobbinReach).toBeLessThan(t.needleRun);
+    expect(t.bobbinReach).toBeLessThan(section.top);
+  });
+
+  it('bobbin too tight: bobbin thread straight underneath, needle loops pulled below it', () => {
+    const t = threadPaths(byId['bobbin-tight'].lock, section);
+    expect(t.bobbinReach).toBe(t.bobbinRun);
+    expect(t.bobbin).toBe('M 0 83 L 100 83');
+    expect(t.needleReach).toBeGreaterThan(t.bobbinRun);
+    expect(t.needleReach).toBeGreaterThan(section.bottom);
+  });
+
+  it('is found by the words people search for, and links both ways with the trouble chart', () => {
+    for (const q of ['loops', 'tension', 'bird nest']) expect(searchTopics(q).map((x) => x.id), q).toContain('thread-tension');
+    expect(TOPIC_BY_ID.get('thread-tension')!.related).toContain('troubleshooting');
+    expect(TOPIC_BY_ID.get('troubleshooting')!.related).toContain('thread-tension');
+    const t = TOPIC_BY_ID.get('thread-tension')!;
+    // "bird nest" is a search word of ours, never shown as the manual's term.
+    const shown = [t.title, t.summary, ...t.points.map((p) => p.text), ...(t.gaps ?? []), ...t.tables!.flatMap((x) => x.rows.flat())].join(' ');
+    expect(shown).not.toMatch(/bird/i);
+    expect(t.gaps!.join(' ')).toMatch(/tension as a number/);
+  });
+
+  it('thread and needles shows both the Navy pairing and the FAA minimum', () => {
+    const t = TOPIC_BY_ID.get('thread-needle')!;
+    const navy = t.points.find((p) => p.source === 'navy-pr-3-2')!;
+    expect(navy.page).toBe('172');
+    expect(navy.text).toMatch(/size 21 or 22/);
+    expect(navy.text).toMatch(/at least size 18/);
+    expect(t.points.some((p) => !p.source && /at least a size 18/.test(p.text))).toBe(true);
   });
 });

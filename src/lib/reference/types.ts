@@ -1,7 +1,7 @@
 /** In-app sewing reference: plain data, so pages, step links and tests share one copy. */
 
 export type TopicId =
-  | 'stitch-length' | 'stitch-patterns' | 'strap-ends' | 'webbing' | 'thread-needle' | 'troubleshooting'
+  | 'stitch-length' | 'stitch-patterns' | 'strap-ends' | 'webbing' | 'thread-needle' | 'troubleshooting' | 'thread-tension'
   | 'buckle-tabs' | 'machines' | 'seams-binding' | 'velcro' | 'grommets-stiffeners' | 'shrinkage' | 'patching' | 'cord-loops' | 'care';
 
 /**

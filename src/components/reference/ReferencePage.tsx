@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ARMY_NOTE, SAFETY_NOTE, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, searchTopics, sourcesForTopic, topicFromHash, topicHref, type RefPoint, type RefTopic, type TopicId } from '../../lib/reference/index.js';
 import { Calculator } from './Calculators.js';
 import { BoxXDiagram } from './BoxXDiagram.js';
+import { ThreadTensionDiagrams } from './ThreadTensionDiagrams.js';
 
 const currentTopic = (): TopicId | null => topicFromHash(window.location.hash);
 
@@ -22,6 +23,7 @@ function Topic({ topic }: { topic: RefTopic }) {
         {army && <p data-testid="army-note" className="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">{ARMY_NOTE}</p>}
       </header>
       {topic.calculator && <Calculator key={topic.id} id={topic.calculator} />}
+      {topic.diagram === 'thread-tension' && <ThreadTensionDiagrams />}
       {topic.diagram === 'box-x' && <BoxXDiagram describedBy="procedure-steps" />}
       {topic.procedure && (
         <section aria-labelledby="procedure-title" className="space-y-2">

@@ -1,6 +1,7 @@
 import { BOX_X_PROCEDURE } from './boxX.js';
 import { BUCKLE_TAB_FOLDS, PATCH_RULES } from './calculators.js';
 import { SOURCES } from './sources.js';
+import { TENSION_CASES, TENSION_PAGE } from './tension.js';
 import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
@@ -187,7 +188,9 @@ export const TOPICS: RefTopic[] = [
       stated('2-25', 'The lighter the fabric, the smaller the thread and the needle, so the needle does not damage the weave.'),
       stated('2-25', 'Bigger needles make bigger holes. A blunt or damaged point does more harm to webbing and weakens it, so change the needle before a webbing job.'),
       stated('6-21', 'Round points are for cloth: they part the fibers. Diamond points cut, and are for leather.'),
+      stated('172', 'The Navy manual pairs size E nylon thread with a size 21 or 22 needle (its Table 11-1). The FAA handbook says only that the machine must take at least size 18. Both are shown here; neither is a rule for your machine.', 'navy-pr-3-2'),
     ],
+    related: ['thread-tension'],
     tables: [{
       caption: 'Nylon thread (V-T-295)',
       columns: ['Size', 'Strength, single thread', 'Common use'],
@@ -241,7 +244,32 @@ export const TOPICS: RefTopic[] = [
       ],
       page: '6-23',
     }],
+    related: ['thread-tension'],
     tags: ['skipped stitches', 'puckering', 'thread breaks', 'needle breaks', 'bobbin', 'jam', 'timing'],
+  },
+  {
+    id: 'thread-tension',
+    title: 'Thread tension, by picture',
+    summary: 'Look at where the two threads lock. In the middle of the fabric is right. If one thread lies straight along a face, adjust the needle tension first.',
+    points: [
+      stated(TENSION_PAGE, 'The Navy manual describes these three seams for a Singer 31-15 lockstitch machine.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'Set the needle tension only with the presser foot down.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'On that machine, turning the needle tension clockwise tightens it. Check your own machine\'s manual.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'Once the bobbin tension is set for a thread it seldom needs changing, so adjust the needle tension first.', 'navy-pr-3-2'),
+      stated('7-15', 'Set the tension on a scrap of similar material and thickness before sewing the real piece.'),
+    ],
+    diagram: 'thread-tension',
+    tables: [{
+      caption: 'What the seam shows',
+      columns: ['What you see', 'Cause', 'Fix'],
+      rows: TENSION_CASES.map((c) => [c.see, c.cause, c.fix]),
+      source: 'navy-pr-3-2',
+      page: TENSION_PAGE,
+    }],
+    related: ['troubleshooting', 'thread-needle'],
+    gaps: ['No manual here gives thread tension as a number. Sew a scrap of the same layers and look at it.'],
+    // Search words only: the manual does not use every one of these terms.
+    tags: ['tension', 'loops', 'looping', 'loose', 'bird nest', 'birdnest', 'nest', 'bobbin', 'needle thread', 'balanced', 'lockstitch'],
   },
   {
     id: 'machines',

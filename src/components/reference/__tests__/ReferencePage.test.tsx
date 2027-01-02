@@ -108,6 +108,40 @@ describe('buckle tab calculator', () => {
   });
 });
 
+describe('thread tension pictures', () => {
+  it('shows three labelled drawings, each with a text equivalent', () => {
+    window.history.replaceState(null, '', '#/reference?topic=thread-tension');
+    render(<ReferencePage />);
+    for (const [id, see, fix] of [
+      ['balanced', 'Threads lock in the middle of the fabric', 'Leave it'],
+      ['needle-tight', 'Needle thread lies straight along the top', 'Loosen needle tension first'],
+      ['bobbin-tight', 'Bobbin thread lies straight along the underside', 'Tighten needle tension first'],
+    ]) {
+      const fig = screen.getByTestId(`tension-${id}`);
+      const img = within(fig).getByRole('img');
+      expect(img.getAttribute('aria-label')).toContain(see);
+      expect(img.getAttribute('aria-label')).toContain(fix);
+      expect(within(fig).getByText(new RegExp(see))).toBeTruthy();
+      expect(within(fig).getByText(new RegExp(fix))).toBeTruthy();
+      // Told apart without colour: a dash on the bobbin thread and a word on each.
+      expect(fig.querySelector('[data-thread="bobbin"]')!.getAttribute('stroke-dasharray')).toBeTruthy();
+      expect(fig.querySelector('[data-thread="needle"]')!.getAttribute('stroke-dasharray')).toBeNull();
+      expect(img.textContent).toContain('needle');
+      expect(img.textContent).toContain('bobbin');
+    }
+    expect(screen.getByText('Needle thread (solid line)')).toBeTruthy();
+    expect(screen.getByText('Bobbin thread (dashed line)')).toBeTruthy();
+    expect(screen.queryByText(/bird/i)).toBeNull();
+    expect(within(screen.getByRole('article')).getByRole('link', { name: 'Fix a bad stitch' })).toBeTruthy();
+  });
+
+  it('is found by searching for loops or bird nest', () => {
+    render(<ReferencePage />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bird nest' } });
+    expect(screen.getByRole('link', { name: 'Thread tension, by picture' })).toBeTruthy();
+  });
+});
+
 describe('patch calculator', () => {
   const open = () => { window.history.replaceState(null, '', '#/reference?topic=patching'); render(<ReferencePage />); };
   const status = () => screen.getByRole('status').textContent ?? '';
