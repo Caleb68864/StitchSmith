@@ -237,8 +237,8 @@ describe('patch by fabric', () => {
     expect(PATCH_RULES.clothing.cites).toEqual([{ source: 'tm-4-42-21', page: '4-5' }]);
     const table = TOPIC_BY_ID.get('patching')!.tables![0];
     expect(table.rows[0]).toEqual(['Nylon ripstop', '2 1/2"', '1/2"', '2"', 'Not stated']);
-    expect(table.rows[1]).toEqual(['Canvas', '2 3/4"', '3/4"', '2" (worked out: cut minus turn under)', '1/8"']);
-    expect(table.rows[2]).toEqual(['Clothing', '2 1/2"', '1/2"', '2" (worked out: cut minus turn under)', '1/16"']);
+    expect(table.rows[1]).toEqual(['Canvas', '2 3/4"', '3/4"', '2" (worked out)', '1/8"']);
+    expect(table.rows[2]).toEqual(['Clothing', '2 1/2"', '1/2"', '2" (worked out)', '1/16"']);
     expect(TOPIC_BY_ID.get('patching')!.gaps!.join(' ')).toMatch(/Coated and laminated fabrics are not covered/);
   });
 

@@ -94,6 +94,7 @@ export function ReferencePage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Sewing reference</h1>
         <p className="text-sm text-muted-foreground">Stitches, straps, webbing and repairs for gear making, with the page each fact came from.</p>
+        <p className="text-sm">New to sewing? Start with the <a className="underline" href="#/learn">practice pieces</a>.</p>
       </div>
       <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] items-start">
         <div className="space-y-3">

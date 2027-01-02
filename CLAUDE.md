@@ -227,15 +227,34 @@ numbers. Rules already encoded, with the note that justifies each:
 ## Sewing reference
 
 - `#/reference`, `src/lib/reference/` (data, search, step matching, calculators)
-  and `src/components/reference/`. Source: FAA-H-8083-17A Change 1, public domain;
-  vault notes `reference/rigger-*.md`.
-- Every `stated` or `derived` point and every table cites a printed page; a test
-  enforces it. Our own build numbers are `shop`. Put what the source does not say
-  in `gaps`; never fill it in.
-- No strength calculator: the source gives no joint efficiency, and its ratings
+  and `src/components/reference/`. Vault notes `reference/rigger-*.md`.
+- Sources live in `SOURCES` (`sources.ts`), keyed by id: `faa` (FAA-H-8083-17A
+  Change 1, the default when a point names none), `tm-4-42-21`, `tm-10-8400`,
+  `navy-pr-3-2`, `army-fabric-course`, `tm-10-269`. All public domain. Each has
+  its own page style (`13-4`, `0015-4`, `174`, `PDF 799`); `isValidPage` holds
+  every citation to it.
+- Every `stated` or `derived` point and every table cites a source and a
+  printed page; a test enforces it. A table that mixes sources uses `rowCites`.
+  Our own build numbers are `shop`. Put what a source does not say in `gaps`;
+  never fill it in.
+- Army figures are for cotton duck, cotton webbing and clothing. A source with
+  `army: true` makes the topic show `ARMY_NOTE`; never present one as a nylon
+  pack figure.
+- No strength calculator: the sources give no joint efficiency, and ratings
   belong to certified materials.
+- Diagrams are our own inline SVG, drawn from the same data as the text: the
+  box-X from `BOX_X_SEQUENCE` (`boxX.ts`), the tension pictures from
+  `TENSION_CASES` (`tension.ts`). Change the data, not the drawing.
+- A buckle tab (chape) is a separate part from a strap end. Its cut lengths
+  (`buckleTabCut`) are reference only; `strap-engine/ends.ts` keeps 1.25" per
+  hardware fold.
 - `ConstructionSteps` links topics by matching step text and shows the stitch
   guide. The guide is nylon-gear advice, so it stays empty for plain garments.
+- Learn to sew (`#/learn`, `src/lib/learn/`, `src/components/learn/`): ten
+  practice pieces from `army-fabric-course`, cited by PDF page. Not in
+  `PATTERNS`. Who each step suits, the safety line and the next projects are
+  ours and say so. Ticks live in `localStorage` (`stitchsmith.learn.ticks`),
+  guarded. Print is one step per page (`.learn-step` in `index.css`).
 
 ## Calculators (not generators)
 

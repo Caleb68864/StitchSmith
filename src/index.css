@@ -58,3 +58,11 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Printing: the page shell scrolls on screen, which would clip a print to one
+   sheet. The learn-to-sew path prints one practice piece per sheet. */
+@media print {
+  main { overflow: visible !important; }
+  .learn-step { break-inside: avoid; }
+  .learn-step + .learn-step { break-before: page; }
+}

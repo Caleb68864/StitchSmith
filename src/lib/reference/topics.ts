@@ -354,6 +354,7 @@ export const TOPICS: RefTopic[] = [
       stated('7-18', 'Work around the patch so the bulk of the fabric stays out from under the machine arm, and oversew 4 to 6" past the start.'),
       stated('7-16', 'Tape for a hole: 2" square. Tape for a tear: about 2" longer than the tear. Use one piece on each side for a tear, and round the corners to about 1/8".'),
       stated('7-17', 'To make a tape patch permanent, sew about 1/8" in from its edge.'),
+      derived('9-2', 'For canvas and clothing, the overlap left is the cut past the damage minus the turn under: 2".', 'tm-4-42-21'),
       stated('14', 'Canvas patch on a tent slope: shape the top edge to a point so it sheds water. The 1948 Army manual gives 22 1/2 degrees for the angle.', 'tm-10-269'),
     ],
     tables: [{
@@ -364,7 +365,7 @@ export const TOPICS: RefTopic[] = [
         inchFraction(r.cutPastIn),
         inchFraction(r.turnUnderIn),
         // The FAA prints the 2" itself; for the Army rows it is cut minus turn under.
-        `${inchFraction(r.cutPastIn - r.turnUnderIn)}${SOURCES[r.cites[0].source].army ? ' (worked out: cut minus turn under)' : ''}`,
+        `${inchFraction(r.cutPastIn - r.turnUnderIn)}${SOURCES[r.cites[0].source].army ? ' (worked out)' : ''}`,
         r.stitchFromFold ?? 'Not stated',
       ]),
       rowCites: PATCH_ROWS.map((r) => ({ source: r.cites[0].source, page: r.cites.map((c) => c.page).join(', ') })),
