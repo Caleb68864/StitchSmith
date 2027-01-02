@@ -1,15 +1,14 @@
-import type { RefPoint, RefTopic, TopicId } from './types.js';
-
-export const SOURCE = {
-  title: 'Parachute Rigger Handbook, FAA-H-8083-17A (Change 1, December 2015)',
-  url: 'https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/prh_change1.pdf',
-};
+import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
-  'These figures describe certificated parachute materials and repairs. They are good shop practice to learn from, not a strength rating for anything you sew. Do not use them to build gear for climbing, fall protection, lifting or jumping.';
+  'These figures come from manuals for certificated parachute materials and for military canvas, webbing and clothing repair. They are good shop practice to learn from, not a strength rating for anything you sew. Do not use them to build gear for climbing, fall protection, lifting or jumping.';
 
-const stated = (page: string, text: string): RefPoint => ({ basis: 'stated', page, text });
-const derived = (page: string, text: string): RefPoint => ({ basis: 'derived', page, text });
+/** Shown on any topic or calculator that uses an Army figure. */
+export const ARMY_NOTE =
+  'The Army figures here were written for cotton duck, cotton webbing and clothing. They are not nylon pack figures.';
+
+const stated = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'stated', page, text, ...(source ? { source } : {}) });
+const derived = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'derived', page, text, ...(source ? { source } : {}) });
 const shop = (text: string): RefPoint => ({ basis: 'shop', text });
 
 export const TOPICS: RefTopic[] = [
@@ -316,7 +315,7 @@ export function searchTopics(query: string): RefTopic[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return TOPICS;
   return TOPICS.filter((t) => {
-    const hay = [t.title, t.summary, ...t.tags, ...t.points.map((p) => p.text), ...(t.gaps ?? []), ...(t.tables ?? []).flatMap((x) => [x.caption, ...x.rows.flat()])].join(' ').toLowerCase();
+    const hay = [t.title, t.summary, ...t.tags, ...t.points.map((p) => p.text), ...(t.gaps ?? []), ...(t.procedure ? [t.procedure.title, ...t.procedure.steps] : []), ...(t.tables ?? []).flatMap((x) => [x.caption, ...x.rows.flat()])].join(' ').toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }

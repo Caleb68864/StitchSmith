@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { ReferencePage } from '../ReferencePage.js';
 import { ConstructionSteps } from '../../shared/ConstructionSteps.js';
 
@@ -16,6 +16,17 @@ describe('ReferencePage', () => {
     });
     expect(screen.getByRole('heading', { level: 2, name: 'Webbing and tape types' })).toBeTruthy();
     expect(screen.getByText('6,000 lb')).toBeTruthy();
+  });
+
+  it('keeps FAA citations as they were and lists the topic\'s sources in the footer', () => {
+    window.history.replaceState(null, '', '#/reference?topic=velcro');
+    render(<ReferencePage />);
+    expect(screen.getAllByText('(p. 7-44)').length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('army-note')).toBeNull();
+    const sources = within(screen.getByRole('list', { name: 'Sources for this topic' }));
+    expect(sources.getAllByRole('link')).toHaveLength(1);
+    expect(sources.getByRole('link', { name: /Parachute Rigger Handbook/ }).getAttribute('href')).toMatch(/faa\.gov/);
+    expect(screen.getByText(/military canvas, webbing and clothing repair/)).toBeTruthy();
   });
 
   it('filters topics and says when nothing matches', () => {
