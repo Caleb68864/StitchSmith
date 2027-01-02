@@ -10,6 +10,8 @@ const text = (s: Step) => `${s.title} ${s.body}`;
 const MATCHERS: { topic: TopicId; re: RegExp }[] = [
   { topic: 'stitch-patterns', re: /\bbox[- ](x|stitch)|\bbar[- ]?tack/i },
   { topic: 'strap-ends', re: /\b(ladderlock|tri-?glide)\b|\bfold\b[^.]{0,60}\bback\b[^.]{0,40}\b(buckle|hardware|ladderlock|tri-?glide|side[- ]release)/i },
+  // A chape, or a tab named for its buckle or ring. A bare "tab" is too common to link.
+  { topic: 'buckle-tabs', re: /\bchapes?\b|\b(buckle|d-?ring)\s+tabs?\b/i },
   { topic: 'velcro', re: /\bvelcro\b|\bhook[- ]and[- ]loop\b|\bloop field\b/i },
   { topic: 'grommets-stiffeners', re: /\bgrommet|\bstiffener/i },
   { topic: 'seams-binding', re: /\bbind(ing)?\b|\bbound\b|\bedge[- ]tap|\bflat[- ]felled\b|\bfrench seam/i },
@@ -29,7 +31,7 @@ export interface StitchGuideRow {
 }
 
 const ROWS: { when: TopicId; row: StitchGuideRow }[] = [
-  { when: 'stitch-patterns', row: { id: 'tacks', join: 'Box-X and bar tacks', stitch: 'Straight box-X; bar tack or tight zigzag', spi: '42 for a 1" bar tack', note: 'Mark it first. Fresh needle for webbing.', topic: 'stitch-patterns' } },
+  { when: 'stitch-patterns', row: { id: 'tacks', join: 'Box-X and bar tacks', stitch: 'Straight box-X; bar tack or tight zigzag', spi: '42 in a 1" tack on webbing; 28 in a 3/8" clothing tack on pockets and light loops', note: 'Mark it first. Fresh needle for webbing.', topic: 'stitch-patterns' } },
   { when: 'seams-binding', row: { id: 'binding', join: 'Edge binding', stitch: 'Double needle with a folder, or two single passes', spi: '5 to 11', note: 'Sew the rows in the order the step gives.', topic: 'seams-binding' } },
   { when: 'velcro', row: { id: 'velcro', join: 'Velcro', stitch: 'Straight, 1/8" from the edge', spi: '7 to 11', note: 'Center row at 1" wide and up.', topic: 'velcro' } },
 ];

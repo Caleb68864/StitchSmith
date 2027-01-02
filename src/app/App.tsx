@@ -110,6 +110,9 @@ const TeepeePage = lazy(() =>
 const ReferencePage = lazy(() =>
   import('../components/reference/ReferencePage.js').then(m => ({ default: m.ReferencePage }))
 );
+const LearnPage = lazy(() =>
+  import('../components/learn/LearnPage.js').then(m => ({ default: m.LearnPage }))
+);
 
 // Tab title per view so users with multiple tabs can tell them apart.
 /** Header chrome subtitle for the generator pages that share the plain header. */
@@ -142,6 +145,7 @@ const VIEW_TITLES: Record<View, string> = {
   kit: 'StitchSmith — Kit builder',
   teepee: 'StitchSmith — Teepee calculator',
   reference: 'StitchSmith — Sewing reference',
+  learn: 'StitchSmith — Learn to sew',
   'tool-roll': 'StitchSmith — Tool Roll',
   'tri-zip': 'StitchSmith — Tri-Zip Backpack',
   'roll-top': 'StitchSmith — Roll-Top Stuff Sack',
@@ -166,7 +170,7 @@ const VIEW_TITLES: Record<View, string> = {
   'wind-shirt': 'StitchSmith — Wind Shirt',
 };
 
-type View = 'landing' | 'kit' | 'teepee' | 'reference' | PatternEntry['route'];
+type View = 'landing' | 'kit' | 'teepee' | 'reference' | 'learn' | PatternEntry['route'];
 
 /**
  * The open generator lives in the URL hash (#/mag-pouch), so refreshing keeps
@@ -180,6 +184,7 @@ function routeFromHash(hash: string): View {
   if (slug === 'kit') return 'kit';
   if (slug === 'teepee') return 'teepee';
   if (slug === 'reference') return 'reference';
+  if (slug === 'learn') return 'learn';
   return PATTERNS.some((p) => p.route === slug) ? (slug as View) : 'landing';
 }
 
@@ -243,16 +248,17 @@ export function App() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       {view === 'landing' ? (
-        <header className="border-b bg-background px-4 py-3">
+        <header className="border-b bg-background px-4 py-3 print:hidden">
           <span className="text-lg font-semibold tracking-tight">StitchSmith</span>
           <nav aria-label="Tools" className="float-right flex gap-4 text-sm">
             <a href="#/kit">Kit builder</a>
             <a href="#/teepee">Teepee calculator</a>
             <a href="#/reference">Sewing reference</a>
+            <a href="#/learn">Learn to sew</a>
           </nav>
         </header>
-      ) : view === 'kit' || view === 'teepee' || view === 'reference' ? (
-        <header className="border-b bg-background px-4 py-2.5 flex items-center gap-3">
+      ) : view === 'kit' || view === 'teepee' || view === 'reference' || view === 'learn' ? (
+        <header className="border-b bg-background px-4 py-2.5 flex items-center gap-3 print:hidden">
           <button
             className="text-lg font-semibold tracking-tight hover:opacity-75 transition-opacity shrink-0"
             onClick={() => setView('landing')}
@@ -260,7 +266,7 @@ export function App() {
           >
             StitchSmith
           </button>
-          <span className="text-xs text-muted-foreground">{view === 'kit' ? 'Kit builder' : view === 'teepee' ? 'Teepee calculator' : 'Sewing reference'}</span>
+          <span className="text-xs text-muted-foreground">{view === 'kit' ? 'Kit builder' : view === 'teepee' ? 'Teepee calculator' : view === 'learn' ? 'Learn to sew' : 'Sewing reference'}</span>
         </header>
       ) : view === 'tool-roll' ? (
         <AppHeader
@@ -312,6 +318,7 @@ export function App() {
         {view === 'kit' && <KitPage />}
         {view === 'teepee' && <TeepeePage />}
         {view === 'reference' && <ReferencePage />}
+        {view === 'learn' && <LearnPage />}
         {view === 'tool-roll' && (
           <ToolRollPage
             project={toolRollState.project}

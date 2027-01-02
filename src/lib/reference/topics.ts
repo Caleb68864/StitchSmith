@@ -1,15 +1,31 @@
-import type { RefPoint, RefTopic, TopicId } from './types.js';
-
-export const SOURCE = {
-  title: 'Parachute Rigger Handbook, FAA-H-8083-17A (Change 1, December 2015)',
-  url: 'https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/prh_change1.pdf',
-};
+import { BOX_X_PROCEDURE } from './boxX.js';
+import { BUCKLE_TAB_FOLDS, PATCH_RULES } from './calculators.js';
+import { SOURCES } from './sources.js';
+import { TENSION_CASES, TENSION_PAGE } from './tension.js';
+import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
-  'These figures describe certificated parachute materials and repairs. They are good shop practice to learn from, not a strength rating for anything you sew. Do not use them to build gear for climbing, fall protection, lifting or jumping.';
+  'These figures come from manuals for certificated parachute materials and for military canvas, webbing and clothing repair. They are good shop practice to learn from, not a strength rating for anything you sew. Do not use them to build gear for climbing, fall protection, lifting or jumping.';
 
-const stated = (page: string, text: string): RefPoint => ({ basis: 'stated', page, text });
-const derived = (page: string, text: string): RefPoint => ({ basis: 'derived', page, text });
+/** Shown on any topic or calculator that uses an Army figure. */
+export const ARMY_NOTE =
+  'The Army figures here were written for cotton duck, cotton webbing and clothing. They are not nylon pack figures.';
+
+/** 2.5 prints as 2 1/2", the way the manuals write it. */
+export function inchFraction(n: number): string {
+  const whole = Math.floor(n);
+  const sixteenths = Math.round((n - whole) * 16);
+  if (sixteenths === 0) return `${whole}"`;
+  if (sixteenths === 16) return `${whole + 1}"`;
+  const g = [8, 4, 2, 1].find((d) => sixteenths % d === 0)!;
+  const frac = `${sixteenths / g}/${16 / g}`;
+  return whole === 0 ? `${frac}"` : `${whole} ${frac}"`;
+}
+
+const PATCH_ROWS = Object.values(PATCH_RULES);
+
+const stated = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'stated', page, text, ...(source ? { source } : {}) });
+const derived = (page: string, text: string, source?: SourceId): RefPoint => ({ basis: 'derived', page, text, ...(source ? { source } : {}) });
 const shop = (text: string): RefPoint => ({ basis: 'shop', text });
 
 export const TOPICS: RefTopic[] = [
@@ -51,12 +67,38 @@ export const TOPICS: RefTopic[] = [
       stated('6-15', 'No bar tacker: a zigzag machine with the stitch regulator turned down makes an acceptable bar tack.'),
       stated('2-25', 'How many times webbing is re-sewn affects the joint. Get it right the first time rather than unpicking and sewing through the same place.'),
       stated('2-10, 2-11', 'A strap that runs continuously through a junction is stronger than one pieced in steps, and it still wraps the load if the stitching fails.'),
+      stated('13-4', 'The Army manual sews a box-X as one continuous line of stitching, in the order shown above.', 'tm-4-42-21'),
+      derived('13-4', 'Following that order, the two short sides are sewn twice.', 'tm-4-42-21'),
+      stated('13-5', 'For a tab that gets pulled hard, the Army manual adds a second piece of webbing across it, sewn the same way.', 'tm-4-42-21'),
+      stated('0038-4', 'On clothing, a belt loop tack sits 1/8" in from the edge.', 'tm-10-8400'),
     ],
+    tables: [{
+      caption: 'Bar tack sizes: clothing and parachute gear',
+      columns: ['For', 'Where', 'Size', 'Stitches'],
+      rows: [
+        ['Clothing', 'Default', '3/8" x 1/8"', '28'],
+        ['Clothing', 'Belt loops, pocket ends, flap ends (cold-weather trousers)', '1/2" long', 'Not stated on that page'],
+        ['Clothing', 'Suspender loops, zipper pulls', '3/4" long', 'Not stated on that page'],
+        ['Parachute gear', 'Containers', '1" long', '42'],
+      ],
+      rowCites: [
+        { source: 'tm-10-8400', page: '0015-4' },
+        { source: 'tm-10-8400', page: '0022-3' },
+        { source: 'tm-10-8400', page: '0022-3' },
+        { source: 'faa', page: '7-46, 7-82' },
+      ],
+    }],
+    diagram: 'box-x',
+    procedure: BOX_X_PROCEDURE,
+    related: ['buckle-tabs'],
     gaps: [
-      'No dimensions are given for a W-W or box-X, and no figure for how much stronger the W-W is.',
+      'The Army manual gives the sewing order for a box-X, but no source here gives the box length.',
+      'No source lays out a W-W pattern, and none says how much stronger it is than a box-X.',
       'No joint strength percentages are given, so StitchSmith does not calculate one.',
+      'The clothing manual prints a tolerance for its 3/8" tack on p. 0015-4, but the print is garbled, so it is left out.',
+      'No stitch count is given for the 1/2" and 3/4" clothing tacks.',
     ],
-    tags: ['box-x', 'box x', 'bartack', 'bar tack', 'w-w', 'reinforce', 'webbing', 'tack'],
+    tags: ['box-x', 'box x', 'bartack', 'bar tack', 'w-w', 'reinforce', 'webbing', 'tack', 'belt loop', 'pocket'],
   },
   {
     id: 'strap-ends',
@@ -70,8 +112,34 @@ export const TOPICS: RefTopic[] = [
       stated('7-60', 'When rebuilding a main strap the handbook adds 5" for the end fold-back and at least 6" spare. Trim the scrap; you cannot add length back.'),
     ],
     calculator: 'strap-length',
+    related: ['buckle-tabs'],
     gaps: ['3.50" was sized for harness webbing and hardware. Fold one in your own webbing and try to pull it through your adjuster.'],
     tags: ['fold', 'fold back', 'tail', 'ladderlock', 'tri-glide', 'buckle', 'stop', 'cut length', 'strap'],
+  },
+  {
+    id: 'buckle-tabs',
+    title: 'Buckle tabs (chapes)',
+    summary: 'A chape is a webbing tab that holds a buckle or ring. How you fold it sets the cut length: two to four times the finished length.',
+    points: [
+      stated('13-2', 'The Army manual folds a buckle tab one of four ways. L is the finished length of the tab.', 'tm-4-42-21'),
+      stated('13-5', 'For a tab that gets pulled hard, the manual adds a second piece of webbing across it, sewn with the same box-X.', 'tm-4-42-21'),
+      shop('A buckle tab is a separate short part that is sewn down to a panel. It is not a strap end. A StitchSmith strap that folds back over a buckle or ladderlock still takes 1.25" per fold, and the strap calculator adds that for you.'),
+    ],
+    tables: [{
+      caption: 'Cut length by fold type',
+      columns: ['Fold', 'Cut length', 'What you get'],
+      rows: BUCKLE_TAB_FOLDS.map((f) => [`Type ${f.fold}`, f.cut, f.result]),
+      source: 'tm-4-42-21',
+      page: '13-2',
+    }],
+    calculator: 'buckle-tab',
+    related: ['strap-ends', 'stitch-patterns'],
+    gaps: [
+      'The manual gives no webbing width, strength or box size for these tabs.',
+      'The manual is for canvas items. Fold one tab in your own webbing before you cut a batch.',
+      'For type 3 the manual gives 1" to 2" of overlap. The calculator starts at 1 1/2", which is our midpoint, not a printed figure.',
+    ],
+    tags: ['chape', 'buckle tab', 'd-ring tab', 'ring', 'tab', 'fold', 'cut length', 'webbing', 'hardware'],
   },
   {
     id: 'webbing',
@@ -120,7 +188,9 @@ export const TOPICS: RefTopic[] = [
       stated('2-25', 'The lighter the fabric, the smaller the thread and the needle, so the needle does not damage the weave.'),
       stated('2-25', 'Bigger needles make bigger holes. A blunt or damaged point does more harm to webbing and weakens it, so change the needle before a webbing job.'),
       stated('6-21', 'Round points are for cloth: they part the fibers. Diamond points cut, and are for leather.'),
+      stated('172', 'The Navy manual pairs size E nylon thread with a size 21 or 22 needle (its Table 11-1). The FAA handbook says only that the machine must take at least size 18. Both are shown here; neither is a rule for your machine.', 'navy-pr-3-2'),
     ],
+    related: ['thread-tension'],
     tables: [{
       caption: 'Nylon thread (V-T-295)',
       columns: ['Size', 'Strength, single thread', 'Common use'],
@@ -174,7 +244,32 @@ export const TOPICS: RefTopic[] = [
       ],
       page: '6-23',
     }],
+    related: ['thread-tension'],
     tags: ['skipped stitches', 'puckering', 'thread breaks', 'needle breaks', 'bobbin', 'jam', 'timing'],
+  },
+  {
+    id: 'thread-tension',
+    title: 'Thread tension, by picture',
+    summary: 'Look at where the two threads lock. In the middle of the fabric is right. If one thread lies straight along a face, adjust the needle tension first.',
+    points: [
+      stated(TENSION_PAGE, 'The Navy manual describes these three seams for a Singer 31-15 lockstitch machine.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'Set the needle tension only with the presser foot down.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'On that machine, turning the needle tension clockwise tightens it. Check your own machine\'s manual.', 'navy-pr-3-2'),
+      stated(TENSION_PAGE, 'Once the bobbin tension is set for a thread it seldom needs changing, so adjust the needle tension first.', 'navy-pr-3-2'),
+      stated('7-15', 'Set the tension on a scrap of similar material and thickness before sewing the real piece.'),
+    ],
+    diagram: 'thread-tension',
+    tables: [{
+      caption: 'What the seam shows',
+      columns: ['What you see', 'Cause', 'Fix'],
+      rows: TENSION_CASES.map((c) => [c.see, c.cause, c.fix]),
+      source: 'navy-pr-3-2',
+      page: TENSION_PAGE,
+    }],
+    related: ['troubleshooting', 'thread-needle'],
+    gaps: ['No manual here gives thread tension as a number. Sew a scrap of the same layers and look at it.'],
+    // Search words only: the manual does not use every one of these terms.
+    tags: ['tension', 'loops', 'looping', 'loose', 'bird nest', 'birdnest', 'nest', 'bobbin', 'needle thread', 'balanced', 'lockstitch'],
   },
   {
     id: 'machines',
@@ -252,17 +347,35 @@ export const TOPICS: RefTopic[] = [
   {
     id: 'patching',
     title: 'Patch a tent, tarp or pack',
-    summary: 'A sewn patch covers the damage plus 2" on every side, with a 1/2" allowance turned under. Tape is the quick field fix.',
+    summary: 'A sewn patch covers the damage plus 2" on every side, with a 1/2" allowance turned under. Canvas takes a wider turn. Tape is the quick field fix.',
     points: [
       stated('7-18', 'Allow 2" from each edge of the damage. A 7" square makes a 6" finished patch with a 1/2" allowance.'),
       stated('7-18', 'Line up the patch\'s ripstop grid with the fabric\'s.'),
       stated('7-18', 'Work around the patch so the bulk of the fabric stays out from under the machine arm, and oversew 4 to 6" past the start.'),
       stated('7-16', 'Tape for a hole: 2" square. Tape for a tear: about 2" longer than the tear. Use one piece on each side for a tear, and round the corners to about 1/8".'),
       stated('7-17', 'To make a tape patch permanent, sew about 1/8" in from its edge.'),
+      derived('9-2', 'For canvas and clothing, the overlap left is the cut past the damage minus the turn under: 2".', 'tm-4-42-21'),
+      stated('14', 'Canvas patch on a tent slope: shape the top edge to a point so it sheds water. The 1948 Army manual gives 22 1/2 degrees for the angle.', 'tm-10-269'),
     ],
+    tables: [{
+      caption: 'Turned-edge patch by fabric',
+      columns: ['Fabric', 'Cut past damage, each side', 'Turn under', 'Overlap left', 'Stitch from fold'],
+      rows: PATCH_ROWS.map((r) => [
+        r.label,
+        inchFraction(r.cutPastIn),
+        inchFraction(r.turnUnderIn),
+        // The FAA prints the 2" itself; for the Army rows it is cut minus turn under.
+        `${inchFraction(r.cutPastIn - r.turnUnderIn)}${SOURCES[r.cites[0].source].army ? ' (worked out)' : ''}`,
+        r.stitchFromFold ?? 'Not stated',
+      ]),
+      rowCites: PATCH_ROWS.map((r) => ({ source: r.cites[0].source, page: r.cites.map((c) => c.page).join(', ') })),
+    }],
     calculator: 'patch',
-    gaps: ['These are nylon canopy methods. Coated and laminated tent fabrics may need tape or glue made for them.'],
-    tags: ['repair', 'ripstop', 'hole', 'tear', 'tape', 'tent', 'tarp'],
+    gaps: [
+      'The nylon figures are canopy methods and the canvas and clothing figures are for cotton. Coated and laminated fabrics are not covered: they may need tape or glue made for them.',
+      'The manual gives the angle for a pointed canvas patch but StitchSmith does not draw one. The calculator gives the rectangle only.',
+    ],
+    tags: ['repair', 'ripstop', 'hole', 'tear', 'tape', 'tent', 'tarp', 'canvas', 'clothing', 'duck'],
   },
   {
     id: 'cord-loops',
@@ -316,7 +429,7 @@ export function searchTopics(query: string): RefTopic[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return TOPICS;
   return TOPICS.filter((t) => {
-    const hay = [t.title, t.summary, ...t.tags, ...t.points.map((p) => p.text), ...(t.gaps ?? []), ...(t.tables ?? []).flatMap((x) => [x.caption, ...x.rows.flat()])].join(' ').toLowerCase();
+    const hay = [t.title, t.summary, ...t.tags, ...t.points.map((p) => p.text), ...(t.gaps ?? []), ...(t.procedure ? [t.procedure.title, ...t.procedure.steps] : []), ...(t.tables ?? []).flatMap((x) => [x.caption, ...x.rows.flat()])].join(' ').toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }

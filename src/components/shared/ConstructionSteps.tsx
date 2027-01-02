@@ -94,7 +94,7 @@ export function ConstructionSteps({ steps, title = 'Construction steps' }: Props
                 </li>
               ))}
             </ul>
-            <p className="text-muted-foreground">Starting points from the FAA rigger handbook for nylon gear. Your machine and a scrap test decide.</p>
+            <p className="text-muted-foreground">Starting points from the FAA rigger handbook for nylon gear. The small tack is an Army clothing figure. Your machine and a scrap test decide.</p>
           </section>
         )}
       </div>

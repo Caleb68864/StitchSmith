@@ -44,7 +44,14 @@ const TOOLS: ToolEntry[] = [
     title: 'Sewing reference',
     blurb: 'Stitch length, webbing, thread, strap ends, Velcro, patches and machine trouble, each with its source page.',
     href: '#/reference',
-    tags: ['stitch', 'bartack', 'box-x', 'webbing', 'thread', 'needle', 'velcro', 'grommet', 'repair', 'patch', 'learn'],
+    tags: ['stitch', 'bartack', 'box-x', 'webbing', 'thread', 'needle', 'velcro', 'grommet', 'repair', 'patch', 'learn', 'tension', 'chape'],
+  },
+  {
+    id: 'learn',
+    title: 'Learn to sew',
+    blurb: 'Ten practice pieces, easiest first, with a tick-off check for each. For a beginner or a parent teaching a child. Prints one step per page.',
+    href: '#/learn',
+    tags: ['beginner', 'practice', 'kids', 'child', 'seam', 'hem', 'basting', 'lessons', 'teach', 'first project'],
   },
 ];
 
