@@ -6,6 +6,7 @@ import {
   H_PAD_LENGTH_MM, H_PAD_WIDTH_MM, H_FOAM_MM, H_CROSS_STRAP_HEIGHT_MM, H_PAD_SPREAD_MM, H_DROP_LEG_MM,
   LBV_VERTICAL_WIDTH_MM, LBV_VERTICAL_STRAP_MM, LBV_TAB_FOLDOVER_MM, LBV_DROP_ADJUST_MM, LBV_PAD_LENGTH_MM, LBV_PAD_WIDTH_MM, LBV_PAD_WEBBING_END_MM,
 } from './defaults.js';
+import { DEFAULT_STOP_FOLD_MARK_MM } from '../../lib/strap-engine/index.js';
 import { sweepInputs, stripNulls, unitsOf, type GuardSpec } from '../../utils/inputGuards.js';
 
 /** Type/range guard run before the generator's own rules (hardening pass H1). */
@@ -24,6 +25,8 @@ const GUARD_SPEC: GuardSpec = {
   torso_length: { kind: 'length' },
   gusset_depth: { kind: 'length' },
   tail_length: { kind: 'length' },
+  tail_end: { kind: 'enum', allowed: ['hardware', 'stop'] },
+  stop_fold_mark: { kind: 'length', max: 5000 },
   cross_strap_height: { kind: 'length' },
   pad_spread: { kind: 'length' },
   chest_adjust_range: { kind: 'length' },
@@ -94,6 +97,8 @@ export function resolveInputs(inputs: PaddedStrapInputs): ResolvedInputs {
     torso_length,
     gusset_depth,
     tail_length,
+    tail_end: mode === 'pack_pair' ? inputs.tail_end ?? 'hardware' : 'hardware',
+    stop_fold_mark: inputs.stop_fold_mark ?? DEFAULT_STOP_FOLD_MARK_MM,
     tail_derived: mode === 'pack_pair' && !tailOverride,
     cross_strap_height,
     pad_spread,
@@ -136,6 +141,7 @@ export function validateInputs(inputs: PaddedStrapInputs): ValidationResult {
     pos('torso_length', 'Torso length');
     nonNeg('gusset_depth', 'Gusset depth');
     pos('tail_length', 'Tail length');
+    if (r.tail_end === 'stop') pos('stop_fold_mark', 'Stop fold mark');
   } else if (r.mode === 'lbv_set') {
     pos('vertical_strap_len', 'Vertical strap length');
     nonNeg('drop_adjust', 'Drop');

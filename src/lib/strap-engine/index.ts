@@ -22,6 +22,7 @@ import type {
   PaddedStrapDerived,
   StrapHardwareItem,
 } from './types.js';
+import { DEFAULT_HARDWARE_FOLD_MM, DEFAULT_STOP_FOLD_MARK_MM, STOP_FOLD_LAYERS, stopFoldTakeUp } from './ends.js';
 import { strapOutline, insetOutline, defaultBottomWidth, defaultSweep, type OutlineSpec } from './geometry.js';
 
 export type {
@@ -29,11 +30,13 @@ export type {
   PadArchitecture,
   EdgeFinish,
   StrapHardware,
+  TailEnd,
   PaddedStrapSpec,
   PaddedStrapResult,
   PaddedStrapDerived,
   StrapHardwareItem,
 } from './types.js';
+export * from './ends.js';
 export { strapOutline, insetOutline, defaultBottomWidth, defaultSweep } from './geometry.js';
 
 const IN = 25.4;
@@ -79,6 +82,43 @@ function saRecord(path: Path, sa: number): Record<EdgeId, number> {
   return r;
 }
 
+/** Short marks on both edges of a webbing run: a fold-to line for the sewer, not a hinge for the 3D preview. */
+function foldMark(eid: () => EdgeId, id: string, w: number, y: number, label: string): Path {
+  return { id, closed: false, label, edges: [{ kind: 'straight', id: eid(), role: 'notch', start: { x: 0, y }, end: { x: w, y } }] };
+}
+
+interface Ends { stop: boolean; fold: number; topFold: boolean; stopMark: number; tail: number; top: number }
+
+function resolveEnds(spec: PaddedStrapSpec): Ends {
+  const fold = spec.hardwareFold_mm ?? DEFAULT_HARDWARE_FOLD_MM;
+  const stop = spec.tailEnd === 'stop';
+  const stopMark = spec.stopFoldMark_mm ?? DEFAULT_STOP_FOLD_MARK_MM;
+  const topFold = spec.architecture === 'none' || spec.topFold === true;
+  return { stop, fold, topFold, stopMark, tail: stop ? stopFoldTakeUp(stopMark) : fold, top: topFold ? fold : 0 };
+}
+
+const inch = (mm: number) => String(Math.round((mm / IN) * 100) / 100);
+
+/** " + 32 tail fold" text for a cut label. */
+function tailNote(e: Ends): string {
+  return e.tail > 0 ? ` + ${fmt(e.tail)} ${e.stop ? 'stop end' : 'hardware fold'}` : '';
+}
+function topNote(e: Ends): string {
+  return e.top > 0 ? ` + ${fmt(e.top)} top hardware fold` : '';
+}
+
+/** Fold-to marks on a run whose top end is at y = 0 and tail end at y = len. */
+function endMarks(eid: () => EdgeId, id: string, w: number, len: number, e: Ends, which: 'both' | 'tail' | 'top'): Path[] {
+  const out: Path[] = [];
+  if (which !== 'top' && e.tail > 0) {
+    out.push(e.stop
+      ? foldMark(eid, `${id}-stop-mark`, w, len - e.stopMark, `Stop end: fold the cut end to here, then fold once more (${STOP_FOLD_LAYERS} layers)`)
+      : foldMark(eid, `${id}-tail-fold-mark`, w, len - e.fold, 'Fold back over the hardware here'));
+  }
+  if (which !== 'tail' && e.top > 0) out.push(foldMark(eid, `${id}-top-fold-mark`, w, e.fold, 'Fold back over the hardware here'));
+  return out;
+}
+
 function outlineBbox(path: Path): { w: number; h: number } {
   const xs: number[] = [];
   const ys: number[] = [];
@@ -103,6 +143,8 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
   if (spec.padLength_mm <= 0 || spec.padWidth_mm <= 0) throw new Error('buildPaddedStrap: padLength_mm and padWidth_mm must be positive');
   if (spec.webbingWidth_mm <= 0) throw new Error('buildPaddedStrap: webbingWidth_mm must be positive');
   if (spec.seamAllowance_mm < 0) throw new Error('buildPaddedStrap: seamAllowance_mm must be ≥ 0');
+  if ((spec.hardwareFold_mm ?? 0) < 0) throw new Error('buildPaddedStrap: hardwareFold_mm must be ≥ 0');
+  if (spec.stopFoldMark_mm !== undefined && spec.stopFoldMark_mm <= 0) throw new Error('buildPaddedStrap: stopFoldMark_mm must be positive');
 
   const qty = spec.quantity ?? 2;
   const id = spec.pieceId ?? 'shoulder-strap';
@@ -114,6 +156,7 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
   const sa = spec.seamAllowance_mm;
   const insertion = spec.webbingInsertion_mm ?? DEFAULT_WEBBING_INSERTION_MM;
   const topAnchor = spec.topAnchorLength_mm ?? DEFAULT_TOP_ANCHOR_MM;
+  const ends = resolveEnds(spec);
   const bindingW = spec.bindingWidth_mm ?? DEFAULT_BINDING_WIDTH_MM;
   const meshInset = spec.meshInset_mm ?? DEFAULT_MESH_INSET_MM;
   const foamInsetSides = spec.foamInset_mm ?? (bound ? DEFAULT_FOAM_INSET_BOUND_MM : sa + 3);
@@ -129,6 +172,8 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
   if (arch === 'webbing_through_quilted') warnings.push('Quilting through foam needs a heavy walking-foot machine: sew slowly, never reverse through the foam — turn the work. Stack peaks at 4 Cordura + 3 webbing + foam.');
   if (spec.tailLength_mm < 150) warnings.push(`Tail webbing ${fmt(spec.tailLength_mm)} mm leaves under 150 mm of adjustment; derive it from torso length AND gusset depth, then mock it on the loaded bag.`);
   if (spec.curve !== 'straight' && qty === 2) warnings.push('Curved pads are handed: cut a mirrored pair, not two identical.');
+
+  if (ends.stop) warnings.push(`[mock-derived] Stop end marked at ${inch(ends.stopMark)}" (three layers of ${inch(ends.stopMark / 2)}"). The 3.5" figure is from the FAA rigger handbook for harness webbing; fold one in your own webbing and check that it cannot pull through your adjuster.`);
 
   // ── Outline ───────────────────────────────────────────────────────────────
   const eid = makeEdgeIdGen(id);
@@ -150,7 +195,7 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
 
   if (arch === 'none') {
     // Slick webbing straps: one continuous piece per strap.
-    const len = spec.padLength_mm + spec.tailLength_mm + topAnchor;
+    const len = spec.padLength_mm + spec.tailLength_mm + topAnchor + ends.tail + ends.top;
     webbingPerStrap = len;
     const path = rect(eid, `${id}-outline`, spec.webbingWidth_mm, len);
     pieces.push({
@@ -159,9 +204,9 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
       mirror: false,
       quantity: qty,
       materialId: `webbing-${Math.round(spec.webbingWidth_mm)}`,
-      paths: [path],
+      paths: [path, ...endMarks(eid, id, spec.webbingWidth_mm, len, ends, 'both')],
       seamAllowances: saRecord(path, 0),
-      annotations: [{ kind: 'label', label: `${name} — ${qty} × ${fmt(len)} mm of ${fmt(spec.webbingWidth_mm)} mm webbing` }],
+      annotations: [{ kind: 'label', label: `${name} — ${qty} × ${fmt(len)} mm of ${fmt(spec.webbingWidth_mm)} mm webbing (${fmt(len - ends.tail - ends.top)} finished${tailNote(ends)}${topNote(ends)})` }],
     });
     maxLayers = 3;
   } else if (arch === 'crushable_sleeve') {
@@ -183,7 +228,7 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
       seamAllowances: saRecord(path, 0),
       annotations: [{ kind: 'label', label: `Sleeve — cut ${fmt(tubeW)} × ${fmt(tubeL)} mm incl. ${fmt(sa)} mm SA; fold, sew the long edge, turn` }],
     });
-    const len = spec.padLength_mm + spec.tailLength_mm + topAnchor;
+    const len = spec.padLength_mm + spec.tailLength_mm + topAnchor + ends.tail + ends.top;
     webbingPerStrap = len;
     const wpath = rect(eid, `${id}-webbing-outline`, spec.webbingWidth_mm, len);
     pieces.push({
@@ -192,9 +237,9 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
       mirror: false,
       quantity: qty,
       materialId: `webbing-${Math.round(spec.webbingWidth_mm)}`,
-      paths: [wpath],
+      paths: [wpath, ...endMarks(eid, `${id}-webbing`, spec.webbingWidth_mm, len, ends, 'both')],
       seamAllowances: saRecord(wpath, 0),
-      annotations: [{ kind: 'label', label: `Webbing — ${qty} × ${fmt(len)} mm, continuous through the sleeve` }],
+      annotations: [{ kind: 'label', label: `Webbing — ${qty} × ${fmt(len)} mm, continuous through the sleeve (${fmt(len - ends.tail - ends.top)} finished${tailNote(ends)}${topNote(ends)})` }],
     });
     maxLayers = 5;
   } else {
@@ -260,7 +305,7 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
     }
 
     if (arch === 'webbing_through_quilted') {
-      const len = topAnchor + spec.padLength_mm + spec.tailLength_mm;
+      const len = topAnchor + spec.padLength_mm + spec.tailLength_mm + ends.tail + ends.top;
       webbingPerStrap = len;
       const wpath = rect(eid, `${id}-webbing-outline`, spec.webbingWidth_mm, len);
       pieces.push({
@@ -269,9 +314,9 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
         mirror: false,
         quantity: qty,
         materialId: `webbing-${Math.round(spec.webbingWidth_mm)}`,
-        paths: [wpath],
+        paths: [wpath, ...endMarks(eid, `${id}-webbing`, spec.webbingWidth_mm, len, ends, 'both')],
         seamAllowances: saRecord(wpath, 0),
-        annotations: [{ kind: 'label', label: `Webbing — ${qty} × ${fmt(len)} mm: ${fmt(topAnchor)} top anchor + ${fmt(spec.padLength_mm)} over the pad + ${fmt(spec.tailLength_mm)} tail` }],
+        annotations: [{ kind: 'label', label: `Webbing — ${qty} × ${fmt(len)} mm: ${fmt(topAnchor)} top anchor + ${fmt(spec.padLength_mm)} over the pad + ${fmt(spec.tailLength_mm)} tail${tailNote(ends)}${topNote(ends)}` }],
       });
       const coverPath = rect(eid, `${id}-cover-outline`, spec.webbingWidth_mm + 2 * sa + 6, spec.padLength_mm);
       pieces.push({
@@ -287,8 +332,8 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
       foamInNeedlePath = true;
       maxLayers = 8;
     } else {
-      const tailLen = spec.tailLength_mm + insertion;
-      const topLen = topAnchor + insertion;
+      const tailLen = spec.tailLength_mm + insertion + ends.tail;
+      const topLen = topAnchor + insertion + ends.top;
       webbingPerStrap = tailLen + topLen;
       const tpath = rect(eid, `${id}-webbing-tail-outline`, spec.webbingWidth_mm, tailLen);
       pieces.push({
@@ -297,9 +342,9 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
         mirror: false,
         quantity: qty,
         materialId: `webbing-${Math.round(spec.webbingWidth_mm)}`,
-        paths: [tpath],
+        paths: [tpath, ...endMarks(eid, `${id}-webbing-tail`, spec.webbingWidth_mm, tailLen, ends, 'tail')],
         seamAllowances: saRecord(tpath, 0),
-        annotations: [{ kind: 'label', label: `Tail — ${qty} × ${fmt(tailLen)} mm (${fmt(spec.tailLength_mm)} free + ${fmt(insertion)} inserted into the pad end); mock on the loaded bag` }],
+        annotations: [{ kind: 'label', label: `Tail — ${qty} × ${fmt(tailLen)} mm (${fmt(spec.tailLength_mm)} free + ${fmt(insertion)} inserted into the pad end${tailNote(ends)}); mock on the loaded bag` }],
       });
       const apath = rect(eid, `${id}-webbing-top-outline`, spec.webbingWidth_mm, topLen);
       pieces.push({
@@ -308,9 +353,9 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
         mirror: false,
         quantity: qty,
         materialId: `webbing-${Math.round(spec.webbingWidth_mm)}`,
-        paths: [apath],
+        paths: [apath, ...endMarks(eid, `${id}-webbing-top`, spec.webbingWidth_mm, topLen, ends, 'top')],
         seamAllowances: saRecord(apath, 0),
-        annotations: [{ kind: 'label', label: `Top anchor — ${qty} × ${fmt(topLen)} mm (${fmt(topAnchor)} into the yoke seam + ${fmt(insertion)} inserted)` }],
+        annotations: [{ kind: 'label', label: `Top anchor — ${qty} × ${fmt(topLen)} mm (${fmt(topAnchor)} ${ends.topFold ? 'free' : 'into the yoke seam'} + ${fmt(insertion)} inserted${topNote(ends)})` }],
       });
       maxLayers = bound ? 6 : 5;
     }
@@ -333,13 +378,15 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
   }
 
   // ── Steps ─────────────────────────────────────────────────────────────────
-  const steps = buildSteps(spec, { pre, id, name, qty, bound, sa, insertion, topAnchor, hasFoam, foamLength, foamWidth, hw });
+  const steps = buildSteps(spec, { pre, id, name, qty, bound, sa, insertion, topAnchor, hasFoam, foamLength, foamWidth, hw, ends });
 
   const derived: PaddedStrapDerived = {
     bottomWidth_mm: bottomWidth,
     sweep_mm: sweep,
     foamLength_mm: foamLength,
     foamWidth_mm: foamWidth,
+    tailAllowance_mm: ends.tail,
+    topAllowance_mm: ends.top,
     webbingPerStrap_mm: webbingPerStrap,
     maxLayers,
     foamInNeedlePath,
@@ -354,6 +401,15 @@ export function buildPaddedStrap(spec: PaddedStrapSpec): PaddedStrapResult {
 interface StepCtx {
   pre: string; id: string; name: string; qty: number; bound: boolean; sa: number;
   insertion: number; topAnchor: number; hasFoam: boolean; foamLength: number; foamWidth: number; hw: string;
+  ends: Ends;
+}
+
+/** How the tail's free end is finished, in words. */
+function tailEndText(c: StepCtx): string {
+  const hw = c.hw.replace('_', '-');
+  return c.ends.stop
+    ? `Run the tail through the bag-side ${hw} FIRST, then make the stop: mark ${inch(c.ends.stopMark)}" from the cut end, fold the end to the mark, fold once more for ${STOP_FOLD_LAYERS} layers, and sew across the middle of the fold. The stop jams against the adjuster instead of pulling through; once it is sewn the strap cannot be unthreaded. `
+    : `Fold the tail end ${inch(c.ends.fold)}" back over the ${hw} (fold to the outside so the tab catches the adjuster) and box-X it. The fold is included in the cut length. `;
 }
 
 function buildSteps(spec: PaddedStrapSpec, c: StepCtx): Step[] {
@@ -366,12 +422,15 @@ function buildSteps(spec: PaddedStrapSpec, c: StepCtx): Step[] {
     steps.push(
       {
         id: `${c.pre}cut`, title: `Cut ${c.name.toLowerCase()} webbing`,
-        body: `Cut ${c.qty} × ${Math.round(spec.padLength_mm + spec.tailLength_mm + (spec.topAnchorLength_mm ?? DEFAULT_TOP_ANCHOR_MM))} mm of ${Math.round(spec.webbingWidth_mm)} mm webbing; hot-knife the ends.`,
+        body: `Cut ${c.qty} × ${Math.round(spec.padLength_mm + spec.tailLength_mm + c.topAnchor + c.ends.tail + c.ends.top)} mm of ${Math.round(spec.webbingWidth_mm)} mm webbing (${Math.round(c.ends.tail + c.ends.top)} mm of that is for the end folds); hot-knife the ends.`,
         dependsOn: [], refsPieces: pieceIds, group: 'Straps',
       },
       {
         id: `${c.pre}assemble`, title: 'Fit the hardware',
-        body: 'Fold 1.25" of each end back over the ${hw} and box-X or bartack it — the fold to the outside so the tab catches the adjuster. Tacks must sit outboard of any bag-closing seam in the load path, or that one seam carries the wearer.'.replace('${hw}', c.hw.replace('_', '-')),
+        body: (c.ends.stop
+          ? `Fold ${inch(c.ends.fold)}" of the top end back over its hardware and box-X or bartack it. ${tailEndText(c)}`
+          : `Fold ${inch(c.ends.fold)}" of each end back over the ${c.hw.replace('_', '-')} and box-X or bartack it — the fold to the outside so the tab catches the adjuster. Both folds are included in the cut length. `)
+          + 'Tacks must sit outboard of any bag-closing seam in the load path, or that one seam carries the wearer.',
         dependsOn: [`${c.pre}cut`], refsPieces: pieceIds, group: 'Straps',
       },
     );
@@ -389,6 +448,11 @@ function buildSteps(spec: PaddedStrapSpec, c: StepCtx): Step[] {
         id: `${c.pre}assemble`, title: 'Sew, turn and stuff the sleeves',
         body: 'Fold each sleeve on the centre line, sew the long edge, turn it (a rod, or pull it through on a length of 550 cord if it is tight). Stuff with soft fill or thin foam, run the webbing through, and close each end over the webbing with a dense tack — that end stitch is the load path. Pads settle to shape in use; the pair need not match exactly.',
         dependsOn: [`${c.pre}cut`], refsPieces: pieceIds, group: 'Straps',
+      },
+      {
+        id: `${c.pre}hardware`, title: 'Finish the webbing ends',
+        body: tailEndText(c) + (c.ends.topFold ? `Fold the top end ${inch(c.ends.fold)}" over its hardware the same way.` : 'The top anchor sews into the yoke / top seam with three tacks.'),
+        dependsOn: [`${c.pre}assemble`], refsPieces: pieceIds, group: 'Straps',
       },
     );
     return steps;
@@ -445,7 +509,8 @@ function buildSteps(spec: PaddedStrapSpec, c: StepCtx): Step[] {
     id: `${c.pre}hardware`,
     title: 'Fit the hardware and check the tacks against the load path',
     body:
-      `Fold the tail end 1.25" back over the ${c.hw.replace('_', '-')} (fold to the outside so the tab catches the adjuster) and box-X it. The top anchor sews into the yoke / top seam with three tacks. ` +
+      tailEndText(c) +
+      (c.ends.topFold ? `Fold the top end ${inch(c.ends.fold)}" over its hardware the same way. ` : 'The top anchor sews into the yoke / top seam with three tacks. ') +
       'Every tack must sit outboard of the bag-closing seam in the load path, or the closing seam alone carries the wearer. Curved pads: check the pair is handed before you sew hardware.',
     dependsOn: [`${c.pre}assemble`],
     refsPieces: pieceIds,

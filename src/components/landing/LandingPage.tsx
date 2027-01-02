@@ -39,6 +39,13 @@ const TOOLS: ToolEntry[] = [
     href: '#/teepee',
     tags: ['tipi', 'tent', 'tarp', 'hot tent', 'stove', 'cone', 'shelter'],
   },
+  {
+    id: 'reference',
+    title: 'Sewing reference',
+    blurb: 'Stitch length, webbing, thread, strap ends, Velcro, patches and machine trouble, each with its source page.',
+    href: '#/reference',
+    tags: ['stitch', 'bartack', 'box-x', 'webbing', 'thread', 'needle', 'velcro', 'grommet', 'repair', 'patch', 'learn'],
+  },
 ];
 
 function matchesToolQuery(t: ToolEntry, query: string): boolean {
@@ -135,7 +142,7 @@ export function LandingPage({ onSelectPattern }: LandingPageProps) {
           <section aria-labelledby="tools-heading" className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3">
               <h2 id="tools-heading" className="text-base font-semibold">Planning tools</h2>
-              <p className="text-xs text-muted-foreground">Calculators and planners that are not a single pattern.</p>
+              <p className="text-xs text-muted-foreground">Calculators, planners and how-to that are not a single pattern.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {tools.map((t) => <ToolCard key={t.id} tool={t} />)}

@@ -214,6 +214,29 @@ numbers. Rules already encoded, with the note that justifies each:
   their panel landing to the shoulder line (`overShoulder(..., xStart)` in
   the LBV assembly); a strap drawn long in x drapes with `along: 'x'`.
 
+## Strap ends
+
+- `tailLength_mm` and `topAnchorLength_mm` are FINISHED lengths. Folds are added
+  to the cut by `src/lib/strap-engine/ends.ts` (1.25" per hardware fold; a
+  folded stop takes (layers - 1) x mark / 2). Never fold free length in step
+  text without adding it to the cut, and never add it twice in a caller.
+- Fold-to lines on webbing are `notch` role, not `fold`: a `fold` is a 3D hinge.
+- The 3.5" stop mark is an FAA handbook figure for harness webbing, so it is an
+  input with a mock-derived warning.
+
+## Sewing reference
+
+- `#/reference`, `src/lib/reference/` (data, search, step matching, calculators)
+  and `src/components/reference/`. Source: FAA-H-8083-17A Change 1, public domain;
+  vault notes `reference/rigger-*.md`.
+- Every `stated` or `derived` point and every table cites a printed page; a test
+  enforces it. Our own build numbers are `shop`. Put what the source does not say
+  in `gaps`; never fill it in.
+- No strength calculator: the source gives no joint efficiency, and its ratings
+  belong to certified materials.
+- `ConstructionSteps` links topics by matching step text and shows the stitch
+  guide. The guide is nylon-gear advice, so it stays empty for plain garments.
+
 ## Calculators (not generators)
 
 - Teepee calculator (`#/teepee`, `src/lib/teepee/`, `src/components/teepee/`, spec in

@@ -41,7 +41,7 @@ Twenty-two generators, grouped the way the app groups them.
 
 | Generator | What it produces |
 | --- | --- |
-| Padded Strap | Pack strap pair or the H-harness, checked on a torso form |
+| Padded Strap | Pack strap pair, the H-harness or the LBV shoulder set, checked on a torso form. Cut lengths include the hardware folds; the tail can end in a folded stop |
 | Padded Sling | Padded two-point rifle sling: turned tube, foam setback, webbing tuck rule |
 
 **Shelter and sleep**
@@ -67,6 +67,7 @@ Twenty-two generators, grouped the way the app groups them.
 | Tool | What it does |
 | --- | --- |
 | Teepee calculator (`#/teepee`) | A hot-tent tipi cut from a rectangular tarp, in both directions: a tarp size and sector angle give the marking-out (string-compass centre and radius, cut lines, overlap, door and stove-jack marks, leftovers) and the tent it makes; a wanted floor diameter and height give the tarp to buy or the panels to sew. A cut diagram and a 3D scene show a stove and pipe, a standing adult and a cot to scale, each checked against the fabric. Not a pattern generator: nothing is exported but the diagram The page opens on three goals: "Use most of my tarp" (three cut options side by side: biggest floor, tallest, best standing room for your height), "Build to a size" (height and floor width, checked against your saved tarps) and "Pick my own angle". Saved tarps and the last goal are kept in the browser; `#/teepee?goal=most|size|angle` links straight to a goal. |
+| Sewing reference (`#/reference`) | Searchable how-to for gear sewing: stitch length, box-X and bar tacks, strap ends and cut length, webbing and thread tables, Velcro, grommets, patches, cord loops and a machine trouble chart. Each fact cites its page in the free FAA Parachute Rigger Handbook. Includes strap, patch and cord loop calculators. Construction steps in every generator link to the topics they use |
 
 ---
 

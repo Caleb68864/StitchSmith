@@ -48,6 +48,14 @@ export type EdgeFinish = 'bound' | 'turned';
 
 export type StrapHardware = 'ladderlock' | 'side_release' | 'tri_glide';
 
+/**
+ * What happens at the tail's free end.
+ *   hardware: folded back over a buckle and sewn.
+ *   stop:     runs through an adjuster on the bag and ends in a folded stop
+ *             (three layers) so it cannot pull back out.
+ */
+export type TailEnd = 'hardware' | 'stop';
+
 export interface PaddedStrapSpec {
   /** Finished padded length, top (yoke) to bottom (tail end). */
   padLength_mm: number;
@@ -63,10 +71,19 @@ export interface PaddedStrapSpec {
   /**
    * Free webbing below the pad to the lower anchor / adjuster. MUST be derived
    * from torso AND gusset depth by the caller (vault packs/medpack-shoulder-harness.md).
+   * FINISHED length: the end fold is added to the cut by the engine.
    */
   tailLength_mm: number;
   /** Short webbing stub at the top that sews into the yoke / top anchor. Default 100. */
   topAnchorLength_mm?: number;
+  /** Default 'hardware'. */
+  tailEnd?: TailEnd;
+  /** Webbing folded back over a buckle, per end. Default 31.75 (1.25"). */
+  hardwareFold_mm?: number;
+  /** True when the top end also folds over hardware (H-harness corners). Always true for slick webbing. */
+  topFold?: boolean;
+  /** tailEnd 'stop': first fold-to mark, measured from the cut end. Default 88.9 (3.5"). */
+  stopFoldMark_mm?: number;
   /** Seam allowance used when `edgeFinish === 'turned'`. */
   seamAllowance_mm: number;
   /** Binding tape width when bound. Default 25.4. */
@@ -104,6 +121,9 @@ export interface PaddedStrapDerived {
   sweep_mm: number;
   foamLength_mm: number;
   foamWidth_mm: number;
+  /** Webbing added to the cut at the tail and top ends for folds. */
+  tailAllowance_mm: number;
+  topAllowance_mm: number;
   /** Total webbing per strap, all pieces. */
   webbingPerStrap_mm: number;
   /** Worst-case layer count the machine must sew through. */
