@@ -9,7 +9,7 @@ import type { Point } from '../../lib/pattern-engine/graph/Point.js';
 import { makeEdgeIdGen } from '../../lib/pattern-engine/graph/Edge.js';
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
 import { buildPalsField, type PalsFieldResult } from '../../lib/pattern-engine/primitives/palsField.js';
-import { buildPaddedStrap } from '../../lib/strap-engine/index.js';
+import { buildPaddedStrap, DEFAULT_HARDWARE_FOLD_MM } from '../../lib/strap-engine/index.js';
 import type { PlateCarrierInputs, PlateCarrierBuildResult, ResolvedInputs, GeneratorWarning, BuildPatternError, HardwareItem } from './types.js';
 import { resolveInputs, validateInputs } from './inputs.js';
 import { PLACARD_MIN_ENGAGEMENT_MM } from './defaults.js';
@@ -232,7 +232,8 @@ function shoulderPieces(r: ResolvedInputs, hardware: HardwareItem[], steps: Step
     architecture: 'foam_sandwich_mesh',
     edgeFinish: r.edge_finish,
     webbingWidth_mm: r.strap_width,
-    tailLength_mm: free / 2 + r.strap_adjust_range + 2 * IN,
+    // 2" of end allowance as before: the engine adds its 1.25" hardware fold to this.
+    tailLength_mm: free / 2 + r.strap_adjust_range + 2 * IN - DEFAULT_HARDWARE_FOLD_MM,
     topAnchorLength_mm: free / 2 + 2 * IN,
     seamAllowance_mm: r.seam_allowance,
     bindingWidth_mm: r.binding_width,

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { buildPaddedStrap, DEFAULT_WEBBING_INSERTION_MM } from '../index.js';
+import { buildPaddedStrap, DEFAULT_WEBBING_INSERTION_MM, DEFAULT_HARDWARE_FOLD_MM, stopFoldTakeUp, strapCutLength } from '../index.js';
 import type { PaddedStrapSpec } from '../types.js';
 import { strapOutline, defaultBottomWidth } from '../geometry.js';
 import { makeEdgeIdGen } from '../../pattern-engine/graph/Edge.js';
@@ -98,12 +98,12 @@ describe('buildPaddedStrap — foam sandwich, bound (vault standard)', () => {
     expect(mesh.edges[0].start.y).toBeCloseTo(6.35, 6);
   });
 
-  it('webbing tail = free tail + 1" insertion; top anchor = 100 + 1"', () => {
+  it('webbing tail = free tail + 1" insertion + 1.25" hardware fold; top anchor = 100 + 1"', () => {
     const tail = r.pieces.find((p) => p.id === 'shoulder-strap-webbing-tail')!;
     const top = r.pieces.find((p) => p.id === 'shoulder-strap-webbing-top')!;
-    expect(tail.paths[0].edges[1].end.y).toBeCloseTo(450 + DEFAULT_WEBBING_INSERTION_MM, 6);
+    expect(tail.paths[0].edges[1].end.y).toBeCloseTo(450 + DEFAULT_WEBBING_INSERTION_MM + DEFAULT_HARDWARE_FOLD_MM, 6);
     expect(top.paths[0].edges[1].end.y).toBeCloseTo(100 + DEFAULT_WEBBING_INSERTION_MM, 6);
-    expect(r.derived.webbingPerStrap_mm).toBeCloseTo(450 + 100 + 2 * DEFAULT_WEBBING_INSERTION_MM, 6);
+    expect(r.derived.webbingPerStrap_mm).toBeCloseTo(450 + 100 + 2 * DEFAULT_WEBBING_INSERTION_MM + DEFAULT_HARDWARE_FOLD_MM, 6);
     expect(r.derived.gussetDepth_mm).toBe(150);
   });
 
@@ -149,7 +149,7 @@ describe('buildPaddedStrap — other architectures and finishes', () => {
     const r = buildPaddedStrap({ ...base, architecture: 'webbing_through_quilted', webbingWidth_mm: 38 });
     expect(ids(r)).toContain('shoulder-strap-webbing');
     expect(ids(r)).toContain('shoulder-strap-cover');
-    expect(r.derived.webbingPerStrap_mm).toBe(100 + 400 + 450);
+    expect(r.derived.webbingPerStrap_mm).toBeCloseTo(100 + 400 + 450 + DEFAULT_HARDWARE_FOLD_MM, 6);
     expect(r.derived.foamInNeedlePath).toBe(true);
     expect(r.derived.maxLayers).toBe(8);
     expect(r.warnings.some((w) => w.includes('walking-foot'))).toBe(true);
@@ -197,5 +197,50 @@ describe('buildPaddedStrap — other architectures and finishes', () => {
   it('rejects non-finite and non-positive inputs', () => {
     expect(() => buildPaddedStrap({ ...base, padLength_mm: NaN })).toThrow(/finite/);
     expect(() => buildPaddedStrap({ ...base, padWidth_mm: 0 })).toThrow(/positive/);
+  });
+});
+
+describe('strap ends: folds are added to the cut, never taken from the finished length', () => {
+  const finished = 400 + 450 + 100;
+
+  it('slick webbing folds at both ends', () => {
+    const r = buildPaddedStrap({ ...base, architecture: 'none' });
+    expect(r.derived.webbingPerStrap_mm).toBeCloseTo(finished + 2 * 31.75, 6);
+    expect(r.derived.webbingPerStrap_mm - r.derived.tailAllowance_mm - r.derived.topAllowance_mm).toBeCloseTo(finished, 6);
+    expect(r.steps[0].body).toContain(`${Math.round(finished + 63.5)} mm`);
+  });
+
+  it('the top end folds only when asked', () => {
+    const q = { ...base, architecture: 'webbing_through_quilted' as const };
+    expect(buildPaddedStrap(q).derived.topAllowance_mm).toBe(0);
+    expect(buildPaddedStrap({ ...q, topFold: true }).derived.webbingPerStrap_mm).toBeCloseTo(finished + 2 * 31.75, 6);
+  });
+
+  it('a 3.5" stop mark in three layers takes 3.5", as the FAA handbook allows', () => {
+    expect(stopFoldTakeUp(88.9)).toBeCloseTo(88.9, 6);
+    expect(stopFoldTakeUp(50.8, 4)).toBeCloseTo(76.2, 6);
+    const r = buildPaddedStrap({ ...base, tailEnd: 'stop' });
+    expect(r.derived.tailAllowance_mm).toBeCloseTo(88.9, 6);
+    const tail = r.pieces.find((p) => p.id === 'shoulder-strap-webbing-tail')!;
+    const mark = tail.paths.find((p) => p.id.endsWith('stop-mark'))!;
+    expect(tail.paths[0].edges[1].end.y - mark.edges[0].start.y).toBeCloseTo(88.9, 6);
+    expect(mark.edges[0].role).toBe('notch');
+    expect(r.steps.find((s) => s.id === 'strap.hardware')!.body).toMatch(/FIRST, then make the stop/);
+    expect(r.warnings.some((w) => w.includes('[mock-derived] Stop end'))).toBe(true);
+  });
+
+  it('a sleeve strap says how to finish its ends', () => {
+    const r = buildPaddedStrap({ ...base, architecture: 'crushable_sleeve' });
+    expect(r.steps.map((s) => s.id)).toContain('strap.hardware');
+  });
+
+  it('rejects a zero stop mark and a negative fold', () => {
+    expect(() => buildPaddedStrap({ ...base, stopFoldMark_mm: 0 })).toThrow();
+    expect(() => buildPaddedStrap({ ...base, hardwareFold_mm: -1 })).toThrow();
+  });
+
+  it('strapCutLength adds folds and stops', () => {
+    expect(strapCutLength({ finishedMm: 508, hardwareFolds: 1, stopEnds: 1 })).toBeCloseTo(508 + 31.75 + 88.9, 6);
+    expect(strapCutLength({ finishedMm: 508, hardwareFolds: 0, stopEnds: 0 })).toBe(508);
   });
 });

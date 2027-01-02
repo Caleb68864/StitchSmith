@@ -1,5 +1,5 @@
 import { NumericField, ChoiceField, UnitToggle } from '../shared/fields/index.js';
-import type { PaddedStrapInputs, StrapMode, StrapCurve, PadArchitecture, EdgeFinish, StrapHardware, RoutingSide } from '../../generators/padded-strap/types.js';
+import type { PaddedStrapInputs, StrapMode, StrapCurve, PadArchitecture, EdgeFinish, StrapHardware, RoutingSide, TailEnd } from '../../generators/padded-strap/types.js';
 import { convertLengthValues, type UnitSystem } from '../../utils/units.js';
 
 // Fields entered in the display unit; foam, webbing, allowance, adjustment and slot pitch are always mm.
@@ -38,6 +38,10 @@ const HARDWARE: { value: StrapHardware; label: string }[] = [
   { value: 'ladderlock', label: 'Ladderlock' },
   { value: 'side_release', label: 'Side-release' },
   { value: 'tri_glide', label: 'Tri-glide' },
+];
+const TAIL_ENDS: { value: TailEnd; label: string }[] = [
+  { value: 'hardware', label: 'Sewn to hardware' },
+  { value: 'stop', label: 'Free, folded stop' },
 ];
 const SIDES: { value: RoutingSide; label: string }[] = [
   { value: 'left', label: 'Left' },
@@ -90,7 +94,11 @@ export function PaddedStrapSettingsPanel({ inputs, errors, onChange }: Props) {
             <NumericField id="torso-length" label={`Bag height / torso (${units})`} value={inputs.torso_length} error={errors['torso_length']} step={step} onChange={v => onChange({ torso_length: v })} />
             <NumericField id="gusset-depth" label={`Gusset depth (${units})`} value={inputs.gusset_depth} error={errors['gusset_depth']} step={step} onChange={v => onChange({ gusset_depth: v })} />
             <NumericField id="tail-length" label={`Tail override (${units})`} value={inputs.tail_length} error={errors['tail_length']} step={step} placeholder="derived" onChange={v => onChange({ tail_length: v })} />
+            {inputs.tail_end === 'stop' && (
+              <NumericField id="stop-fold-mark" label="Stop fold mark (mm)" value={inputs.stop_fold_mark} error={errors['stop_fold_mark']} step={1} placeholder="88.9 (3.5″)" mockDerived onChange={v => onChange({ stop_fold_mark: v })} />
+            )}
           </div>
+          <ChoiceField label="Tail end" value={inputs.tail_end ?? 'hardware'} options={TAIL_ENDS} onChange={v => onChange({ tail_end: v })} />
         </>
       ) : (
         <>

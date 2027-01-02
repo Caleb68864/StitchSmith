@@ -87,6 +87,11 @@ export function buildPattern(inputs: PaddedStrapInputs): Result<PaddedStrapBuild
     seamAllowance_mm: r.seam_allowance,
     quantity: 2,
     hardware: r.hardware,
+    hardwareFold_mm: BUCKLE_FOLD_MM,
+    // All four H corners fold over a buckle; the yoke end of a pack strap does not.
+    topFold: h,
+    tailEnd: r.tail_end,
+    stopFoldMark_mm: r.tail_end === 'stop' ? r.stop_fold_mark : undefined,
     idPrefix: 'strap.',
     pieceId: PAD_PIECE_ID,
     name: h ? 'H-harness pad' : lbv ? 'LBV shoulder pad' : 'Shoulder strap',
@@ -94,7 +99,8 @@ export function buildPattern(inputs: PaddedStrapInputs): Result<PaddedStrapBuild
   });
 
   const pieces: Piece[] = [...strap.pieces];
-  const steps: Step[] = [...strap.steps];
+  // The H-harness has its own four-corner step; the engine's hardware step would repeat the folds.
+  const steps: Step[] = h ? strap.steps.filter((s) => s.id !== 'strap.hardware') : [...strap.steps];
   const hardware: StrapHardwareItem[] = [...strap.hardware];
   const warnings: GeneratorWarning[] = strap.warnings.map((message, i) => ({ id: `strap-${i}`, severity: 'warning', message }));
   warnings.push(...mockDerivedWarnings(inputs, r));

@@ -18,9 +18,9 @@
  */
 import type { Piece } from '../../lib/pattern-engine/graph/Piece.js';
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
-import type { StrapCurve, PadArchitecture, EdgeFinish, StrapHardware, StrapHardwareItem, PaddedStrapDerived } from '../../lib/strap-engine/index.js';
+import type { StrapCurve, PadArchitecture, EdgeFinish, StrapHardware, StrapHardwareItem, TailEnd, PaddedStrapDerived } from '../../lib/strap-engine/index.js';
 
-export type { StrapCurve, PadArchitecture, EdgeFinish, StrapHardware };
+export type { StrapCurve, PadArchitecture, EdgeFinish, StrapHardware, TailEnd };
 
 export type StrapMode = 'pack_pair' | 'h_harness' | 'lbv_set';
 export type RoutingSide = 'left' | 'right' | 'both' | 'none';
@@ -48,6 +48,10 @@ export interface PaddedStrapInputs {
   gusset_depth?: number;
   /** Free tail webbing below the pad, display units. Overrides the derivation when set. */
   tail_length?: number;
+  /** pack_pair: sewn to hardware, or run through a bag-side adjuster with a folded stop. Default hardware. */
+  tail_end?: TailEnd;
+  /** pack_pair with a stop end: first fold-to mark from the cut end, mm. Default 88.9 (3.5"). */
+  stop_fold_mark?: number;
   /** h_harness: pad top to the cross strap centre line, display units. Vault: Open — mock it. */
   cross_strap_height?: number;
   /** h_harness: gap between the pads' inner edges at the cross strap, display units. Vault: Open. */
@@ -87,6 +91,8 @@ export interface ResolvedInputs {
   /** Free tail below the pad, mm — derived unless the user overrode it. */
   tail_length: number;
   tail_derived: boolean;
+  tail_end: TailEnd;
+  stop_fold_mark: number;
   cross_strap_height: number;
   pad_spread: number;
   chest_adjust_range: number;

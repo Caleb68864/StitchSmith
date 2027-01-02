@@ -18,7 +18,7 @@ describe('pack pair', () => {
     expect(r.value.derived.resolved.tail_derived).toBe(true);
     expect(r.value.warnings.some((w) => w.id === 'tail-derived')).toBe(true);
     const tail = r.value.pieces.find((p) => p.id === `${PAD_PIECE_ID}-webbing-tail`)!;
-    expect(Math.max(...tail.paths[0].edges.map((e) => e.end.y))).toBeCloseTo(450 + 25.4, 5);
+    expect(Math.max(...tail.paths[0].edges.map((e) => e.end.y))).toBeCloseTo(450 + 25.4 + 31.75, 5);
   });
 
   it('an explicit tail overrides the derivation', () => {
@@ -60,7 +60,7 @@ describe('H-harness', () => {
     expect(res.webbing_width).toBeCloseTo(38.1, 5);
     expect(res.architecture).toBe('webbing_through_quilted');
     const run = r.value.pieces.find((p) => p.id === `${PAD_PIECE_ID}-webbing`)!;
-    expect(Math.max(...run.paths[0].edges.map((e) => e.end.y))).toBeCloseTo(300 + 400 + 300, 5);
+    expect(Math.max(...run.paths[0].edges.map((e) => e.end.y))).toBeCloseTo(300 + 400 + 300 + 2 * 31.75, 5);
     const sr = r.value.hardware.find((h) => h.id === 'side-release')!;
     const tg = r.value.hardware.find((h) => h.id === 'tri-glide')!;
     expect(sr.quantity).toBe(4);
@@ -134,8 +134,8 @@ describe('BOM', () => {
   it('totals webbing by width and lists hardware', () => {
     const bom = buildBom(H);
     const w38 = bom.find((r) => r.id === 'webbing-38')!;
-    // 2 runs × 1000 + cross strap 480.2 + 4 channel bars × (63.5 + 25.4) → rounded up to 10
-    expect(w38.quantity).toBe(Math.ceil((2 * 1000 + 2 * 63.5 + 150 + 203.2 + 4 * (63.5 + 25.4)) / 10) * 10);
+    // 2 runs × (1000 + two 1.25" buckle folds) + cross strap 480.2 + 4 channel bars × (63.5 + 25.4) → rounded up to 10
+    expect(w38.quantity).toBe(Math.ceil((2 * 1063.5 + 2 * 63.5 + 150 + 203.2 + 4 * (63.5 + 25.4)) / 10) * 10);
     expect(bom.some((r) => r.id === 'hw-side-release' && r.quantity === 4)).toBe(true);
     expect(bom.some((r) => r.id === `piece-${PAD_PIECE_ID}`)).toBe(true);
   });
@@ -167,5 +167,27 @@ describe('LBV shoulder set (third mode)', () => {
     if (!res.ok) throw new Error('build');
     expect(res.value.warnings.some((w) => w.id === 'lbv-drop-short')).toBe(true);
     expect(buildPattern({ mode: 'lbv_set', vertical_strap_len: 1.5 }).ok).toBe(false);
+  });
+});
+
+describe('tail end', () => {
+  const tailLen = (i: typeof PAIR) => {
+    const r = buildPattern(i);
+    if (!r.ok) throw new Error('build failed');
+    return Math.max(...r.value.pieces.find((p) => p.id === `${PAD_PIECE_ID}-webbing-tail`)!.paths[0].edges.map((e) => e.end.y));
+  };
+  it('a folded stop replaces the hardware fold in the cut', () => {
+    expect(tailLen({ ...PAIR, tail_end: 'stop' }) - tailLen(PAIR)).toBeCloseTo(88.9 - 31.75, 5);
+    expect(tailLen({ ...PAIR, tail_end: 'stop', stop_fold_mark: 50.8 }) - tailLen(PAIR)).toBeCloseTo(50.8 - 31.75, 5);
+  });
+  it('a zero stop mark is an error only when the stop is used', () => {
+    expect(validateInputs({ ...PAIR, tail_end: 'stop', stop_fold_mark: 0 }).ok).toBe(false);
+    expect(buildPattern({ ...PAIR, stop_fold_mark: 0 }).ok).toBe(true);
+  });
+  it('the H-harness folds its corners once, in its own step', () => {
+    const r = buildPattern({ ...H, tail_end: 'stop' });
+    if (!r.ok) throw new Error('build failed');
+    expect(r.value.steps.some((s) => s.id === 'strap.hardware')).toBe(false);
+    expect(r.value.derived.resolved.tail_end).toBe('hardware');
   });
 });

@@ -1,4 +1,5 @@
 import type { Step } from '../../lib/pattern-engine/instructions/Step.js';
+import { TOPIC_BY_ID, stitchGuide, topicHref, topicsForStep } from '../../lib/reference/index.js';
 import { useRememberedOpen } from './useRememberedOpen.js';
 
 /** Above this many steps the list is longer than the rest of the sidebar put together. */
@@ -42,6 +43,14 @@ export function ConstructionSteps({ steps, title = 'Construction steps' }: Props
       groups[idx].items.push(step);
     }
   }
+  // Link each topic once, at the first step that needs it: 20 identical links help nobody.
+  const linked = new Set<string>();
+  const linksFor = new Map(groups.flatMap((g) => g.items).map((s) => {
+    const fresh = topicsForStep(s).filter((t) => !linked.has(t));
+    fresh.forEach((t) => linked.add(t));
+    return [s.id, fresh] as const;
+  }));
+  const guide = stitchGuide(steps);
   const hasNamedGroups = groups.some((g) => g.name !== '');
 
   return (
@@ -66,11 +75,28 @@ export function ConstructionSteps({ steps, title = 'Construction steps' }: Props
                 <li key={step.id} className="text-xs leading-snug">
                   <span className="font-medium text-foreground">{step.title}.</span>{' '}
                   <span className="text-muted-foreground">{step.body}</span>
+                  {linksFor.get(step.id)?.map((t) => (
+                    <a key={t} href={topicHref(t)} className="ml-1 underline whitespace-nowrap">How to: {TOPIC_BY_ID.get(t)!.title}</a>
+                  ))}
                 </li>
               ))}
             </ol>
           </section>
         ))}
+        {guide.length > 0 && (
+          <section aria-label="Stitch guide" className="border-t border-border pt-2 space-y-1.5">
+            <h4 className="text-xs font-semibold">Stitch guide</h4>
+            <ul className="space-y-1.5">
+              {guide.map((r) => (
+                <li key={r.id} className="leading-snug">
+                  <a href={topicHref(r.topic)} className="font-medium underline">{r.join}</a>
+                  <span className="text-muted-foreground">: {r.stitch}. Stitches per inch: {r.spi}. {r.note}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground">Starting points from the FAA rigger handbook for nylon gear. Your machine and a scrap test decide.</p>
+          </section>
+        )}
       </div>
     </details>
   );
