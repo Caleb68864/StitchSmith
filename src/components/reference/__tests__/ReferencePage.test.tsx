@@ -29,6 +29,19 @@ describe('ReferencePage', () => {
     expect(screen.getByText(/military canvas, webbing and clothing repair/)).toBeTruthy();
   });
 
+  it('draws the box-X order with a numbered list as its text equivalent', () => {
+    window.history.replaceState(null, '', '#/reference?topic=stitch-patterns');
+    render(<ReferencePage />);
+    const svg = screen.getByTestId('box-x-diagram');
+    expect([...svg.querySelectorAll('[data-leg]')].map((e) => e.getAttribute('data-leg'))).toEqual(['UR-LR', 'LR-LL', 'LL-UL', 'UL-UR', 'UR-LL', 'LL-UL', 'UL-LR', 'LR-UR']);
+    expect(svg.querySelectorAll('[data-tag]')).toHaveLength(6);
+    const list = document.getElementById(svg.getAttribute('aria-describedby')!)!;
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    expect(screen.getByText('(Army TM 4-42.21, p. 13-5)')).toBeTruthy();
+    expect(screen.getByTestId('army-note').textContent).toMatch(/cotton duck/);
+    expect(within(screen.getByRole('list', { name: 'Sources for this topic' })).getAllByRole('link')).toHaveLength(2);
+  });
+
   it('filters topics and says when nothing matches', () => {
     render(<ReferencePage />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bobbin' } });

@@ -64,6 +64,8 @@ export interface RefProcedure {
   page: string;
 }
 
+export type DiagramId = 'box-x' | 'thread-tension';
+
 export type CalculatorId = 'strap-length' | 'patch' | 'cord-loop';
 
 export interface RefTopic {
@@ -73,6 +75,8 @@ export interface RefTopic {
   summary: string;
   points: RefPoint[];
   tables?: RefTable[];
+  /** A drawing of ours, rendered by the page from the same data as the text. */
+  diagram?: DiagramId;
   /** Numbered steps from one source, e.g. a sewing order. */
   procedure?: RefProcedure;
   calculator?: CalculatorId;

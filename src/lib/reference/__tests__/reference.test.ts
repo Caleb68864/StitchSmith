@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
+import { BOX_X_SEQUENCE, BOX_X_STEP_RUNS, boxXLegs, boxXSteps, cornerPoint, SOURCES, TOPICS, TOPIC_BY_ID, citeLabel, cordLoop, isValidPage, sourcesForTopic, patchSize, searchTopics, stitchGuide, topicFromHash, topicHref, topicsForStep } from '../index.js';
 import type { Step } from '../../pattern-engine/instructions/Step.js';
 import { DEFAULT_PROJECTS } from './projects.js';
 
@@ -99,5 +99,56 @@ describe('calculators', () => {
   });
   it('cord loop: cut is 2X + 4', () => {
     expect(cordLoop(6)).toEqual({ tail: 5, cut: 16 });
+  });
+});
+
+describe('box-X sewing order', () => {
+  const box = { left: 0, right: 30, top: 0, bottom: 10 };
+
+  it('follows the Army corner sequence', () => {
+    expect([...BOX_X_SEQUENCE]).toEqual(['UR', 'LR', 'LL', 'UL', 'UR', 'LL', 'UL', 'LR', 'UR']);
+  });
+
+  it('draws a path that follows the sequence, leg by leg', () => {
+    const legs = boxXLegs(box);
+    expect(legs).toHaveLength(BOX_X_SEQUENCE.length - 1);
+    legs.forEach((leg, i) => {
+      expect([leg.from, leg.to]).toEqual([BOX_X_SEQUENCE[i], BOX_X_SEQUENCE[i + 1]]);
+      expect(leg.a).toEqual(cornerPoint(BOX_X_SEQUENCE[i], box));
+      expect(leg.b).toEqual(cornerPoint(BOX_X_SEQUENCE[i + 1], box));
+      if (i > 0) expect(leg.a).toEqual(legs[i - 1].b);
+    });
+    expect(legs.map((l) => l.step)).toEqual([2, 2, 2, 2, 3, 4, 5, 6]);
+  });
+
+  it('goes clockwise on screen and sews only the two short sides twice', () => {
+    const ring = boxXLegs(box).slice(0, 4);
+    // Shoelace sum with y down: positive is clockwise as drawn.
+    expect(ring.reduce((s, l) => s + (l.a[0] * l.b[1] - l.b[0] * l.a[1]), 0)).toBeGreaterThan(0);
+    const repeats = boxXLegs(box, 2).filter((l) => l.repeat);
+    expect(repeats.map((l) => `${l.from}-${l.to}`)).toEqual(['LL-UL', 'LR-UR']);
+    // A repeat pass is drawn just outside the first, never on a diagonal.
+    expect(repeats.map((l) => l.a[0])).toEqual([-2, 32]);
+  });
+
+  it('writes the six steps from the same sequence', () => {
+    const steps = boxXSteps();
+    expect(steps.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(BOX_X_STEP_RUNS.slice(1).every((r, i) => r.from === BOX_X_STEP_RUNS[i].to)).toBe(true);
+    expect(steps[0].text).toBe('Start at the upper right (1) corner, 1/4" from the edge. Backstitch.');
+    expect(steps[1].text).toBe('Sew clockwise round all four sides, pivoting on the needle at each corner: lower right (2), lower left (3), upper left (4), back to upper right (1).');
+    expect(steps[2].text).toBe('Diagonal from the upper right (1) to the lower left (3).');
+    expect(steps[3].text).toBe('Up over the side seam to the upper left (4).');
+    expect(steps[4].text).toBe('Diagonal from the upper left (4) to the lower right (2).');
+    expect(steps[5].text).toBe('Up over the side seam to the upper right (1). Backstitch.');
+  });
+
+  it('is in the stitch patterns topic, cited to the Army manual, with the old gap gone', () => {
+    const t = TOPIC_BY_ID.get('stitch-patterns')!;
+    expect(t.procedure).toMatchObject({ source: 'tm-4-42-21', page: '13-4' });
+    expect(t.procedure!.steps).toEqual(boxXSteps().map((s) => s.text));
+    expect(t.gaps!.join(' ')).not.toMatch(/No dimensions are given for a W-W or box-X/);
+    expect(t.gaps!.join(' ')).toMatch(/box length/);
+    expect(sourcesForTopic(t).map((s) => s.id)).toEqual(['faa', 'tm-4-42-21']);
   });
 });

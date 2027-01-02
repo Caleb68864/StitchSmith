@@ -1,3 +1,4 @@
+import { BOX_X_PROCEDURE } from './boxX.js';
 import type { RefPoint, RefTopic, SourceId, TopicId } from './types.js';
 
 export const SAFETY_NOTE =
@@ -50,9 +51,15 @@ export const TOPICS: RefTopic[] = [
       stated('6-15', 'No bar tacker: a zigzag machine with the stitch regulator turned down makes an acceptable bar tack.'),
       stated('2-25', 'How many times webbing is re-sewn affects the joint. Get it right the first time rather than unpicking and sewing through the same place.'),
       stated('2-10, 2-11', 'A strap that runs continuously through a junction is stronger than one pieced in steps, and it still wraps the load if the stitching fails.'),
+      stated('13-4', 'The Army manual sews a box-X as one continuous line of stitching, in the order shown above.', 'tm-4-42-21'),
+      derived('13-4', 'Following that order, the two short sides are sewn twice.', 'tm-4-42-21'),
+      stated('13-5', 'For a tab that gets pulled hard, the Army manual adds a second piece of webbing across it, sewn the same way.', 'tm-4-42-21'),
     ],
+    diagram: 'box-x',
+    procedure: BOX_X_PROCEDURE,
     gaps: [
-      'No dimensions are given for a W-W or box-X, and no figure for how much stronger the W-W is.',
+      'The Army manual gives the sewing order for a box-X, but no source here gives the box length.',
+      'No source lays out a W-W pattern, and none says how much stronger it is than a box-X.',
       'No joint strength percentages are given, so StitchSmith does not calculate one.',
     ],
     tags: ['box-x', 'box x', 'bartack', 'bar tack', 'w-w', 'reinforce', 'webbing', 'tack'],
